@@ -12,6 +12,7 @@
   "main": "dist-electron/electron/main.js",
   "scripts": {
     "dev": "npm run dev:electron",
+    "test:agent:knowledge": "node scripts/check_agent_knowledge.mjs",
     "dev:renderer": "vite",
     "dev:website": "vite website --host 127.0.0.1 --port 4173",
     "dev:server": "tsx server/index.ts",
@@ -67,7 +68,7 @@
     "files": [
       "dist/**",
       "dist-electron/**",
-      "src/agent/core/skills/SKILL.md",
+      "src/agent/core/skills/**/*.md",
       "package.json"
     ],
     "directories": {
@@ -164,8 +165,11 @@
     "lucide-react": "^0.468.0",
     "pako": "^2.1.0",
     "pixi.js": "^8.18.1",
+    "pptxgenjs": "^4.0.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "wasmoon": "^1.16.0",
     "zustand": "^4.5.5"
   },

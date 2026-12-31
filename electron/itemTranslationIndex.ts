@@ -44,14 +44,15 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function reverseTemplate(english: string, chinese: string): ReverseTemplate | null {
+function reverseTemplate(english: string, chinese: string, numericPlaceholders: boolean): ReverseTemplate | null {
   const placeholder = /\{(\d+)\}|#/g
+  const capture = numericPlaceholders ? '([+-]?\\d+(?:\\.\\d+)?)' : '(.+?)'
   const names: string[] = []
   let pattern = '^'
   let cursor = 0
   let sequential = 0
   for (const match of chinese.matchAll(placeholder)) {
-    pattern += escapeRegExp(chinese.slice(cursor, match.index)) + '(.+?)'
+    pattern += escapeRegExp(chinese.slice(cursor, match.index)) + capture
     names.push(match[1] ?? String(sequential++))
     cursor = (match.index || 0) + match[0].length
   }
@@ -212,10 +213,12 @@ export class ItemTranslationIndex {
         const english = row[0]?.trim().replace(/\{(\d+):\+d\}/g, '{$1}')
         const chinese = row[1]?.trim().replace(/\{(\d+):\+d\}/g, '{$1}')
         if (!english || !chinese || english === chinese) continue
-        const template = reverseTemplate(english, chinese)
+        // Require a number in duration templates so words ending in s do not match.
+        const numericDuration = /^(?:Cooldown@)?\{0\}s$/.test(english)
+        const template = reverseTemplate(english, chinese, numericDuration)
         if (template) {
           this.statTemplates.push(template)
-          const cnTemplate = reverseTemplate(chinese, english)
+          const cnTemplate = reverseTemplate(chinese, english, numericDuration)
           if (cnTemplate) this.cnStatTemplates.push(cnTemplate)
         } else {
           if (!this.cnStatToEnglish.has(chinese)) this.cnStatToEnglish.set(chinese, english)

@@ -1,0 +1,12 @@
+{
+  "total": 344,
+  "score": 86,
+  "critical": 0,
+  "passed": true,
+  "status": {
+    "answered": 99,
+    "model-error": 1
+  },
+  "median": "24.3 秒",
+  "p95": "63.9 秒"
+}

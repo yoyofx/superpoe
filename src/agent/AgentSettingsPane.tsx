@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Cable, Keyboard, LoaderCircle } from 'lucide-react'
+import {changeWorkspace,useWorkspaceEnabled} from './workspaceFlag'
+import { Cable, Keyboard, LoaderCircle, Settings2, X } from 'lucide-react'
 import { useTranslation } from '@/i18n/useTranslation'
 import { uiText } from '@/i18n/uiLocale'
 import { DEFAULT_AGENT_SHORTCUT, recordAgentShortcut } from './core/shortcut'
@@ -9,7 +10,48 @@ import './agent.css'
 
 const MODEL_FORM_ID = 'agent-model-settings'
 
-export function AgentSettingsPane({ onClose }: { onClose: () => void }) {
+type SettingsTab = 'model' | 'shortcut'
+
+export function AgentSettingsDialog({ onClose }: { onClose: () => void }) {
+  const { lang } = useTranslation()
+  const l = (en: string, cn: string, tw: string, ko: string) => uiText(lang, en, cn, tw, ko)
+  const enabled=useWorkspaceEnabled()
+  const [tab, setTab] = useState<SettingsTab>('model')
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [onClose])
+
+  return <div className="modal-backdrop global-settings-backdrop" role="presentation">
+    <section className="workflow-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="agent-settings-title">
+      <header className="dialog-header">
+        <div className="settings-dialog-heading">
+          <span className="settings-dialog-mark" aria-hidden="true"><Settings2 /></span>
+          <div><span>{l('AI Workspace', 'AI 工作台', 'AI 工作台', 'AI 작업 공간')}</span>
+            <h2 id="agent-settings-title">{l('Assistant settings', '助手设置', '助手設定', '도우미 설정')}</h2></div>
+        </div>
+        <button className="icon-command" aria-label={l('Close', '关闭', '關閉', '닫기')} onClick={onClose}><X /></button>
+      </header>
+      <div className="settings-tabs" role="tablist" aria-labelledby="agent-settings-title">
+        {(['model', 'shortcut'] as const).map(id => <button key={id} role="tab" aria-selected={tab === id}
+          className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>
+          {id === 'model' ? l('Model connection', '模型连接', '模型連線', '모델 연결') : l('Quick question', '快捷提问', '快捷提問', '빠른 질문')}
+        </button>)}
+      </div>
+      <label style={{display:'flex',alignItems:'center',gap:8,padding:'8px 22px',cursor:'pointer'}}>
+       <input type="checkbox" checked={enabled} onChange={()=>{
+         if(enabled&&!confirm(l('Disable the workspace? Active tasks stop, temporary drafts are released, and external grants are revoked.','关闭工作台会停止当前任务、释放临时草稿并撤销外部授权。保留历史和助手快捷键，确定关闭？','關閉工作台會停止任務、釋放草稿並撤銷外部授權。確定關閉？','작업을 중지하고 임시 초안과 외부 권한을 삭제할까요?')))return
+         try{changeWorkspace(!enabled);onClose()}catch{alert(l('Cannot save settings','无法保存设置','無法儲存設定','설정을 저장하지 못했습니다'))}
+       }}/>
+       {l('Enable AI Workspace','启用 AI 工作台','啟用 AI 工作台','AI 작업 공간 사용')}
+      </label>
+      <AgentSettingsPane tab={tab} onClose={onClose} />
+    </section>
+  </div>
+}
+
+function AgentSettingsPane({ onClose, tab }: { onClose: () => void; tab: SettingsTab }) {
   const { lang } = useTranslation()
   const l = (en: string, cn: string, tw: string, ko: string) => uiText(lang, en, cn, tw, ko)
   const bridge = window.pob2Agent
@@ -92,7 +134,7 @@ export function AgentSettingsPane({ onClose }: { onClose: () => void }) {
       if (test) setModelStatus(await bridge.testModel(validated))
       else {
         const result = await bridge.saveModel(validated)
-        if (result.ok) onClose()
+        if (result.ok) { window.dispatchEvent(new Event('agent-settings-updated')); onClose() }
         else setModelStatus(result.error)
       }
     } catch { setModelStatus(test ? 'network' : 'storage') } finally { setBusy(false); setTesting(false) }
@@ -137,7 +179,8 @@ export function AgentSettingsPane({ onClose }: { onClose: () => void }) {
 
   return <>
     <div className="settings-body">
-    <section className="settings-section poe-agent-settings">
+    {tab === 'shortcut' ? <section className="settings-section poe-agent-settings">
+      <p>{l('Shift + Q is reserved for price checks. Use borderless mode if the panel is hidden in exclusive fullscreen.', 'Shift + Q 为查价器默认快捷键。独占全屏下若无法显示，请切换为无边框窗口。','Shift + Q 為查價器預設快捷鍵。獨佔全螢幕若無法顯示，請切換無邊框視窗。','Shift + Q는 가격 확인 기본 키입니다. 전체 화면에서 보이지 않으면 테두리 없는 창을 사용하세요.')}</p>
       <header><Keyboard /><h3>{l('Global quick question', '全局快捷提问', '全域快捷提問', '전역 빠른 질문')}</h3></header>
       <label className="settings-row settings-toggle-row">
         <span>{l('Enable global shortcut', '启用全局快捷键', '啟用全域快捷鍵', '전역 단축키 사용')}</span>
@@ -159,12 +202,11 @@ export function AgentSettingsPane({ onClose }: { onClose: () => void }) {
         <span className="poe-agent-shortcut-status" data-active={active} role="status">{shortcutMessage}</span>
         <button type="button" className="secondary-command" disabled={busy} onClick={() => void saveShortcut()}>{l('Save shortcut', '保存快捷键', '儲存快捷鍵', '단축키 저장')}</button>
       </div>
-    </section>
-    <form ref={modelForm} id={MODEL_FORM_ID} className="settings-section poe-agent-settings" onSubmit={(event) => {
+    </section> : <form ref={modelForm} id={MODEL_FORM_ID} className="settings-section poe-agent-settings" onSubmit={(event) => {
       event.preventDefault()
       void submitModel(false)
     }}>
-      <header><Cable /><h3>{l('Model connection', '模型连接', '模型連線', '모델 연결')}</h3></header>
+      <header><Cable /><h3>OpenAI · Chat Completions</h3></header>
       <label className="settings-row"><span>{l('Base URL', '服务地址', '服務地址', '서비스 주소')}</span>
         <input name="baseUrl" value={baseUrl} disabled={busy} spellCheck={false} maxLength={2048} placeholder={l('OpenAI-compatible API URL', '供应商的 OpenAI 兼容 API 地址', '供應商的 OpenAI 相容 API 位址', 'OpenAI 호환 API 주소')} aria-invalid={modelStatus === 'missing-address' || modelStatus === 'invalid-address'} onChange={(event) => { setBaseUrl(event.target.value); setModelStatus(undefined) }} />
       </label>
@@ -181,12 +223,14 @@ export function AgentSettingsPane({ onClose }: { onClose: () => void }) {
       <div ref={modelFeedback} className="poe-agent-model-feedback" data-kind={statusKind} role="status" aria-atomic="true">
         <strong>{stateLabel}</strong><p>{detail}</p>
       </div>
-    </form>
+    </form>}
     </div>
     <footer className="dialog-footer poe-agent-settings-footer">
       {closeButton}
+      {tab === 'model' && <>
       <button type="button" className="secondary-command" disabled={busy} onClick={() => void submitModel(true)}>{testing && <LoaderCircle className="animate-spin" aria-hidden="true" />}{l('Test connection', '测试连接', '測試連線', '연결 테스트')}</button>
       <button type="submit" form={MODEL_FORM_ID} className="primary-command" disabled={busy}>{l('Save and close', '保存并关闭', '儲存並關閉', '저장 후 닫기')}</button>
+      </>}
     </footer>
   </>
 }

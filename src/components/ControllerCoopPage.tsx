@@ -1,29 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
-import { Activity, ArrowRight, Gamepad2, GitFork, Plus, Power, RotateCw, Workflow, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowRight, CheckCircle2, CircleStop, Gamepad2, GitFork, MoreHorizontal, Play, Plus, Power, RotateCw, Settings2, Trash2, Workflow } from 'lucide-react'
 import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
+import { buttons, players, type ControllerMode, type Button, type ControllerState, type Player } from '@/types/controllerCoop'
+import { neutral, nextTarget, pressed, resolveTargets, routeInput, stickActive } from '@/engine/controllerCoopRouting'
+import { MacroControllerSetup } from './MacroControllerSetup'
+import { useControllerCoop } from './useControllerCoop'
+import { ControllerCoopConfirmDialog } from './ControllerCoopConfirmDialog'
+import { ControllerCoopMacroEditor, targetNames, type CoopMacroDraft } from './ControllerCoopMacroEditor'
 import './ControllerCoopPage.css'
 
-type Player = 'A' | 'B'
-type Mode = 'both' | 'switch'
-type Target = Player | 'current' | 'both'
 type Stick = readonly [number, number]
-type Input = { ls: Stick; rs: Stick; lt: number; rt: number; keys: readonly string[] }
-type DemoMacro = { id: number; name: string; trigger: string; target: Target; steps: string; enabled: boolean }
-
-const players = ['A', 'B'] as const
-const keys = ['A', 'B', 'X', 'Y', 'LB', 'RB', '↑', '↓', '←', '→', 'L3', 'R3', 'View', 'Menu']
+type Input = { ls: Stick; rs: Stick; lt: number; rt: number; keys: Button[] }
 const center: Stick = [0, 0]
-const idle: Input = { ls: center, rs: center, lt: 0, rt: 0, keys: [] }
-const moving: Input = { ...idle, ls: [-0.58, 0.68], rs: [0.72, 0.32] }
-const pressing: Input = { ...idle, lt: 42, rt: 76, keys: ['X', 'RB', '↑'] }
-const demoNames = { A: 'Xbox Controller #2', B: 'Xbox Controller #3' }
-const targetNames: Record<Target, string> = { A: '手柄 A', B: '手柄 B', current: '当前目标', both: 'A + B' }
-const sampleMacros: DemoMacro[] = [
-  { id: 1, name: '技能连按', trigger: 'Y', target: 'A', steps: 'X → 等待 120 ms → Y', enabled: true },
-  { id: 2, name: '双人交互', trigger: 'LB', target: 'both', steps: 'A → 等待 180 ms → A', enabled: false },
-]
+
+function displayInput(report: ControllerState): Input {
+  const stick = (x: number, y: number): Stick => stickActive(x, y) ? [x / 32768, y / 32768] : center
+  return {
+    ls: stick(report.sThumbLX, report.sThumbLY), rs: stick(report.sThumbRX, report.sThumbRY),
+    lt: Math.round(report.bLeftTrigger * 100 / 255), rt: Math.round(report.bRightTrigger * 100 / 255),
+    keys: buttons.filter(key => pressed(report, key)),
+  }
+}
 
 interface Props {
+  shortcut: number
   onBack: () => void
   onSettings: () => void
   onCommunity: () => void
@@ -38,12 +38,11 @@ function StickDisplay({ label, value, pressed }: { label: 'LS' | 'RS'; value: St
   </span>
 }
 
-const faceButtons = ['Y', 'X', 'B', 'A']
-const directions = ['↑', '←', '→', '↓']
+const faceButtons = ['Y', 'X', 'B', 'A'] as const
+const directions = ['↑', '←', '→', '↓'] as const
 
-function InputDisplay({ input, macro, model }: { input: Input; macro?: boolean; model: 'wireless' | '360' }) {
-  const pressed = macro && !input.keys.includes('A') ? [...input.keys, 'A'] : input.keys
-  const manualActive = input.ls !== center || input.rs !== center || input.lt > 0 || input.rt > 0 || input.keys.length > 0
+function InputDisplay({ input, macro, manualActive, model }: { input: Input; macro?: boolean; manualActive?: boolean; model: 'wireless' | '360' }) {
+  const pressed = input.keys
   const description = `左摇杆 ${input.ls.join(', ')}，右摇杆 ${input.rs.join(', ')}，LT ${input.lt}%，RT ${input.rt}%，按下：${pressed.join('、') || '无'}`
 
   return <div className="coop-input">
@@ -56,7 +55,7 @@ function InputDisplay({ input, macro, model }: { input: Input; macro?: boolean; 
         </span>)}
         <div className="coop-pad-shell" />
         {model === 'wireless' && <span className="coop-pad-shoulders" />}
-        {['LB', 'RB'].map(key => <span className="coop-pad-bumper" key={key} data-control={key}
+        {(['LB', 'RB'] as const).map(key => <span className="coop-pad-bumper" key={key} data-control={key}
           data-active={pressed.includes(key)} title={key}>{key}</span>)}
         <span className="coop-pad-guide" />
         <StickDisplay label="LS" value={input.ls} pressed={pressed.includes('L3')} />
@@ -67,7 +66,7 @@ function InputDisplay({ input, macro, model }: { input: Input; macro?: boolean; 
         <div className="coop-pad-face">
           {faceButtons.map(key => <span key={key} data-control={key} data-active={pressed.includes(key)} title={key}>{key}</span>)}
         </div>
-        {['View', 'Menu'].map(key => <span className="coop-pad-system" key={key} data-control={key}
+        {(['View', 'Menu'] as const).map(key => <span className="coop-pad-system" key={key} data-control={key}
           data-active={pressed.includes(key)} title={`${key}${model === '360' ? (key === 'View' ? ' / Back' : ' / Start') : ''}`}>
           {model === '360' ? (key === 'View' ? '◂' : '▸') : (key === 'View' ? '❐' : '≡')}
         </span>)}
@@ -79,180 +78,203 @@ function InputDisplay({ input, macro, model }: { input: Input; macro?: boolean; 
 }
 
 export function ControllerCoopPage(props: Props) {
-  const [enabled, setEnabled] = useState(true)
-  const [source, setSource] = useState('xbox')
-  const [mode, setMode] = useState<Mode>('both')
-  const [target, setTarget] = useState<Player>('A')
-  const [switchKey, setSwitchKey] = useState('View')
-  const [scenario, setScenario] = useState<'idle' | 'sticks' | 'keys' | 'switch'>('idle')
-  const [names, setNames] = useState(demoNames)
-  const [reconnecting, setReconnecting] = useState<Player[]>([])
-  const [confirmation, setConfirmation] = useState<{ player: Player; name: string; started: boolean }>()
-  const [macros, setMacros] = useState(sampleMacros)
-  const [draft, setDraft] = useState<DemoMacro>()
-  const [playing, setPlaying] = useState<{ id: number; players: readonly Player[] }>()
-  const reconnectTimers = useRef<number[]>([])
-  const nextMacroId = useRef(3)
-
-  useEffect(() => () => reconnectTimers.current.forEach(timer => window.clearTimeout(timer)), [])
-
-  const passthrough = confirmation?.started ? confirmation.player : undefined
-  const ready = enabled && Boolean(source) && reconnecting.length === 0
-  const input = !source ? idle : scenario === 'sticks' ? moving : scenario === 'keys' ? pressing
-    : scenario === 'switch' ? { ...idle, keys: [switchKey] } : idle
-  const regularKeys = mode === 'switch' ? input.keys.filter(key => key !== switchKey) : input.keys
-  const activeTargets = mode === 'both' ? players : [target]
-  const status = !enabled ? '已关闭' : !source ? '等待输入源' : reconnecting.length ? '正在连接' : '已就绪'
-
-  function outputFor(player: Player): Input {
-    if (!enabled || reconnecting.includes(player)) return idle
-    if (passthrough) return passthrough === player ? input : idle
-    const getsKeys = activeTargets.includes(player)
-    return {
-      ls: player === 'A' ? input.ls : input.rs,
-      rs: center,
-      lt: getsKeys ? input.lt : 0,
-      rt: getsKeys ? input.rt : 0,
-      keys: getsKeys ? regularKeys : [],
+  const { state, send, error, setError } = useControllerCoop()
+  const [view, setView] = useState<ControllerMode>()
+  const [switching, setSwitching] = useState(false)
+  const [setup, setSetup] = useState(false)
+  const [copy, setCopy] = useState(false)
+  const mode = view ?? (state?.enabled || state?.starting ? state.mode : 'single')
+  const single = mode === 'single'
+  const otherRunning = state?.enabled && state.mode !== mode
+  const enabled = Boolean(state?.enabled && state.mode === mode)
+  const visiblePlayers = single ? players.slice(0, 1) : players
+  const [confirmation, setConfirmation] = useState<{ player: Player; name: string }>()
+  const [draft, setDraft] = useState<CoopMacroDraft>()
+  const [menuId, setMenuId] = useState<string>()
+  const [deleting, setDeleting] = useState<CoopMacroDraft>()
+  useEffect(() => {
+    if (!menuId) return
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest('.macro-row-menu')) return
+      setMenuId(undefined)
     }
-  }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [menuId])
+  useEffect(() => {
+    if (props.shortcut && !draft) setView('coop')
+  }, [props.shortcut])
+  const ready = Boolean(enabled && state?.source !== undefined && visiblePlayers.every(player => state.devices[player].status === 'connected'))
+  useEffect(() => {
+    if (!ready) setConfirmation(undefined)
+  }, [ready])
 
-  function reconnect(player: Player) {
-    setConfirmation(undefined)
-    setReconnecting(current => [...current, player])
-    setNames(current => ({ ...current, [player]: '' }))
-    if (playing?.players.includes(player)) setPlaying(undefined)
-    reconnectTimers.current.push(window.setTimeout(() => {
-      setReconnecting(current => current.filter(item => item !== player))
-    }, 700))
-  }
+  if (!state) return <>
+    <WorkbenchPageHeader title="手柄" {...props} />
+    <main className="coop-page"><div className="coop-content">{error || '正在读取手柄状态…'}</div></main>
+  </>
 
-  function selectMode(value: Mode) {
-    if (value === mode) return
-    setScenario('idle')
-    setMode(value)
-    if (value === 'switch') setTarget('A')
+  const { starting, source, sources } = state
+  const profile = state.profiles[mode]
+  const { macros } = profile
+  const switchKey = state.profiles.coop.switchKey
+  const running = enabled ? state.running : []
+  const target = single ? 'A' : enabled ? state.target : 'both'
+  const passthrough = enabled ? state.identifying : undefined
+  const devices = otherRunning ? {
+    A: { ...state.devices.A, status: 'off' as const, gameName: undefined, output: neutral, macroActive: false },
+    B: { ...state.devices.B, status: 'off' as const, gameName: undefined, output: neutral, macroActive: false },
+  } : state.devices
+  const title = single ? '单手柄' : '双开'
+  const activeTitle = state.mode === 'single' ? '单手柄' : '双开'
+  const toggle = (on: boolean) => {
+    setView(mode)
+    return send({ type: 'enable', mode, enabled: on })
   }
+  const input = displayInput(state.input)
+  const manual = routeInput(state.input, target, state.consumed, passthrough)
+  const regularKeys = buttons.filter(key => pressed(manual.A, key) || pressed(manual.B, key))
+  const activeTargets = resolveTargets(passthrough ?? target, target)
+  const next = nextTarget(target)
+  const status = otherRunning ? activeTitle + '运行中' : starting ? '正在切换' : !enabled ? '已关闭' : source === undefined ? '等待输入源' : passthrough ? '核对中' : ready ? '已就绪' : '部分可用'
+  const busy = starting || players.some(player => devices[player].status === 'connecting')
+  const connectionLabels = { off: '未启动', connected: '已连接', connecting: '正在连接', disconnected: '已断开' }
+  const message = error || state.error || state.migrationWarning || players.map(player => devices[player].error).find(Boolean)
+  const started = Boolean(passthrough)
+  const confirming = confirmation ?? (passthrough ? { player: passthrough, name: devices[passthrough].gameName || '' } : undefined)
 
-  function selectScenario(value: typeof scenario) {
-    setScenario(value)
-    if (value === 'switch' && mode === 'switch' && ready && !passthrough) {
-      setTarget(current => current === 'A' ? 'B' : 'A')
-    }
-  }
-
-  const routes = passthrough ? [
-    { from: '真实手柄 · 全部输入', to: `虚拟手柄 ${passthrough}`, rule: '核对直通', active: scenario !== 'idle' },
-    { from: '其余虚拟设备', to: '保持中性', rule: '核对期间', active: false },
-  ] : [
-    { from: '真实左摇杆 LS', to: 'A 左摇杆 LS', rule: '固定', active: enabled && !reconnecting.includes('A') && Boolean(input.ls[0] || input.ls[1]) },
-    { from: '真实右摇杆 RS', to: 'B 左摇杆 LS', rule: '固定', active: enabled && !reconnecting.includes('B') && Boolean(input.rs[0] || input.rs[1]) },
-    { from: '普通按键 / 扳机', to: mode === 'both' ? 'A + B 同名按键' : `${target} 同名按键`, rule: mode === 'both' ? '同时发送' : '当前目标', active: enabled && activeTargets.some(player => !reconnecting.includes(player)) && Boolean(regularKeys.length || input.lt || input.rt) },
-    { from: switchKey, to: mode === 'switch' ? '切换当前目标' : 'A + B 同名按键', rule: mode === 'switch' ? '应用接管' : '正常转发', active: ready && input.keys.includes(switchKey) },
+  const correctingB = !passthrough && target === 'both' && input.rs !== center
+  const rightTarget = passthrough ?? (target === 'both' ? 'B' : target)
+  const leftTargets: Player[] = correctingB ? ['A'] : activeTargets
+  const routes = [
+    {
+      from: '真实左摇杆 LS', to: `${leftTargets.join(' + ')} 左摇杆 LS`,
+      rule: passthrough ? '设备核对' : target !== 'both' ? '当前目标' : correctingB ? '仅 A' : '同步走位',
+      active: enabled && leftTargets.some(player => devices[player].status === 'connected') && input.ls !== center,
+    },
+    {
+      from: '真实右摇杆 RS', to: !passthrough && target === 'both' ? 'B 左摇杆 LS' : `${rightTarget} 右摇杆 RS`,
+      rule: passthrough ? '设备核对' : target !== 'both' ? '当前目标' : correctingB ? '修正中' : '修正走位',
+      active: enabled && devices[rightTarget].status === 'connected' && input.rs !== center,
+    },
+    {
+      from: '普通按键 / 扳机', to: `${targetNames[passthrough ?? target]} 同名按键`,
+      rule: passthrough ? '设备核对' : target === 'both' ? '同时发送' : '当前目标',
+      active: enabled && activeTargets.some(player => devices[player].status === 'connected') && Boolean(regularKeys.length || input.lt || input.rt),
+    },
+    ...(passthrough || single ? [] : [{ from: switchKey, to: `切换到 ${targetNames[next]}`, rule: '应用接管', active: enabled && input.keys.includes(switchKey) }]),
   ]
 
   return <>
-    <WorkbenchPageHeader title="手柄双开" {...props} />
+    <WorkbenchPageHeader title="手柄" {...props} inlineContent={<div className="coop-mode-tabs" role="group" aria-label="手柄模式">
+      {(['single', 'coop'] as const).map(value => <button type="button" key={value} aria-pressed={mode === value}
+        disabled={busy || !!draft || !!confirming} onClick={() => { setView(value); setMenuId(undefined); setError(undefined) }}>
+        <span className="coop-mode-icon" aria-hidden="true">
+          <Gamepad2 size={19} />{value === 'coop' && <Gamepad2 size={19} />}
+        </span>
+        {value === 'single' ? '单手柄' : '手柄双开'}
+        {state.enabled && state.mode === value && <span className="coop-mode-running">运行中</span>}
+      </button>)}
+    </div>} />
     <main className="coop-page">
       <div className="coop-content">
-        <section className="coop-control" aria-label="双开控制">
+        <section className="coop-control" aria-label={title + '控制'}>
           <div className="coop-control-heading">
-            <Gamepad2 size={20} aria-hidden="true" />
-            <h1>双开控制</h1>
-            <span className="coop-preview">界面原型</span>
+            <span className="coop-device-icon"><Gamepad2 size={20} aria-hidden="true" /></span>
+            <h1>{title}控制</h1>
             <span className="coop-spacer" />
             <span className="coop-status" data-ready={ready} role="status">{status}</span>
-            <button type="button" role="switch" aria-label="启用手柄双开" aria-checked={enabled} className="coop-enable" onClick={() => {
-              setEnabled(!enabled)
-              setScenario('idle')
-              setConfirmation(undefined)
-              setPlaying(undefined)
-            }}><Power size={14} />{enabled ? '已开启' : '开启双开'}</button>
+            <button type="button" disabled={busy || otherRunning || !!confirming} onClick={() => setSetup(true)}><Settings2 size={15} />设备设置</button>
+            <button type="button" role="switch" aria-label={'启用' + title} aria-checked={enabled} className="coop-enable sg-control-switch" disabled={busy}
+              onClick={() => otherRunning ? setSwitching(true) : void toggle(!enabled)}>
+              <span className="sg-control-track" aria-hidden="true" />{otherRunning ? '切换并开启' : (enabled ? '关闭' : '开启') + title}
+            </button>
           </div>
-          <div className="coop-controls">
-            <div className="coop-control-group">
-              <span>控制方式</span>
-              <div className="coop-segments" role="group" aria-label="控制方式">
-                <button type="button" aria-pressed={mode === 'both'} disabled={!enabled || Boolean(passthrough)} onClick={() => selectMode('both')}>同时控制</button>
-                <button type="button" aria-pressed={mode === 'switch'} disabled={!enabled || Boolean(passthrough)} onClick={() => selectMode('switch')}>切换控制</button>
-              </div>
-            </div>
-            <label className="coop-control-group">切换键
-              <select value={switchKey} disabled={!enabled || mode !== 'switch' || Boolean(passthrough)} onChange={event => {
-                setSwitchKey(event.target.value)
-                setScenario('idle')
-              }}>{keys.map(key => <option key={key}>{key}</option>)}</select>
-            </label>
+          {switching && <ControllerCoopConfirmDialog title={'切换到' + title + '？'} description={'将停止' + activeTitle + '的宏并释放虚拟设备，再开启' + title + '。'}
+            cancelLabel="取消" confirmLabel="切换并开启" onCancel={() => setSwitching(false)} onConfirm={() => { setSwitching(false); void toggle(true) }} />}
+          {setup && <MacroControllerSetup mode={mode} state={state} onToggle={toggle} onReconnect={player => send({ type: 'reconnect', player })}
+            onClose={() => setSetup(false)} />}
+          {!single && <div className="coop-controls">
             <div className="coop-control-group">
               <span>当前目标</span>
               <div className="coop-segments coop-targets" role="group" aria-label="当前目标">
-                {players.map(player => <button type="button" key={player} aria-pressed={mode === 'switch' && target === player} disabled={!enabled || mode !== 'switch' || Boolean(passthrough)} onClick={() => setTarget(player)}>{player}</button>)}
+                {(['both', ...players] as const).map(value => <button type="button" key={value}
+                  aria-pressed={target === value} disabled={!enabled || busy || started}
+                  onClick={() => void send({ type: 'target', target: value })}>
+                  {value === 'both' ? 'A + B' : value}
+                </button>)}
               </div>
+              <button type="button" className="coop-primary" disabled={!enabled || busy || started}
+                onClick={() => void send({ type: 'cycleTarget' })}>
+                切换 <ArrowRight size={14} aria-hidden="true" /> {targetNames[next]}
+              </button>
             </div>
-          </div>
+            <label className="coop-control-group">切换键
+              <select value={switchKey} disabled={busy || started}
+                onChange={event => void send({ type: 'switchKey', key: event.target.value as Button })}>
+                {buttons.map(key => <option key={key}>{key}</option>)}
+              </select>
+            </label>
+          </div>}
+          {message && <div className="coop-message" role="alert">{message}
+            {state.driverMissing && <button type="button" onClick={() => setSetup(true)}>检查 ViGEmBus 驱动</button>}
+          </div>}
         </section>
 
         <section aria-label="设备与输入">
-          <div className="coop-devices">
+          <div className="coop-devices" data-single={single}>
             <article className="coop-device">
-              <div className="coop-device-head"><span className="coop-device-icon"><Gamepad2 size={17} aria-hidden="true" /></span><h2>真实手柄</h2></div>
-              <div className="coop-device-name">{source ? 'Xbox Wireless Controller' : '未选择输入源'}</div>
-              <div className="coop-device-meta"><span className="coop-status" data-ready={Boolean(source)}>{source ? '已连接' : '未检测到'}</span>{source && <span>XInput 槽位 0</span>}</div>
+              <div className="coop-device-head">
+                <span className="coop-device-icon"><Gamepad2 size={17} aria-hidden="true" /></span>
+                <h2>真实手柄</h2>
+                <span className="coop-status" data-ready={source !== undefined}>{source !== undefined ? '已连接' : sources.length ? '待选择' : '未检测到'}</span>
+              </div>
+              <div className="coop-device-name">{source !== undefined ? 'XInput 手柄' : sources.length ? '请选择输入源' : '未选择输入源'}</div>
+              <span className="coop-device-meta">{source !== undefined ? `XInput 槽位 ${source}` : '连接手柄后选择输入源'}</span>
               <InputDisplay input={input} model="wireless" />
               <div className="coop-device-actions">
-                <select aria-label="输入设备" value={source} disabled={Boolean(passthrough)} onChange={event => {
-                  setSource(event.target.value)
-                  setScenario('idle')
-                  setConfirmation(undefined)
-                }}><option value="xbox">输入源 · Xbox 手柄</option><option value="">无输入设备</option></select>
+                <select aria-label="输入设备" value={source ?? ''} disabled={busy || started || otherRunning || !sources.length}
+                  onChange={event => void send({ type: 'source', slot: Number(event.target.value) })}>
+                  <option value="" disabled>{sources.length ? '选择输入源' : '未检测到手柄'}</option>
+                  {sources.map(slot => <option key={slot} value={slot}>输入源 · XInput 槽位 {slot}</option>)}
+                </select>
               </div>
             </article>
-            {players.map((player, index) => {
-              const connecting = reconnecting.includes(player)
-              const label = !enabled ? '未启动' : connecting ? '正在连接' : '已连接'
-              const selected = enabled && mode === 'switch' && target === player && !passthrough
+            {visiblePlayers.map(player => {
+              const device = devices[player]
+              const connected = device.status === 'connected'
+              const manualInput = displayInput(manual[player])
+              const manualActive = manualInput.ls !== center || manualInput.rs !== center || Boolean(manualInput.lt || manualInput.rt || manualInput.keys.length)
+              const selected = enabled && !passthrough && activeTargets.includes(player)
               return <article className="coop-device" key={player} data-selected={selected}>
-                <div className="coop-device-head"><span className="coop-device-icon" aria-hidden="true">{player}</span><h2>虚拟手柄 {player}</h2></div>
-                <div className="coop-device-name" title={names[player]}>{names[player] || '游戏设备名待确认'}</div>
-                <div className="coop-device-meta"><span className="coop-status" data-ready={enabled && !connecting}>{label}</span>{enabled && !connecting && <span>XInput 槽位 {index + 1}</span>}{selected && <strong>当前目标</strong>}</div>
-                <InputDisplay input={outputFor(player)} macro={playing?.players.includes(player)} model="360" />
+                <div className="coop-device-head">
+                  <span className="coop-device-icon" aria-hidden="true">{single ? <Gamepad2 size={16} /> : player}</span>
+                  <h2>虚拟手柄 {single ? '' : player}</h2>
+                  <span className="coop-status" data-ready={connected}>{connectionLabels[device.status]}</span>
+                </div>
+                <div className="coop-device-name" title={device.gameName}>{device.gameName || '游戏设备名待确认'}</div>
+                <div className="coop-device-meta">{connected && <span>XInput 槽位 {device.slot}</span>}{selected && <strong>{target === 'both' ? '同时控制' : '当前目标'}</strong>}</div>
+                <InputDisplay input={displayInput(device.output)} macro={device.macroActive} manualActive={manualActive} model="360" />
                 <div className="coop-device-actions">
-                  <button type="button" disabled={!ready || Boolean(confirmation)} onClick={() => setConfirmation({ player, name: names[player], started: false })}>确认对应</button>
-                  <button type="button" aria-label={`重连虚拟手柄 ${player}`} title={`重连虚拟手柄 ${player}`} disabled={!enabled || connecting || Boolean(passthrough)} onClick={() => reconnect(player)}><RotateCw size={13} /><span>重连</span></button>
+                  <button type="button" disabled={!ready || Boolean(confirming)} onClick={() => setConfirmation({ player, name: device.gameName || '' })}>确认对应</button>
+                  <button type="button" aria-label={`重连虚拟手柄 ${player}`} title={`重连虚拟手柄 ${player}`} disabled={!enabled || busy || Boolean(confirming)} onClick={() => void send({ type: 'reconnect', player })}><RotateCw size={13} /><span>重连</span></button>
                 </div>
               </article>
             })}
           </div>
-          <div className="coop-demo" role="group" aria-label="模拟输入">
-            <span><Activity size={15} />模拟输入</span>
-            <div className="coop-segments">
-              <button type="button" aria-pressed={scenario === 'idle'} disabled={!source} onClick={() => selectScenario('idle')}>归零</button>
-              <button type="button" aria-pressed={scenario === 'sticks'} disabled={!source} onClick={() => selectScenario('sticks')}>双摇杆</button>
-              <button type="button" aria-pressed={scenario === 'keys'} disabled={!source} onClick={() => selectScenario('keys')}>按键与扳机</button>
-              <button type="button" disabled={!source} onClick={() => selectScenario('switch')}>按下 {switchKey}</button>
-            </div>
-          </div>
         </section>
 
-        {confirmation && <form className="coop-inline" onSubmit={event => {
+        {confirming && <form className="coop-inline" onSubmit={async event => {
           event.preventDefault()
-          if (!confirmation.started) {
-            setPlaying(undefined)
-            setScenario('idle')
-            setConfirmation({ ...confirmation, started: true })
-            return
-          }
-          if (!confirmation.name.trim()) return
-          setNames(current => ({ ...current, [confirmation.player]: confirmation.name.trim() }))
-          setScenario('idle')
-          setConfirmation(undefined)
+          if (!started) await send({ type: 'identify', player: confirming.player })
+          else if (await send({ type: 'confirm', name: confirming.name })) setConfirmation(undefined)
         }}>
-          <div className="coop-section-head"><h2>确认虚拟手柄 {confirmation.player} 的游戏设备名</h2></div>
-          <p>{confirmation.started ? `请在 PoE2 核对手柄 ${confirmation.player} 的名称。可用上方模拟输入查看直通效果。` : `开始后，全部输入将暂时直通手柄 ${confirmation.player}，另一台保持中性，运行中的手柄宏将停止。`}</p>
-          {confirmation.started && <label>PoE2 设备名称 <input required value={confirmation.name} placeholder={demoNames[confirmation.player]} onChange={event => setConfirmation({ ...confirmation, name: event.target.value })} /></label>}
+          <div className="coop-section-head"><h2>确认虚拟手柄 {single ? '' : confirming.player} 的游戏设备名</h2></div>
+          <p>{started ? `请在 PoE2 中操作真实手柄，核对手柄 ${confirming.player} 的名称。` : single ? '开始核对后，运行中的手柄宏将停止。' : `开始后，全部输入将暂时直通手柄 ${confirming.player}，另一台保持中性，运行中的手柄宏将停止。`}</p>
+          {started && <label>PoE2 设备名称 <input required maxLength={80} value={confirming.name} placeholder="Xbox Controller #1" onChange={event => setConfirmation({ ...confirming, name: event.target.value })} /></label>}
           <div className="coop-actions">
-            <button type="button" onClick={() => { setScenario('idle'); setConfirmation(undefined) }}>取消</button>
-            <button type="submit" className="coop-primary" disabled={confirmation.started && !confirmation.name.trim()}>{confirmation.started ? '保存对应' : '开始核对'}</button>
+            <button type="button" onClick={() => { if (started) void send({ type: 'cancel' }); setConfirmation(undefined) }}>取消</button>
+            <button type="submit" className="coop-primary" disabled={started && !confirming.name.trim()}>{started ? '保存对应' : '开始核对'}</button>
           </div>
         </form>}
 
@@ -260,53 +282,85 @@ export function ControllerCoopPage(props: Props) {
           <div className="coop-section-head"><GitFork size={16} /><h2 id="coop-routes-title">实时映射</h2></div>
           <ul className="coop-routes">
             {routes.map(route => <li key={route.from} data-active={route.active}>
-              <span>{route.from}</span><ArrowRight size={15} aria-hidden="true" /><strong>{route.to}</strong><small>{route.rule}</small>
+              <span>{route.from}</span><ArrowRight size={15} aria-hidden="true" /><strong>{single ? route.to.replace(/^A |^手柄 A /, '虚拟手柄 ') : route.to}</strong><small>{route.rule}</small>
             </li>)}
           </ul>
         </section>
 
-        <section className="coop-panel" aria-labelledby="coop-macros-title">
-          <div className="coop-section-head"><Workflow size={16} /><h2 id="coop-macros-title">手柄宏</h2><span className="coop-spacer" />
-            <button type="button" disabled={!playing} onClick={() => setPlaying(undefined)}>停止全部</button>
-            <button type="button" className="coop-primary" onClick={() => setDraft({ id: nextMacroId.current++, name: '', trigger: 'Y', target: 'A', steps: '', enabled: true })}><Plus size={14} />新建宏</button>
+        <section className="coop-panel coop-macros" aria-labelledby="coop-macros-title">
+          <div className="coop-section-head">
+            <Workflow size={16} /><h2 id="coop-macros-title">手柄宏</h2>
+            <span className="coop-macro-count">{macros.length} 个</span><span className="coop-spacer" />
+            <button type="button" role="switch" aria-checked={profile.globalEnabled} onClick={() => void send({ type: 'options', mode, globalEnabled: !profile.globalEnabled })}>
+              宏开关 · {profile.globalEnabled ? '开' : '关'}
+            </button>
+            <button type="button" role="switch" aria-checked={profile.gameOnly} onClick={() => void send({ type: 'options', mode, gameOnly: !profile.gameOnly })}>
+              {profile.gameOnly ? '仅在游戏内运行' : '所有窗口运行'}
+            </button>
+            <button type="button" disabled={!running.length} onClick={() => void send({ type: 'stopAll' })}>停止全部</button>
+            <button type="button" className="coop-primary" onClick={() => {
+              setError(undefined)
+              setDraft({ id: crypto.randomUUID(), name: '', target: 'A', steps: [], enabled: true })
+            }}><Plus size={14} />新建宏</button>
           </div>
-          {draft && <form className="coop-macro-editor" onSubmit={event => {
-            event.preventDefault()
-            if (!draft.name.trim() || !draft.steps.trim()) return
-            const saved = { ...draft, name: draft.name.trim(), steps: draft.steps.trim() }
-            setMacros(current => current.some(macro => macro.id === saved.id) ? current.map(macro => macro.id === saved.id ? saved : macro) : [...current, saved])
-            if (playing?.id === saved.id) setPlaying(undefined)
-            setDraft(undefined)
-          }}>
-            <div className="coop-section-head"><h3>{macros.some(macro => macro.id === draft.id) ? '编辑宏' : '新建宏'}</h3><span className="coop-spacer" /><button type="button" aria-label="关闭宏编辑" onClick={() => setDraft(undefined)}><X size={14} /></button></div>
-            <div className="coop-macro-fields">
-              <label>宏名称<input required value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
-              <label>触发键<select value={draft.trigger} onChange={event => setDraft({ ...draft, trigger: event.target.value })}>{keys.map(key => <option key={key}>{key}</option>)}</select></label>
-              <label>输出目标<select value={draft.target} onChange={event => setDraft({ ...draft, target: event.target.value as Target })}>{Object.entries(targetNames).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
-              <label>动作序列<input required value={draft.steps} placeholder="例如 X → 等待 120 ms → Y" onChange={event => setDraft({ ...draft, steps: event.target.value })} /></label>
-            </div>
-            <div className="coop-actions"><button type="button" onClick={() => setDraft(undefined)}>取消</button><button type="submit" className="coop-primary">保存宏</button></div>
-          </form>}
-          <div className="coop-table-wrap"><table className="coop-table">
-            <thead><tr><th scope="col">名称</th><th scope="col">触发键</th><th scope="col">输出目标</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead>
+          {draft && <ControllerCoopMacroEditor key={draft.id} macro={draft} mode={copy ? 'coop' : mode} switchKey={single && !copy ? undefined : switchKey} recording={state.recording} error={error}
+            onClose={() => { setDraft(undefined); setCopy(false); setError(undefined) }} onSave={macro => send({ type: 'save', macro, mode: copy ? 'coop' : mode })} />}
+          {deleting && <ControllerCoopConfirmDialog title="删除手柄宏？" description={'将删除「' + deleting.name + '」及其操作序列。'}
+            cancelLabel="取消" confirmLabel="删除宏" onCancel={() => setDeleting(undefined)} onConfirm={() => {
+              setDeleting(undefined)
+              void send({ type: 'delete', mode, id: deleting.id })
+            }} />}
+          {!macros.length ? <div className="macro-table-empty">
+            <Gamepad2 aria-hidden="true" /><strong>还没有手柄宏</strong><span>{single ? '新建宏后，录制触发键和操作序列。' : '新建宏后，选择输出目标，录制触发键和操作序列。'}</span>
+          </div> : <table className="coop-table coop-macro-table">
+            <thead><tr><th scope="col">宏名称</th><th scope="col">触发键</th><th scope="col">{single ? '执行方式' : '输出目标'}</th><th scope="col">步骤</th><th scope="col">状态</th><th scope="col">执行</th><th scope="col" aria-label="更多操作" /></tr></thead>
             <tbody>{macros.map(macro => {
-              const running = playing?.id === macro.id
-              const needsSwitch = macro.target === 'current' && mode !== 'switch'
-              const destinations = macro.target === 'both' ? players : [macro.target === 'current' ? target : macro.target]
-              return <tr key={macro.id}>
-                <th scope="row">{macro.name}</th><td><kbd>{macro.trigger}</kbd></td><td>{targetNames[macro.target]}</td>
-                <td><span className="coop-status" data-ready={running}>{running ? '演示中' : !macro.enabled ? '已停用' : needsSwitch ? '需切换模式' : '待命'}</span></td>
-                <td><div className="coop-table-actions">
-                  <button type="button" onClick={() => setDraft({ ...macro })}>编辑</button>
-                  <button type="button" onClick={() => {
-                    if (running) setPlaying(undefined)
-                    setMacros(current => current.map(item => item.id === macro.id ? { ...item, enabled: !item.enabled } : item))
-                  }}>{macro.enabled ? '停用' : '启用'}</button>
-                  <button type="button" disabled={!running && (!macro.enabled || !enabled || Boolean(passthrough) || needsSwitch || destinations.some(player => reconnecting.includes(player)))} onClick={() => setPlaying(running ? undefined : { id: macro.id, players: destinations })}>{running ? '停止' : '演示'}</button>
+              const run = running.find(item => item.id === macro.id)
+              const destinations = resolveTargets(macro.target, target)
+              const available = enabled && source !== undefined && !started && destinations.every(player => devices[player].status === 'connected')
+              const warning = started ? '核对暂停' : !available ? '待连接' : !profile.globalEnabled ? '宏开关已关闭' : !single && macro.trigger === switchKey ? '触发键被占用' : ''
+              const open = () => { setError(undefined); setDraft(macro) }
+              return <tr key={macro.id} className={`macro-table-row${run ? ' running' : ''}`} onClick={open}>
+                <th scope="row">
+                  <button type="button" className="macro-table-name" title={macro.name} onClick={event => { event.stopPropagation(); open() }}>
+                    <span className="macro-table-device-icon controller"><Gamepad2 /></span>
+                    <span><strong>{macro.name}</strong><small>{macro.enabled ? '已启用' : '已停用'}</small></span>
+                  </button>
+                </th>
+                <td><kbd data-key={macro.trigger}>{macro.trigger}</kbd></td>
+                <td>{single ? macro.execution?.mode === 'continuous' ? '持续执行' : (macro.execution?.count ?? 1) + ' 次' : targetNames[macro.target]}</td><td>{macro.steps.length}</td>
+                <td><span className={`macro-table-status ${run ? 'running' : !macro.enabled ? 'closed' : warning ? 'warning' : 'ready'}`}>
+                  {run ? <CircleStop /> : !macro.enabled ? <Power /> : warning ? <Settings2 /> : <CheckCircle2 />}
+                  {run ? state.paused ? '等待游戏前台' : single ? '运行中' : `运行中 · ${run.targets.join(' + ')}` : !macro.enabled ? '已停用' : warning || '待命'}
+                </span></td>
+                <td><button type="button" className={`macro-run-button ${run ? 'stop' : 'start'}`} disabled={!run && (!profile.globalEnabled || !macro.enabled || !available)}
+                  onClick={event => { event.stopPropagation(); void send({ type: run ? 'stop' : 'start', mode, id: macro.id }) }}>
+                  {run ? <CircleStop size={14} /> : <Play size={14} />}{run ? '停止' : '开始'}
+                </button></td>
+                <td><div className="macro-row-menu" onClick={event => event.stopPropagation()}
+                  onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setMenuId(undefined) }}
+                  onKeyDown={event => { if (event.key === 'Escape') setMenuId(undefined) }}>
+                  <button type="button" className="macro-row-menu-trigger" aria-label={`${macro.name} 更多操作`} aria-expanded={menuId === macro.id}
+                    onClick={() => setMenuId(menuId === macro.id ? undefined : macro.id)}><MoreHorizontal size={16} /></button>
+                  {menuId === macro.id && <div className="macro-row-menu-popover">
+                    <button type="button" className="macro-row-menu-item" onClick={() => {
+                      setMenuId(undefined)
+                      void send({ type: 'save', mode, macro: { ...macro, enabled: !macro.enabled } })
+                    }}><span className={`macro-row-menu-state${macro.enabled ? ' on' : ''}`}><i /></span>{macro.enabled ? '停用宏' : '启用宏'}</button>
+                    {single && <button type="button" className="macro-row-menu-item" onClick={() => {
+                      setMenuId(undefined)
+                      setCopy(true)
+                      setDraft({ ...macro, id: crypto.randomUUID(), target: 'A', execution: undefined, enabled: false })
+                    }}>复制到双开</button>}
+                    <button type="button" className="macro-row-menu-item danger" onClick={() => {
+                      setMenuId(undefined)
+                      setDeleting(macro)
+                    }}><Trash2 />删除宏</button>
+                  </div>}
                 </div></td>
               </tr>
             })}</tbody>
-          </table></div>
+          </table>}
         </section>
       </div>
     </main>

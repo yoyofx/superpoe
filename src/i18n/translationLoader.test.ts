@@ -174,6 +174,10 @@ describe('translationLoader', () => {
         if (template.includes('{0')) expect(translated, `${language} ${template}`).toContain('7')
       }
     }
+    for (const value of ['30', '#']) {
+      expect(translateGameText(`Bonded: Archon recovery period expires ${value}% faster`, 'zh-rCN'))
+        .toBe(`羁绊：执政官间隔期的消减速度加快 ${value}%`)
+    }
     expect(translateGameText('+3 to Level of all Grenade Skill Gems', 'zh-rCN')).toBe('所有榴弹技能宝石等级 +3')
     expect(translateGameText('-2% to Chaos Resistance for each Corrupted Item Equipped', 'zh-rCN')).toBe('每装备一件腐化物品，混沌抗性 -2%')
     expect(translateGameText('Gain 4% of damage as Fire damage per 2% Chance to Block', 'zh-rCN')).toBe('每 2% 格挡几率获得相当于伤害 4% 的火焰伤害')

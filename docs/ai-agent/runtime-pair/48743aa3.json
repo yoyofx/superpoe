@@ -1,0 +1,953 @@
+{
+ "text": "找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。",
+ "answer": null,
+ "events": [
+  {
+   "loaded": [
+    "damage",
+    "supports"
+   ],
+   "available": [
+    "update_goal",
+    "design_build",
+    "probe_modifier",
+    "skill_explain_build",
+    "skill_check_build",
+    "compare_supports",
+    "resolve_damage_basis",
+    "evaluate_passive_path",
+    "plan_passives",
+    "plan_growth",
+    "plan_refunds",
+    "get_build_summary",
+    "get_skill_breakdown",
+    "get_damage_structure",
+    "inspect_build_health",
+    "compare_combat_scenarios",
+    "compare_affix_investment",
+    "find_build_passive",
+    "inspect_equipped_item",
+    "list_build_gems",
+    "evaluate_equipment_removal",
+    "prepare_trade_query",
+    "optimize_build"
+   ]
+  },
+  {
+   "checks": [
+    "resolve_damage_basis",
+    "get_skill_breakdown",
+    "compare_supports"
+   ],
+   "pending": [
+    "resolve_damage_basis",
+    "get_skill_breakdown",
+    "compare_supports"
+   ],
+   "requirements": [
+    "找出当前武器组里实测伤害最高的技能组",
+    "对比普通战斗和打首领时的输出",
+    "逐颗移除辅助",
+    "给出伤害和耗蓝依据"
+   ]
+  },
+  {
+   "status": "trial",
+   "basisHandle": "basis-1",
+   "autoBasis": {
+    "groupId": "xml:1:7",
+    "name": "Firestorm",
+    "source": "trial",
+    "dps": 11704.79,
+    "mode": "COMBAT",
+    "ranking": [
+     {
+      "groupId": "xml:1:7",
+      "name": "Firestorm",
+      "source": "trial",
+      "dps": 11704.79,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:10",
+      "name": "Spark",
+      "source": "trial",
+      "dps": 4838.7593266071,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:15",
+      "name": "Orb of Storms",
+      "source": "trial",
+      "dps": 3188.2873125,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:5",
+      "name": "Power Siphon",
+      "source": "trial",
+      "dps": 3013.8772857143,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:2",
+      "name": "Power Siphon",
+      "source": "trial",
+      "dps": 2471.0974107143,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:14",
+      "name": "Frost Bomb",
+      "source": "trial",
+      "dps": 1659.6439393939,
+      "mode": "COMBAT"
+     }
+    ],
+    "attempted": 17,
+    "total": 17
+   },
+   "groupId": "xml:1:7",
+   "mode": "COMBAT",
+   "weaponSet": 1,
+   "objective": "SkillDPS",
+   "parent": "base",
+   "choices": [
+    {
+     "id": "xml:1:1",
+     "label": "Elemental Storm",
+     "full": false
+    },
+    {
+     "id": "xml:1:2",
+     "label": "Power Siphon",
+     "full": false
+    },
+    {
+     "id": "xml:1:3",
+     "label": "Pinnacle of Power",
+     "full": false
+    },
+    {
+     "id": "xml:1:4",
+     "label": "Purity of Fire",
+     "full": false
+    },
+    {
+     "id": "xml:1:5",
+     "label": "Power Siphon",
+     "full": false
+    },
+    {
+     "id": "xml:1:6",
+     "label": "Pinnacle of Power",
+     "full": false
+    },
+    {
+     "id": "xml:1:7",
+     "label": "Firestorm",
+     "full": false
+    },
+    {
+     "id": "xml:1:8",
+     "label": "Cast on Elemental Ailment",
+     "full": false
+    },
+    {
+     "id": "xml:1:9",
+     "label": "Trinity",
+     "full": false
+    },
+    {
+     "id": "xml:1:10",
+     "label": "Spark",
+     "full": false
+    },
+    {
+     "id": "xml:1:11",
+     "label": "Cast on Critical",
+     "full": false
+    },
+    {
+     "id": "xml:1:12",
+     "label": "Charge Regulation",
+     "full": false
+    },
+    {
+     "id": "xml:1:13",
+     "label": "Siphon Elements",
+     "full": false
+    },
+    {
+     "id": "xml:1:14",
+     "label": "Frost Bomb",
+     "full": false
+    },
+    {
+     "id": "xml:1:15",
+     "label": "Orb of Storms",
+     "full": false
+    },
+    {
+     "id": "xml:1:16",
+     "label": "Mana Remnants",
+     "full": false
+    },
+    {
+     "id": "xml:1:17",
+     "label": "Elemental Storm",
+     "full": false
+    }
+   ],
+   "values": {
+    "TotalEHP": 5031.0363050521,
+    "Life": 1293,
+    "EnergyShield": 972,
+    "Mana": 1530,
+    "Armour": 873,
+    "Evasion": 1107,
+    "FireResist": 75,
+    "ColdResist": 75,
+    "LightningResist": 75,
+    "ChaosResist": 44,
+    "FullDPS": null,
+    "SkillDPS": 11704.79
+   },
+   "actor": "player",
+   "source": "skill",
+   "contributors": []
+  },
+  {
+   "source": "PoB2",
+   "fullDps": null,
+   "fullDpsAvailable": false,
+   "allDps": 20832.561819922,
+   "matchingCount": 14,
+   "skills": [
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 7608.1135,
+     "groupId": "xml:1:7",
+     "hidden": false,
+     "kind": "main",
+     "name": "Firestorm",
+     "parentSkillName": "Firestorm",
+     "runtimeGroupIndex": 7,
+     "skillId": "FirestormPlayer",
+     "skillType": "spell",
+     "displayName": "Firestorm",
+     "parentDisplayName": "Firestorm",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 3428.0829712768,
+     "groupId": "xml:1:10",
+     "hidden": false,
+     "kind": "main",
+     "name": "Spark",
+     "parentSkillName": "Spark",
+     "runtimeGroupIndex": 10,
+     "skillId": "SparkPlayer",
+     "skillType": "spell",
+     "displayName": "Spark",
+     "parentDisplayName": "Spark",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 2258.857959375,
+     "groupId": "xml:1:15",
+     "hidden": false,
+     "kind": "main",
+     "name": "Orb of Storms",
+     "parentSkillName": "Orb of Storms",
+     "runtimeGroupIndex": 15,
+     "skillId": "OrbOfStormsPlayer",
+     "skillType": "spell",
+     "displayName": "Orb of Storms",
+     "parentDisplayName": "Orb of Storms",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 1887.9950749071,
+     "groupId": "xml:1:5",
+     "hidden": false,
+     "kind": "main",
+     "name": "Power Siphon",
+     "parentSkillName": "Power Siphon",
+     "runtimeGroupIndex": 5,
+     "skillId": "PowerSiphonPlayer",
+     "skillType": "spell",
+     "displayName": "Power Siphon",
+     "parentDisplayName": "Power Siphon",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 4,
+     "count": 1,
+     "dps": 1638.6424107143,
+     "groupId": "xml:1:1",
+     "hidden": true,
+     "kind": "trigger",
+     "name": "Living Bolt (Spell)",
+     "parentSkillId": "SupportLivingLightningPlayerTwo",
+     "parentSkillName": "Living Lightning II",
+     "runtimeGroupIndex": 1,
+     "skillId": "LivingLightningZapSpellTwo",
+     "skillType": "spell",
+     "displayName": "Living Bolt (Spell)",
+     "parentDisplayName": "Living Lightning II",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 1478.9746830749,
+     "groupId": "xml:1:2",
+     "hidden": false,
+     "kind": "main",
+     "name": "Power Siphon",
+     "parentSkillName": "Power Siphon",
+     "runtimeGroupIndex": 2,
+     "skillId": "PowerSiphonPlayer",
+     "skillType": "spell",
+     "displayName": "Power Siphon",
+     "parentDisplayName": "Power Siphon",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 1078.7685606061,
+     "groupId": "xml:1:14",
+     "hidden": false,
+     "kind": "main",
+     "name": "Frost Bomb",
+     "parentSkillName": "Frost Bomb",
+     "runtimeGroupIndex": 14,
+     "skillId": "FrostBombPlayer",
+     "skillType": "spell",
+     "displayName": "Frost Bomb",
+     "parentDisplayName": "Frost Bomb",
+     "includedInFullDps": false
+    },
+    {
+     "count": 1,
+     "dps": 1041.6280909961,
+     "hidden": false,
+     "kind": "main",
+     "name": "Full Culling DPS",
+     "skillType": "other",
+     "displayName": "Full Culling DPS",
+     "includedInFullDps": false
+    },
+    {
+     "count": 1,
+     "dps": 333.49873803885,
+     "hidden": false,
+     "kind": "dot",
+     "name": "Best Ignite DPS",
+     "skillType": "other",
+     "displayName": "Best Ignite DPS",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 3,
+     "count": 1,
+     "dps": 56.93820658299,
+     "groupId": "xml:1:11",
+     "hidden": false,
+     "kind": "trigger",
+     "name": "Comet",
+     "parentSkillName": "Comet",
+     "runtimeGroupIndex": 11,
+     "skillId": "CometPlayer",
+     "skillType": "spell",
+     "trigger": "Cast on Critical",
+     "displayName": "Comet",
+     "parentDisplayName": "Comet",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 3,
+     "count": 1,
+     "dps": 14.074393392857,
+     "groupId": "xml:1:1",
+     "hidden": true,
+     "kind": "trigger",
+     "name": "Living Bolt (Attack)",
+     "parentSkillId": "SupportLivingLightningPlayerTwo",
+     "parentSkillName": "Living Lightning II",
+     "runtimeGroupIndex": 1,
+     "skillId": "LivingLightningZapAttackTwo",
+     "skillType": "attack",
+     "displayName": "Living Bolt (Attack)",
+     "parentDisplayName": "Living Lightning II",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 3,
+     "count": 1,
+     "dps": 3.8884788322459,
+     "groupId": "xml:1:8",
+     "hidden": false,
+     "kind": "trigger",
+     "name": "Arc",
+     "parentSkillName": "Arc",
+     "runtimeGroupIndex": 8,
+     "skillId": "ArcPlayer",
+     "skillType": "spell",
+     "trigger": "Cast on Elemental Ailment",
+     "displayName": "Arc",
+     "parentDisplayName": "Arc",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 4,
+     "count": 1,
+     "dps": 1.6452276299879,
+     "groupId": "xml:1:8",
+     "hidden": false,
+     "kind": "trigger",
+     "name": "Ice Nova",
+     "parentSkillName": "Ice Nova",
+     "runtimeGroupIndex": 8,
+     "skillId": "IceNovaPlayer",
+     "skillType": "spell",
+     "trigger": "Cast on Elemental Ailment",
+     "displayName": "Ice Nova",
+     "parentDisplayName": "Ice Nova",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 2,
+     "count": 1,
+     "dps": 1.4535244951031,
+     "groupId": "xml:1:11",
+     "hidden": false,
+     "kind": "trigger",
+     "name": "Living Bomb",
+     "parentSkillName": "Living Bomb",
+     "runtimeGroupIndex": 11,
+     "skillId": "LivingBombPlayer",
+     "skillType": "spell",
+     "trigger": "Cast on Critical",
+     "displayName": "Living Bomb",
+     "parentDisplayName": "Living Bomb",
+     "includedInFullDps": false
+    }
+   ]
+  },
+  {
+   "group": "xml:1:7",
+   "text": "Firestorm · xml:1:7 · 有效伤害模式 EFFECTIVE，仅切换 enemyIsBoss，沿用该组原连法。首领设置会改变敌方条件，未拆分各项因素。\n非首领 · DPS 15216.2（0.0%） · 每秒耗蓝 145.5 / 回复 74.7 · 净值 -70.8\n普通首领 · DPS 9949.1（-34.6%） · 每秒耗蓝 145.5 / 回复 74.7 · 净值 -70.8\n仅为该技能的持续使用估算，未计其他技能并发、受击和药剂，不能保证不断蓝。"
+  },
+  {
+   "group": "xml:1:7",
+   "text": "Firestorm · xml:1:7 · 战斗模式 COMBAT，逐个移除已装辅助并复算，保留原构筑。\n当前连法 · DPS 11704.8（0.0%） · 每秒耗蓝 145.5 / 回复 74.7 · 净值 -70.8\n去掉 Zarokh's Refrain · DPS 11704.8（0.0%） · 每秒耗蓝 461.6 / 回复 74.7 · 净值 -386.9\n去掉 Morgana's Tempest · DPS 11704.8（0.0%） · 每秒耗蓝 145.5 / 回复 74.7 · 净值 -70.8\n去掉 Rising Tempest · DPS 11704.8（0.0%） · 每秒耗蓝 121.4 / 回复 74.7 · 净值 -46.7\n去掉 Concentrated Area · DPS 9000.8（-23.1%） · 每秒耗蓝 145.5 / 回复 74.7 · 净值 -70.8\n去掉 Prolonged Duration II · DPS 11704.8（0.0%） · 每秒耗蓝 121.4 / 回复 74.7 · 净值 -46.7\n仅为该技能的持续使用估算，未计其他技能并发、受击和药剂，不能保证不断蓝。"
+  },
+  {
+   "source": "PoB2",
+   "skill": "Firestorm",
+   "actor": "player",
+   "type": "spell",
+   "damageSource": "skill",
+   "damageTypes": [
+    {
+     "averageHit": 2340.958,
+     "hitMax": 2212,
+     "hitMin": 1476,
+     "increased": 0,
+     "more": 30,
+     "type": "all"
+    },
+    {
+     "addedMax": 0,
+     "addedMin": 0,
+     "critAverage": 0,
+     "finalAverage": 0,
+     "finalDps": 0,
+     "hitMax": 0,
+     "hitMin": 0,
+     "increased": 0,
+     "more": 30,
+     "moreMax": 0,
+     "moreMin": 0,
+     "nonCritAverage": 0,
+     "stages": {
+      "baseInputMax": 0,
+      "baseInputMin": 0,
+      "baseMax": 0,
+      "baseMin": 0,
+      "baseMultiplier": 1,
+      "baseSourceMax": 0,
+      "baseSourceMin": 0,
+      "conversionFactor": 1,
+      "conversionMax": 0,
+      "conversionMin": 0,
+      "criticalAverage": 0,
+      "criticalMax": 0,
+      "criticalMin": 0,
+      "effectiveAverage": 0,
+      "effectiveMax": 0,
+      "effectiveMin": 0,
+      "expectedAverage": 0,
+      "flatAddedMax": 0,
+      "flatAddedMin": 0,
+      "flatAddedMultiplier": 1,
+      "gainMax": 0,
+      "gainMin": 0,
+      "increasedFactor": 1,
+      "increasedMax": 0,
+      "increasedMin": 0,
+      "moreFactor": 1.3,
+      "moreMaxFactor": 1,
+      "moreMinFactor": 1,
+      "moreStageMax": 0,
+      "moreStageMin": 0,
+      "normalAverage": 0,
+      "normalMax": 0,
+      "normalMin": 0,
+      "retainedMax": 0,
+      "retainedMin": 0,
+      "summedMax": 0,
+      "summedMin": 0
+     },
+     "type": "physical"
+    },
+    {
+     "addedMax": 0,
+     "addedMin": 0,
+     "critAverage": 0,
+     "finalAverage": 0,
+     "finalDps": 0,
+     "hitMax": 0,
+     "hitMin": 0,
+     "increased": 0,
+     "more": 30,
+     "moreMax": 0,
+     "moreMin": 0,
+     "nonCritAverage": 0,
+     "stages": {
+      "baseInputMax": 0,
+      "baseInputMin": 0,
+      "baseMax": 0,
+      "baseMin": 0,
+      "baseMultiplier": 1,
+      "baseSourceMax": 0,
+      "baseSourceMin": 0,
+      "conversionFactor": 1,
+      "conversionMax": 0,
+      "conversionMin": 0,
+      "criticalAverage": 0,
+      "criticalMax": 0,
+      "criticalMin": 0,
+      "effectiveAverage": 0,
+      "effectiveMax": 0,
+      "effectiveMin": 0,
+      "expectedAverage": 0,
+      "flatAddedMax": 0,
+      "flatAddedMin": 0,
+      "flatAddedMultiplier": 1,
+      "gainMax": 0,
+      "gainMin": 0,
+      "increasedFactor": 1,
+      "increasedMax": 0,
+      "increasedMin": 0,
+      "moreFactor": 1.3,
+      "moreMaxFactor": 1,
+      "moreMinFactor": 1,
+      "moreStageMax": 0,
+      "moreStageMin": 0,
+      "normalAverage": 0,
+      "normalMax": 0,
+      "normalMin": 0,
+      "retainedMax": 0,
+      "retainedMin": 0,
+      "summedMax": 0,
+      "summedMin": 0
+     },
+     "type": "lightning"
+    },
+    {
+     "addedMax": 0,
+     "addedMin": 0,
+     "critAverage": 0,
+     "finalAverage": 0,
+     "finalDps": 0,
+     "hitMax": 0,
+     "hitMin": 0,
+     "increased": 28,
+     "more": 30,
+     "moreMax": 0,
+     "moreMin": 0,
+     "nonCritAverage": 0,
+     "stages": {
+      "baseInputMax": 0,
+      "baseInputMin": 0,
+      "baseMax": 0,
+      "baseMin": 0,
+      "baseMultiplier": 1,
+      "baseSourceMax": 0,
+      "baseSourceMin": 0,
+      "conversionFactor": 1,
+      "conversionMax": 0,
+      "conversionMin": 0,
+      "criticalAverage": 0,
+      "criticalMax": 0,
+      "criticalMin": 0,
+      "effectiveAverage": 0,
+      "effectiveMax": 0,
+      "effectiveMin": 0,
+      "expectedAverage": 0,
+      "flatAddedMax": 0,
+      "flatAddedMin": 0,
+      "flatAddedMultiplier": 1,
+      "gainMax": 0,
+      "gainMin": 0,
+      "increasedFactor": 1.28,
+      "increasedMax": 0,
+      "increasedMin": 0,
+      "moreFactor": 1.3,
+      "moreMaxFactor": 1,
+      "moreMinFactor": 1,
+      "moreStageMax": 0,
+      "moreStageMin": 0,
+      "normalAverage": 0,
+      "normalMax": 0,
+      "normalMin": 0,
+      "retainedMax": 0,
+      "retainedMin": 0,
+      "summedMax": 0,
+      "summedMin": 0
+     },
+     "type": "cold"
+    },
+    {
+     "addedMax": 0,
+     "addedMin": 0,
+     "critAverage": 6454,
+     "finalAverage": 2340.958,
+     "finalDps": 11704.79,
+     "hitMax": 2212,
+     "hitMin": 1476,
+     "increased": 0,
+     "more": 30,
+     "moreMax": 0,
+     "moreMin": 0,
+     "nonCritAverage": 1844,
+     "stages": {
+      "baseInputMax": 995,
+      "baseInputMin": 664,
+      "baseMax": 995,
+      "baseMin": 664,
+      "baseMultiplier": 1,
+      "baseSourceMax": 995,
+      "baseSourceMin": 664,
+      "conversionFactor": 1,
+      "conversionMax": 0,
+      "conversionMin": 0,
+      "criticalAverage": 6454,
+      "criticalMax": 7742,
+      "criticalMin": 5166,
+      "effectiveAverage": 2340.958,
+      "effectiveMax": 2212,
+      "effectiveMin": 1476,
+      "expectedAverage": 2340.958,
+      "flatAddedMax": 0,
+      "flatAddedMin": 0,
+      "flatAddedMultiplier": 1,
+      "gainMax": 706.45,
+      "gainMin": 471.44,
+      "increasedFactor": 1,
+      "increasedMax": 1701,
+      "increasedMin": 1135,
+      "moreFactor": 1.3,
+      "moreMaxFactor": 1,
+      "moreMinFactor": 1,
+      "moreStageMax": 2212,
+      "moreStageMin": 1476,
+      "normalAverage": 1844,
+      "normalMax": 2212,
+      "normalMin": 1476,
+      "retainedMax": 995,
+      "retainedMin": 664,
+      "summedMax": 1701.45,
+      "summedMin": 1135.44
+     },
+     "type": "fire"
+    },
+    {
+     "addedMax": 0,
+     "addedMin": 0,
+     "critAverage": 0,
+     "finalAverage": 0,
+     "finalDps": 0,
+     "hitMax": 0,
+     "hitMin": 0,
+     "increased": 0,
+     "more": 30,
+     "moreMax": 0,
+     "moreMin": 0,
+     "nonCritAverage": 0,
+     "stages": {
+      "baseInputMax": 0,
+      "baseInputMin": 0,
+      "baseMax": 0,
+      "baseMin": 0,
+      "baseMultiplier": 1,
+      "baseSourceMax": 0,
+      "baseSourceMin": 0,
+      "conversionFactor": 1,
+      "conversionMax": 0,
+      "conversionMin": 0,
+      "criticalAverage": 0,
+      "criticalMax": 0,
+      "criticalMin": 0,
+      "effectiveAverage": 0,
+      "effectiveMax": 0,
+      "effectiveMin": 0,
+      "expectedAverage": 0,
+      "flatAddedMax": 0,
+      "flatAddedMin": 0,
+      "flatAddedMultiplier": 1,
+      "gainMax": 0,
+      "gainMin": 0,
+      "increasedFactor": 1,
+      "increasedMax": 0,
+      "increasedMin": 0,
+      "moreFactor": 1.3,
+      "moreMaxFactor": 1,
+      "moreMinFactor": 1,
+      "moreStageMax": 0,
+      "moreStageMin": 0,
+      "normalAverage": 0,
+      "normalMax": 0,
+      "normalMin": 0,
+      "retainedMax": 0,
+      "retainedMin": 0,
+      "summedMax": 0,
+      "summedMin": 0
+     },
+     "type": "chaos"
+    }
+   ],
+   "averageHit": 2340.958,
+   "totalDps": 11704.79,
+   "dpsFormula": [
+    "2341.0 (average hit)",
+    "x 5.00 (hit rate)",
+    "= 11704.8"
+   ],
+   "critChance": 10.78,
+   "critMultiplier": 3.5,
+   "effectiveRate": 5,
+   "weaponDamage": [],
+   "spellBase": [
+    {
+     "baseMultiplier": 1,
+     "damageType": "fire",
+     "max": 995,
+     "min": 664,
+     "skillLevel": 32,
+     "source": "Firestorm",
+     "sourceType": "skill"
+    }
+   ],
+   "gains": [
+    {
+     "fromType": "all",
+     "source": "Item:14:Sacred Flame, Shrine Sceptre",
+     "sourceType": "equipment",
+     "stat": "DamageGainAsFire",
+     "toType": "fire",
+     "value": 71
+    }
+   ],
+   "conversions": [],
+   "damageModifiers": [
+    {
+     "bucket": "more",
+     "damageType": "all",
+     "source": "Skill:SupportConcentratedAreaPlayer",
+     "sourceType": "skill",
+     "stat": "Damage",
+     "value": 30
+    },
+    {
+     "bucket": "increased",
+     "damageType": "cold",
+     "source": "Item:8:Carrion Spiral, Unset Ring",
+     "sourceType": "equipment",
+     "stat": "ColdDamage",
+     "value": 28
+    }
+   ],
+   "speedModifiers": [
+    {
+     "bucket": "increased",
+     "source": "Item:2:Adonia's Ego, Siphoning Wand",
+     "sourceType": "equipment",
+     "value": 15
+    }
+   ],
+   "critModifiers": [
+    {
+     "bucket": "base",
+     "source": "Base",
+     "stat": "CritMultiplier",
+     "value": 100
+    },
+    {
+     "bucket": "increased",
+     "source": "Item:10:The Vertex, Tribal Mask",
+     "sourceType": "equipment",
+     "stat": "CritChance",
+     "value": 30
+    },
+    {
+     "bucket": "increased",
+     "source": "Item:5:Maligaro's Virtuosity, Fine Bracers",
+     "sourceType": "equipment",
+     "stat": "CritChance",
+     "value": 24
+    }
+   ]
+  }
+ ],
+ "trace": {
+  "goals": [
+   {
+    "version": 1,
+    "requirements": [
+     "找出当前武器组里实测伤害最高的技能组",
+     "对比普通战斗和打首领时的输出",
+     "逐颗移除辅助",
+     "给出伤害和耗蓝依据"
+    ]
+   }
+  ],
+  "plan": [
+   "resolve_damage_basis",
+   "get_skill_breakdown",
+   "compare_supports"
+  ],
+  "attempts": [
+   {
+    "tool": "update_goal",
+    "ok": true
+   },
+   {
+    "tool": "resolve_damage_basis",
+    "ok": true
+   },
+   {
+    "tool": "get_skill_breakdown",
+    "ok": true
+   },
+   {
+    "tool": "compare_supports",
+    "ok": true
+   },
+   {
+    "tool": "compare_supports",
+    "ok": true
+   },
+   {
+    "tool": "get_damage_structure",
+    "ok": true
+   }
+  ],
+  "pending": [],
+  "revised": false
+ },
+ "reason": "timeout",
+ "status": "timeout",
+ "model": "gpt-6.2-sol",
+ "snapshot": "16ff9979beae3ddfe8ecdea2d4980c3f149b8ac809799c4537dcab65b8bb3ad9",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 100002,
+ "providerError": "TimeoutError",
+ "requests": [
+  {
+   "ms": 9,
+   "prompt": "4e6530acd45fc6e567b02487b91a30b047b8742249ebe9e0906d164850f53cd9",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "activate_skills",
+     "arguments": "{\"domains\":[\"damage\",\"supports\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 3184,
+   "prompt": "41ef77d90b8fed79db774b35e8d8e40af6779e26cb6efb0a9b414d0f96e098a6",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7",
+   "calls": [
+    {
+     "name": "update_goal",
+     "arguments": "{\"checks\": [\"resolve_damage_basis\", \"get_skill_breakdown\", \"compare_supports\"], \"requirements\": [\"找出当前武器组里实测伤害最高的技能组\", \"对比普通战斗和打首领时的输出\", \"逐颗移除辅助\", \"给出伤害和耗蓝依据\"]}"
+    },
+    {
+     "name": "resolve_damage_basis",
+     "arguments": "{\"scope\": \"highest\"}"
+    },
+    {
+     "name": "get_skill_breakdown",
+     "arguments": "{}"
+    }
+   ]
+  },
+  {
+   "ms": 62806,
+   "prompt": "a5d23a4658ddc4671042b1ff93370a977dc9e15b4bcee628400a8a4f04e10ea9",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7",
+   "calls": [
+    {
+     "name": "compare_supports",
+     "arguments": "{\"groupId\": \"xml:1:7\", \"experiment\": \"boss\"}"
+    },
+    {
+     "name": "compare_supports",
+     "arguments": "{\"groupId\": \"xml:1:7\", \"experiment\": \"remove_each\"}"
+    }
+   ]
+  },
+  {
+   "ms": 81353,
+   "prompt": "b92c8fdd5e0a34bc2600c15304d4070357e9490065ae849c36b111b1745bf035",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7",
+   "calls": [
+    {
+     "name": "get_damage_structure",
+     "arguments": "{\"groupId\":\"xml:1:7\",\"skillId\":\"FirestormPlayer\"}"
+    }
+   ]
+  },
+  {
+   "ms": 89561,
+   "prompt": "1a1c76aeca1d28ca07c8156eeb3849581b471c008dafd96ed26b48a797d2c67a",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7"
+  }
+ ],
+ "assessment": {
+  "id": "48743aa3",
+  "sample": "control",
+  "engine": "pi",
+  "round": 1,
+  "question": 4,
+  "status": "timeout",
+  "seconds": 100.0,
+  "requests": 5,
+  "score": "----",
+  "review": "TimeoutError",
+  "replay": false
+ }
+}

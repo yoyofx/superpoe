@@ -1,4 +1,4 @@
-import type { TreeData } from '@/types/tree'
+import type { TreeData } from '../types/tree.js'
 
 export function parseTreeDataResource(value: unknown, version: string): TreeData {
   if (!value || typeof value !== 'object') {

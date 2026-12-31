@@ -1,0 +1,5554 @@
+[
+  {
+    "n": 1,
+    "spec": "B05",
+    "question": "感电会让目标受到多少额外伤害？请引用本地词条。",
+    "elapsed": 48715,
+    "result": {
+      "status": "answered",
+      "text": "感电默认使目标受到的伤害增加 20%，不限于闪电伤害。\n\n本地 PoB2「感电（Shock）」词条：“Shock is an Ailment that causes targets to take 20% increased damage.”",
+      "metrics": [],
+      "sources": [
+        "感电",
+        "击中造成点燃、冰冻、冰缓或感电效果"
+      ]
+    }
+  },
+  {
+    "n": 2,
+    "spec": "B05",
+    "question": "点燃与感电的效果和触发有什么区别？",
+    "elapsed": 19452,
+    "result": {
+      "status": "answered",
+      "text": "核心区别：\n\n- **点燃**：持续伤害型异常。\n  - 由带有**火焰伤害的击中**触发，通常还需要点燃几率或其他点燃条件。\n  - 施加后持续造成火焰伤害，属于持续伤害，不是后续每次攻击都额外触发一次爆发。\n  - 更看重火焰击中伤害、点燃伤害和持续时间。\n\n- **感电**：增伤型异常。\n  - 由带有**闪电伤害的击中**触发，通常还需要感电几率或其他感电条件。\n  - 主要效果是让目标承受更多伤害；它本身通常不是主要伤害来源。\n  - 感电强度与造成感电的闪电击中相对于目标异常阈值的效果有关。\n\n触发上的共同点：\n\n- 两者都主要由“**击中**”触发，单纯的持续伤害通常不能直接触发。\n- 伤害元素要对应：火焰更容易触发点燃，闪电更容易触发感电。\n- 还要满足技能、装备或天赋提供的触发几率、异常效果或其他特殊条件。\n- 异常阈值、抗性、击中伤害和相关增益都会影响最终能否施加及效果强度。\n\n简单理解：\n\n- **点燃 = 给敌人挂一个持续掉血效果**\n- **感电 = 让敌人变得更容易受到伤害**\n\n如果你告诉我是哪个技能或构筑，我可以进一步说明它实际更适合堆点燃还是感电。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 3,
+    "spec": "B05",
+    "question": "感电地面与一次闪电击中造成的感电有什么关系？",
+    "elapsed": 23618,
+    "result": {
+      "status": "answered",
+      "text": "感电地面和闪电击中施加的是同一种异常：感电，让目标受到的伤害增加。区别在于怎么施加。\n\n- 感电地面：目标站在上面就会被感电，不需要被击中。地面默认持续 6 秒，这是地面的存在时间，不是单次感电的持续时间。\n- 闪电击中：命中时判定这一下能否施加感电。成功施加后，感电按自身的持续时间生效，不需要目标留在原地。\n\n通常两种来源的感电不会相加，只取效果较强的那个。目标已经踩在感电地面上时，再用闪电击中它，仍有机会施加更强的感电，但不会仅因为来源不同就叠出两层。",
+      "metrics": [],
+      "sources": [
+        "Shock Attackers for 4 seconds on Block",
+        "反射感电",
+        "Shocked Ground",
+        "击中造成点燃、冰冻、冰缓或感电效果"
+      ]
+    }
+  },
+  {
+    "n": 4,
+    "spec": "B05",
+    "question": "暴击是否一定能点燃目标？按资料回答。",
+    "elapsed": 41484,
+    "result": {
+      "status": "answered",
+      "text": "资料检索结果不足以直接证明“暴击必定点燃”。我继续查找点燃触发条件与暴击的关联规则。不一定。\n\n按现有资料：\n\n- 暴击本身只说明这次击中是暴击，并不等于必定施加点燃。\n- 是否点燃还取决于该次击中是否能造成点燃，以及技能、伤害类型和点燃几率等条件。\n- 因此，“暴击必定点燃”不是通用规则；只有额外拥有“暴击必定点燃”或等效效果时，才可以视为必定点燃。\n- 暴击通常只会提高点燃相关收益的稳定性或伤害潜力，不能单独替代点燃触发条件。",
+      "metrics": [],
+      "sources": [
+        "Modifiers which make Ignite deal damage faster also affect how quickly it Spreads",
+        "被你的击中消灭的被点燃的敌人会被摧毁",
+        "暴击具有终结效果",
+        "暴击具有终结效果",
+        "点燃持续时间总增 #%",
+        "点燃强度提高 #%"
+      ]
+    }
+  },
+  {
+    "n": 5,
+    "spec": "B04",
+    "question": "查一下偏斜的机制，和闪避有什么不同？",
+    "elapsed": 17724,
+    "result": {
+      "status": "answered",
+      "text": "偏斜是「打中了，但少掉血」；闪避是「根本没被打中」。\n\n- 偏斜（Deflect）：偏斜值提供偏斜几率。成功时，这次击中的伤害减少 40%，但仍算被击中。\n- 闪避（Evasion）：闪避值提供闪避几率。成功时，这次击中完全落空，不受这次击中的伤害，也不会触发要求你被击中的效果。\n\n两者的实际触发几率都受敌人命中值影响。注意，40% 是偏斜成功时的减伤幅度，不是偏斜几率。",
+      "metrics": [],
+      "sources": [
+        "闪避",
+        "闪避攻击",
+        "Item Evasion",
+        "Deflect"
+      ]
+    }
+  },
+  {
+    "n": 6,
+    "spec": "B04",
+    "question": "用本地资料解释能量护盾什么时候开始充能。",
+    "elapsed": 19901,
+    "result": {
+      "status": "answered",
+      "text": "能量护盾在你连续一小段时间没有损失护盾后开始充能。如果等待期间又掉了护盾，就要从最后一次掉盾重新等。\n\n关键是“有没有掉护盾”，不是“有没有掉生命”。本地 PoB 词条说明，流血和中毒会绕过能量护盾、直接扣生命；如果护盾没有因此减少，就不会因为这次扣血而重新计时。\n\n这条本地词条没有注明基础充能延迟是多少秒。",
+      "metrics": [],
+      "sources": [
+        "能量护盾"
+      ]
+    }
+  },
+  {
+    "n": 7,
+    "spec": "B01",
+    "question": "只引用本地资料说明格挡能不能挡下所有伤害。",
+    "elapsed": 33498,
+    "result": {
+      "status": "answered",
+      "text": "不能。根据本地资料，格挡只对应“格挡伤害的几率”，并不是对所有伤害的绝对免疫。\n\n因此，格挡不能保证挡下每次伤害；本地资料不足以进一步确认哪些具体伤害类型无法被格挡。",
+      "metrics": [],
+      "sources": [
+        "格挡伤害的几率特别幸运",
+        "格挡伤害的几率特别幸运"
+      ]
+    }
+  },
+  {
+    "n": 8,
+    "spec": "B04",
+    "question": "电球对应哪个英文技能？给出可以核对的资料。",
+    "elapsed": 26480,
+    "result": {
+      "status": "answered",
+      "text": "“电球”对应的英文技能是 **Spark**。\n\n可核对资料：\n- 中文名：电球\n- 英文名：Spark\n- 技能实体 ID：`SparkPlayer`\n- 本地 PoE2 数据源：PoB\n- 技能描述：发射会沿地面不规则移动的火花投射物，直到击中敌人或失效。\n\n注意：**Ball Lightning** 对应的是“天雷之珠”，不是“电球”。",
+      "metrics": [],
+      "sources": [
+        "电球",
+        "电球",
+        "天雷之珠"
+      ]
+    }
+  },
+  {
+    "n": 9,
+    "spec": "B04",
+    "question": "搜索 Spark，区分主动技能和同名的其他条目。",
+    "elapsed": 26814,
+    "result": {
+      "status": "answered",
+      "text": "搜索到以下同名条目：\n\n- 主动技能：电球（Spark）\n  - 类型：skill\n  - 公开 ID：`SparkPlayer`\n  - 描述：发射沿地面不规则移动的闪电投射物；可能消耗冰霜灌注，环形发射大量电球。\n\n- 另一个技能条目：电球（Spark）\n  - 类型：skill\n  - 公开 ID：`UniqueEarthboundTriggeredSparkPlayer`\n  - 看起来是特殊物品或触发效果使用的电球，不是普通主动技能宝石。\n\n- 增幅/技能定义条目：电球（Spark）\n  - 类型：augment\n  - 公开 ID：`spark`\n  - 属于内部增幅定义，不是可直接装备的主动技能。\n\n- 数据库参考条目：电球（Spark）\n  - 类型：guide\n  - 公开 ID：`skills:Spark`\n  - 来源：poe2db，标注为宝石切割、元素、等阶 1；版本存在未验证警告。\n\n普通主动技能应使用 `SparkPlayer`。",
+      "metrics": [],
+      "sources": [
+        "电球",
+        "电球"
+      ]
+    }
+  },
+  {
+    "n": 10,
+    "spec": "B04",
+    "question": "帮我查 Firestorm 的中文名和技能标签。",
+    "elapsed": 19187,
+    "result": {
+      "status": "answered",
+      "text": "Firestorm 的中文名是：烈炎风暴\n\n技能标签：\n- 范围（Area）\n- 持续时间（Duration）\n- 火焰（Fire）\n- 提供主动技能（Grants Active Skill）\n- 智力（Intelligence）\n- 可重复施放（Repeatable）\n- 法术（Spell）\n- 风暴（Storm）\n- 持续技能（Sustained）",
+      "metrics": [],
+      "sources": [
+        "烈炎风暴"
+      ]
+    }
+  },
+  {
+    "n": 11,
+    "spec": "B06",
+    "question": "查猎首的底材和核心效果，资料里查不到就说明。",
+    "elapsed": 19584,
+    "result": {
+      "status": "answered",
+      "text": "猎首（Headhunter）的资料已查到：\n\n- 底材：重革腰带（Heavy Belt）\n- 固有词缀：\n  - 20%–30% 提高晕眩门槛\n  - +(40–60) 最大生命\n  - 当前版本：+(10–20) 力量\n  - 当前版本：+(10–20) 敏捷\n- 核心效果：击杀稀有怪物时，获得其词缀，持续 60 秒。\n- 其他：当前版本有 1–2 个护符槽。\n\n资料库同时列出了旧版本数据，但当前版本应以“1–2 个护符槽”和“+10–20 力量/敏捷”为准。",
+      "metrics": [],
+      "sources": [
+        "猎首"
+      ]
+    }
+  },
+  {
+    "n": 12,
+    "spec": "B06",
+    "question": "同名暗金不同版本的数值可以混用吗？举一个本地例子。",
+    "elapsed": 60015,
+    "result": {
+      "status": "model-error",
+      "reason": "timeout"
+    }
+  },
+  {
+    "n": 13,
+    "spec": "B07",
+    "question": "在本地查一下 Sekhema Sandals 是什么部位，给出已知要求。",
+    "elapsed": 24732,
+    "result": {
+      "status": "answered",
+      "text": "Sekhema Sandals（丝克玛便鞋）是鞋子部位。\n\n已知基础要求：\n- 等级：80\n- 智力：108\n- 基础防御：83 能量护盾\n- 镶嵌上限：3\n- 品质：20%（本地定义显示值）\n\n另外，本地还记录了变体 Runeforged Sekhema Sandals（符文丝克玛便鞋）：\n- 等级：80\n- 智力：108\n- 34 能量护盾\n- 184 护甲（Ward）\n- 镶嵌上限：3",
+      "metrics": [],
+      "sources": [
+        "丝克玛便鞋",
+        "符文丝克玛便鞋"
+      ]
+    }
+  },
+  {
+    "n": 14,
+    "spec": "B07",
+    "question": "查鞋子上的移动速度词缀，词缀等级和阶级是一个概念吗？",
+    "elapsed": 16694,
+    "result": {
+      "status": "answered",
+      "text": "不是一个概念，但两者有关：\n\n- 词缀等级（Affix Level）：决定该词缀能否出现在物品上，通常受物品等级、掉落区域等条件影响。\n- 词缀阶级（Tier，T1/T2/T3…）：表示同一词缀的数值档位。通常 T1 是最高档，数字越大往往越低档；具体要看游戏显示规则。\n- 词缀等级更像“准入门槛”，阶级更像“实际效果档位”。\n\n所以：\n\n- 高物品等级不代表一定会出最高阶移动速度。\n- 同一阶级的词缀，实际数值可能还会在该阶级范围内随机。\n- 鞋子上的移动速度通常应优先看“移动速度数值”和对应阶级，而不能只看词缀等级。\n\n我这边当前本地词缀库没有返回移动速度词缀的具体条目，因此不列具体阶级数值。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 15,
+    "spec": "B07",
+    "question": "找一个可以在鞋子上补火抗的显式词缀，给出可验证范围。",
+    "elapsed": 26678,
+    "result": {
+      "status": "answered",
+      "text": "候选显式词缀：火焰抗性 +6%～+10%（of the Whelpling）。\n\nPoB2 词缀详情确认了这一档的数值范围，但本地数据没有确认它能在鞋子上生成。因此，+6%～+10% 是已验证的词缀范围，不是已验证的鞋子可出范围。",
+      "metrics": [],
+      "sources": [
+        "火焰抗性不受区域惩罚影响",
+        "火焰抗性 #%",
+        "火焰抗性 #%"
+      ]
+    }
+  },
+  {
+    "n": 16,
+    "spec": "B08",
+    "question": "灵核与普通辅助宝石能放在同一类槽里吗？",
+    "elapsed": 27479,
+    "result": {
+      "status": "answered",
+      "text": "本地资料暂时没有查到“灵核”的槽位规则，无法可靠确认它是否能与普通辅助宝石共用槽位。\n\n请提供灵核或技能界面的截图/名称，我可以按具体界面判断。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 17,
+    "spec": "B08",
+    "question": "想补冰抗，有哪些适合防具的符文？请给出本地来源。",
+    "elapsed": 38290,
+    "result": {
+      "status": "answered",
+      "text": "本地来源目前没有检索到可确认的“防具冰抗符文”条目，因此我不直接猜符文名称或数值。\n\n已确认的本地资料：\n\n- 冰霜抗性词缀：`+(6–10)%` 冰霜抗性\n- 冰霜抗性词缀：`+(8–15)%` 冰霜抗性\n- 冰霜净化：光环，提高自身及附近友军的冰霜抗性，但它不是防具符文\n\n如果你指的是“镶嵌到防具插槽里的 Rune”，当前本地索引缺少对应条目；需要补充或更新本地数据库后才能可靠列出名称。",
+      "metrics": [],
+      "sources": [
+        "托沃催化剂",
+        "精炼托沃催化剂",
+        "抗性降低",
+        "抗性毛皮"
+      ]
+    }
+  },
+  {
+    "n": 18,
+    "spec": "B04",
+    "question": "神圣石和崇高石分别有什么用途？不要猜交易比价。",
+    "elapsed": 27774,
+    "result": {
+      "status": "answered",
+      "text": "我查到本地资料中的对应物品了，下面只说明功能，不涉及交易比价。- **神圣石（Divine Orb）**：重置稀有装备、独特装备上已有词缀的**数值区间**。  \n  例如把“增加伤害 80%–100%”重新随机，但不会改变词缀类型，也不会添加或删除词缀。\n\n- **崇高石（Exalted Orb）**：给一件**稀有装备**添加一个新的随机词缀，前提是装备还有可用的词缀位置。  \n  它不会重置已有词缀数值。\n\n简单区分：\n\n- 想改变已有词缀的数值：用**神圣石**\n- 想给稀有装备增加一个词缀：用**崇高石**\n\n注意：特殊版本的“崇高石”（例如带征服者名称的版本）是另一类物品，不能和普通崇高石混为一谈。",
+      "metrics": [],
+      "sources": [
+        "神圣石",
+        "崇高石",
+        "Crusader's Exalted Orb",
+        "Tainted Divine Teardrop",
+        "Exalted Shard"
+      ]
+    }
+  },
+  {
+    "n": 19,
+    "spec": "B04",
+    "question": "本地有没有涂油配方？举一个能核对配方的天赋。",
+    "elapsed": 60003,
+    "result": {
+      "status": "model-error",
+      "reason": "timeout"
+    }
+  },
+  {
+    "n": 20,
+    "spec": "B04",
+    "question": "电球技能从哪里获得？区分已查到的资料和缺失信息。",
+    "elapsed": 23812,
+    "result": {
+      "status": "answered",
+      "text": "已查到：\n\n- “电球”对应 **Spark**。\n- 技能效果：发射会沿地面不规则移动的火花投射物，直到击中敌人或失效；在满足条件时还会消耗冰霜灌注，环形发射大量火花。\n- 本次资料库中没有记录它的具体获取地点、任务或技能宝石等级要求。\n\n缺失信息：\n\n- 是否由某个任务奖励获得；\n- 需要哪一级未切割技能宝石；\n- 哪些商人或掉落来源可以获得；\n- 是否存在职业或剧情进度限制。\n\n另外，若你说的“电球”是 **Ball Lightning（天雷之珠）**，那是另一个技能；本次也只查到技能定义，没有查到获取途径。",
+      "metrics": [],
+      "sources": [
+        "电球",
+        "电球",
+        "天雷之珠"
+      ]
+    }
+  },
+  {
+    "n": 21,
+    "spec": "C01",
+    "question": "我的生命、护盾和魔力各是多少？",
+    "elapsed": 7308,
+    "result": {
+      "status": "answered",
+      "text": "- 生命：[[metric:Life]]\n- 能量护盾：[[metric:EnergyShield]]\n- 魔力：[[metric:Mana]]",
+      "metrics": [
+        {
+          "metric": "Life",
+          "value": 1329,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "EnergyShield",
+          "value": 972,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "Mana",
+          "value": 1545,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": []
+    }
+  },
+  {
+    "n": 22,
+    "spec": "C01",
+    "question": "当前构筑的有效生命是多少？解释和面板生命的不同。",
+    "elapsed": 15984,
+    "result": {
+      "status": "answered",
+      "text": "当前构筑的有效生命（EHP）是 [[metric:TotalEHP]]。\n\n面板生命是 [[metric:Life]]，它只代表角色的实际生命值。\n\n区别在于：\n\n- EHP 会综合生命、能量护盾、护甲等防御因素，估算承受普通伤害时的有效承伤池。\n- 面板生命不包含能量护盾，也不会体现护甲对物理伤害的减免。\n- 当前还有 [[metric:EnergyShield]] 能量护盾和 [[metric:Armour]] 护甲，因此 EHP 明显高于面板生命。\n- EHP 不等于单次最高可承受伤害；大额单次攻击、元素伤害、混沌伤害或穿透效果可能造成不同结果。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "value": 5119.5609168524,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "Life",
+          "value": 1329,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "EnergyShield",
+          "value": 972,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "Armour",
+          "value": 873,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "Evasion",
+          "value": 1107,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": []
+    }
+  },
+  {
+    "n": 23,
+    "spec": "C01",
+    "question": "当前构筑火抗、冰抗、电抗、混沌抗是多少？",
+    "elapsed": 22168,
+    "result": {
+      "status": "answered",
+      "text": "当前构筑抗性：\n\n- 火抗：[[metric:FireResist]]\n- 冰抗：[[metric:ColdResist]]\n- 电抗：[[metric:LightningResist]]\n- 混沌抗：[[metric:ChaosResist]]",
+      "metrics": [
+        {
+          "metric": "FireResist",
+          "value": 75,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ColdResist",
+          "value": 75,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "LightningResist",
+          "value": 75,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ChaosResist",
+          "value": 44,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": []
+    }
+  },
+  {
+    "n": 24,
+    "spec": "C01",
+    "question": "我的护甲和闪避是多少？没有数值时不要写成零。",
+    "elapsed": 26673,
+    "result": {
+      "status": "answered",
+      "text": "- 护甲：[[metric:Armour]]\n- 闪避：[[metric:Evasion]]",
+      "metrics": [
+        {
+          "metric": "Armour",
+          "value": 873,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "Evasion",
+          "value": 1107,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": []
+    }
+  },
+  {
+    "n": 25,
+    "spec": "C02",
+    "question": "为什么总被秒？按伤害类型比较最大承伤。",
+    "elapsed": 19012,
+    "result": {
+      "status": "answered",
+      "text": "按当前 PoB2 的单次最大承伤比较：\n\n- 物理：2385 —— 最弱，约为元素承伤的 29%\n- 混沌：3241 —— 第二弱\n- 火焰：8218\n- 冰霜：8218\n- 闪电：8218\n\n结论：你最容易被物理大击中秒杀，其次是混沌伤害。三种元素伤害的单次承伤明显更高，当前不像是元素抗性导致的主要秒杀点。\n\n当前混沌抗性为 44%，低于常见的 75%参考值；但物理最大承伤只有 2385，差距更突出。\n\n注意：有效生命池约 5119 不是单次最大承伤，不能用它直接判断能否吃下一击。若实际死亡来自物理大击、混沌技能、暴击、连续伤害或减益，结论可能不同；请提供死亡时的伤害类型或场景。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "source": "PoB2",
+          "value": 5119.5609168524,
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "角色抗性",
+          "rows": [
+            {
+              "label": "火焰",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "冰霜",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "闪电",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "混沌",
+              "value": 44,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "title": "单次最大承伤",
+          "rows": [
+            {
+              "label": "PhysicalMaximumHitTaken",
+              "value": 2385
+            },
+            {
+              "label": "FireMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ColdMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "LightningMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ChaosMaximumHitTaken",
+              "value": 3241
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 26,
+    "spec": "C02",
+    "question": "我的混沌抗性和元素抗性，哪个更值得先改善？",
+    "elapsed": 27217,
+    "result": {
+      "status": "answered",
+      "text": "优先改善混沌抗性。\n\n- 火焰、冰霜、闪电抗性都是 [[metric:FireResist]]、[[metric:ColdResist]]、[[metric:LightningResist]]，已达到常规上限。\n- 混沌抗性只有 [[metric:ChaosResist]]，检查结果标记为低于默认参考值。\n- 当前混沌最大承伤约为 3241，而三种元素最大承伤约为 8218；这说明混沌伤害是更明显的单次生存短板。\n- 当前总 EHP 为 [[metric:TotalEHP]]，但 EHP 不能单独证明具体死亡原因。\n\n结论：先补混沌抗性；元素抗性目前不需要优先投入，除非你面对的是特定的元素减抗、穿透或地图词缀。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "value": 5119.5609168524,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "FireResist",
+          "value": 75,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ColdResist",
+          "value": 75,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "LightningResist",
+          "value": 75,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ChaosResist",
+          "value": 44,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "charts": [
+        {
+          "title": "角色抗性",
+          "rows": [
+            {
+              "label": "火焰",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "冰霜",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "闪电",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "混沌",
+              "value": 44,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "title": "单次最大承伤",
+          "rows": [
+            {
+              "label": "PhysicalMaximumHitTaken",
+              "value": 2385
+            },
+            {
+              "label": "FireMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ColdMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "LightningMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ChaosMaximumHitTaken",
+              "value": 3241
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 27,
+    "spec": "C02",
+    "question": "构筑体检，重点检查魔力保留和可用魔力。",
+    "elapsed": 18931,
+    "result": {
+      "status": "answered",
+      "text": "体检结论：魔力保留目前没有问题。\n\n- 总魔力：[[metric:Mana]]\n- 未保留魔力：[[metric:ManaUnreserved]]，等于总魔力，说明当前没有魔力被保留。\n- 魔力回复：[[metric:ManaRegen]]/秒\n- Spirit：[[metric:Spirit]]\n\n因此你现在的可用魔力充足，不存在“保留过多导致技能放不出来”的问题。若实战仍出现无法施法，更可能与技能瞬时消耗、特定增益/诅咒或资源锁定有关，而不是常驻魔力保留。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "source": "PoB2",
+          "value": 5119.5609168524,
+          "version": "0.28.0"
+        },
+        {
+          "metric": "Mana",
+          "value": 1545,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ManaUnreserved",
+          "value": 1545,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ManaRegen",
+          "value": 75.4,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "Spirit",
+          "value": 232,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "LifeUnreserved",
+          "value": 1329,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "charts": [
+        {
+          "title": "角色抗性",
+          "rows": [
+            {
+              "label": "火焰",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "冰霜",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "闪电",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "混沌",
+              "value": 44,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "title": "单次最大承伤",
+          "rows": [
+            {
+              "label": "PhysicalMaximumHitTaken",
+              "value": 2385
+            },
+            {
+              "label": "FireMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ColdMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "LightningMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ChaosMaximumHitTaken",
+              "value": 3241
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 28,
+    "spec": "C02",
+    "question": "我有能量护盾，是否还需要担心物理大伤害？",
+    "elapsed": 31267,
+    "result": {
+      "status": "answered",
+      "text": "需要担心。能量护盾会提高你的有效生命池，但不能单独解决物理大伤害。\n\n当前数据：\n- 能量护盾：[[metric:EnergyShield]]\n- 总EHP：[[metric:TotalEHP]]\n- 物理最大承受伤害：[[metric:PhysicalMaximumHitTaken]]\n- 护甲：[[metric:Armour]]\n- 物理伤害减免：[[metric:PhysicalDamageReduction]]\n- 生命：[[metric:Life]]\n\n结论：你的物理单次承伤上限明显低于总EHP，说明物理大击中仍可能直接击穿生命和护盾。护甲与物理减伤目前偏有限；能量护盾主要是增加缓冲，不等于物理免疫或稳定应对重击。\n\n优先考虑提高护甲、物理减伤、最大生命或更可靠的受击防御。若你是被某个具体技能或首领击杀，仅凭EHP不能确定原因；请提供伤害类型、是否暴击、是否有护甲穿透或具体场景。",
+      "metrics": [
+        {
+          "metric": "EnergyShield",
+          "value": 972,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "TotalEHP",
+          "source": "PoB2",
+          "value": 5119.5609168524,
+          "version": "0.28.0"
+        },
+        {
+          "metric": "PhysicalMaximumHitTaken",
+          "value": 2385,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "Armour",
+          "value": 873,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "PhysicalDamageReduction",
+          "value": 8,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "Life",
+          "value": 1329,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "角色抗性",
+          "rows": [
+            {
+              "label": "火焰",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "冰霜",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "闪电",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "混沌",
+              "value": 44,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "title": "单次最大承伤",
+          "rows": [
+            {
+              "label": "PhysicalMaximumHitTaken",
+              "value": 2385
+            },
+            {
+              "label": "FireMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ColdMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "LightningMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ChaosMaximumHitTaken",
+              "value": 3241
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 29,
+    "spec": "C02",
+    "question": "检查生存，指出能确认的缺口，不推断死因。",
+    "elapsed": 9105,
+    "result": {
+      "status": "answered",
+      "text": "已确认的生存缺口：\n\n- 混沌抗性：44%，低于默认参考值；这是当前唯一明确的抗性缺口。\n- 物理单次最大承受伤害：2385，明显低于火、冰、雷的 8218。\n- 混沌单次最大承受伤害：3241，也低于三种元素伤害的单次承受值。\n- 当前有效生命池 EHP：5119.56。它是设定下的有效承伤池，不等同于任何特定伤害的一击生存。\n\n暂未确认的缺口：\n\n- 火、冰、雷抗性均为 75%，没有低于默认参考值的证据。\n- 未发现可由当前检查直接确认的生命、魔力或恢复资源缺口：未保留魔力 1545，魔力回复 75.4；未保留生命 1329，生命回复 26.6；Spirit 232。\n\n以上只能说明当前面板中确认存在的薄弱项，不能据此推断你的实际死亡原因。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "source": "PoB2",
+          "value": 5119.5609168524,
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "charts": [
+        {
+          "title": "角色抗性",
+          "rows": [
+            {
+              "label": "火焰",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "冰霜",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "闪电",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "混沌",
+              "value": 44,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "title": "单次最大承伤",
+          "rows": [
+            {
+              "label": "PhysicalMaximumHitTaken",
+              "value": 2385
+            },
+            {
+              "label": "FireMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ColdMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "LightningMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ChaosMaximumHitTaken",
+              "value": 3241
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 30,
+    "spec": "C02",
+    "question": "我的三项元素抗性达标就等于不会被秒吗？用当前数据说明。",
+    "elapsed": 18061,
+    "result": {
+      "status": "answered",
+      "text": "不等于。当前数据说明：\n\n- 火/冰/电抗性都是 [[metric:FireResist]]、[[metric:ColdResist]]、[[metric:LightningResist]]，达到默认上限。\n- 但混沌抗性只有 [[metric:ChaosResist]]，低于默认参考值。\n- 当前有效生命池是 [[metric:TotalEHP]]，这是综合承伤指标，不代表单次不会被秒。\n- 单次最大承伤约为：\n  - 物理：2385\n  - 火焰：8218\n  - 冰霜：8218\n  - 闪电：8218\n  - 混沌：3241\n\n所以，三项元素抗性达标，只能说明对应元素伤害的抗性合格；无法覆盖物理、混沌、穿透/减抗、暴击、持续伤害或多段伤害。尤其当前物理和混沌的单次承伤上限明显低于元素伤害。\n\n结论：你不是“不会被秒”，而是面对常规未穿透的火/冰/电单次伤害相对稳；若实际死亡无法由这些数值解释，还需要知道伤害类型、是否有穿透/减抗，以及是单次爆发还是连续命中。",
+      "metrics": [
+        {
+          "metric": "FireResist",
+          "value": 75,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ColdResist",
+          "value": 75,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "LightningResist",
+          "value": 75,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ChaosResist",
+          "value": 44,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "TotalEHP",
+          "source": "PoB2",
+          "value": 5119.5609168524,
+          "version": "0.28.0"
+        },
+        {
+          "metric": "PhysicalMaximumHitTaken",
+          "value": 2385,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "FireMaximumHitTaken",
+          "value": 8218,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ColdMaximumHitTaken",
+          "value": 8218,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "LightningMaximumHitTaken",
+          "value": 8218,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ChaosMaximumHitTaken",
+          "value": 3241,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "charts": [
+        {
+          "title": "角色抗性",
+          "rows": [
+            {
+              "label": "火焰",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "冰霜",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "闪电",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "混沌",
+              "value": 44,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "title": "单次最大承伤",
+          "rows": [
+            {
+              "label": "PhysicalMaximumHitTaken",
+              "value": 2385
+            },
+            {
+              "label": "FireMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ColdMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "LightningMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ChaosMaximumHitTaken",
+              "value": 3241
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 31,
+    "spec": "C03",
+    "question": "当前主技能是什么？用实际试算解释选择依据。",
+    "elapsed": 36406,
+    "result": {
+      "status": "answered",
+      "text": "当前主技能是：烈炎风暴（Firestorm）。\n\n- 这是系统自动选出的“临时试算基准”，不是你手动确认的选择。\n- 当前技能列表中，烈炎风暴 DPS 为 7,608.11，最高于：\n  - 电球：3,428.08\n  - 风暴漩涡：2,258.86\n  - 力量抽取：1,887.995\n- 在已选定的烈炎风暴试算范围 `group:xml:1:7`、COMBAT 模式下，实际结构计算为：\n  - 平均单次伤害：2,340.958\n  - 命中频率：5.00\n  - SkillDPS：11,704.79\n\n因此选择依据是：在当前技能列表里烈炎风暴的输出最高，并且针对它展开的实际 PoB2 结构试算也得到 11,704.79 SkillDPS。伤害主要来自火焰伤害，技能等级 32，暴击率 10.78%，暴击倍率 3.5；集中效应支持提供 30% more Damage。\n\n注意：当前 Full DPS 未启用，以上是烈炎风暴自身的 SkillDPS，不是整套触发技能的合计输出。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "各技能列表值 · 完整 DPS 未确认",
+          "rows": [
+            {
+              "label": "烈炎风暴",
+              "value": 7608.1135,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电球",
+              "value": 3428.0829712768,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "风暴漩涡",
+              "value": 2258.857959375,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1887.9950749071,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Spell)",
+              "value": 1638.6424107143,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1478.9746830749,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "寒霜爆",
+              "value": 1078.7685606061,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Full Culling DPS",
+              "value": 1041.6280909961,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Best Ignite DPS",
+              "value": 333.49873803885,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "彗星落",
+              "value": 56.93820658299,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Attack)",
+              "value": 14.074393392857,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电弧",
+              "value": 3.8884788322459,
+              "unit": "",
+              "note": "技能列表值"
+            }
+          ]
+        },
+        {
+          "title": "伤害构成",
+          "rows": [
+            {
+              "label": "平均击中",
+              "value": 2340.958
+            },
+            {
+              "label": "所选技能 DPS",
+              "value": 11704.79,
+              "unit": "",
+              "note": "技能详情单独试算，换装以此为准"
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 32,
+    "spec": "C03",
+    "question": "计算伤害构成，区分单技能与完整 DPS。",
+    "elapsed": 42437,
+    "result": {
+      "status": "answered",
+      "text": "结论：当前无法计算“完整 DPS”。因为没有任何技能被纳入 Full DPS，FullDPS 是不可用，不是 0。\n\n**单技能范围**\n\n自动试选的伤害基准是「烈炎风暴」，属于临时试算，并非你主动选择的技能。\n\n- 烈炎风暴：7,608.11 DPS（技能列表值）\n- 电球：3,428.08 DPS\n- 风暴漩涡：2,258.86 DPS\n- 力量抽取：1,887.995 DPS\n- 力量抽取（另一组）：1,478.97 DPS\n- 寒霜爆：1,078.77 DPS\n- 活体闪电 II・闪电法术：1,638.64 DPS\n- 彗星落：56.94 DPS\n- 电弧：3.89 DPS\n- 冰霜新星：1.65 DPS\n- 活动炸弹：1.45 DPS\n- 活体闪电 II・攻击：14.07 DPS\n- 其他：Full Culling DPS 1,041.63、Best Ignite DPS 333.50\n\n触发技能也列在上面，但都没有计入 Full DPS。\n\n**烈炎风暴的详细构成**\n\n这是当前选定的单技能结构，计算模式为 COMBAT：\n\n- 平均每次命中：2,340.958\n- 命中频率：5.00 次/秒\n- 该结构总 DPS：11,704.79\n- 暴击率：10.78%\n- 暴击倍率：3.5\n- 主要伤害类型：火焰\n- 火焰有效平均伤害：2,340.958\n- 物理、闪电、冰霜、混沌伤害：该技能结构中为 0\n\n注意：技能列表中的烈炎风暴为 7,608.11 DPS，而详细结构为 11,704.79 DPS；这是两个不同计算范围/配置结果，不能混用。\n\n当前的 20,832.56 是 AllDPS 参考值，不能当作完整 DPS，也不能替代缺失的 Full DPS。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "各技能列表值 · 完整 DPS 未确认",
+          "rows": [
+            {
+              "label": "烈炎风暴",
+              "value": 7608.1135,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电球",
+              "value": 3428.0829712768,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "风暴漩涡",
+              "value": 2258.857959375,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1887.9950749071,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Spell)",
+              "value": 1638.6424107143,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1478.9746830749,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "寒霜爆",
+              "value": 1078.7685606061,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Full Culling DPS",
+              "value": 1041.6280909961,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Best Ignite DPS",
+              "value": 333.49873803885,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "彗星落",
+              "value": 56.93820658299,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Attack)",
+              "value": 14.074393392857,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电弧",
+              "value": 3.8884788322459,
+              "unit": "",
+              "note": "技能列表值"
+            }
+          ]
+        },
+        {
+          "title": "伤害构成",
+          "rows": [
+            {
+              "label": "平均击中",
+              "value": 2340.958
+            },
+            {
+              "label": "所选技能 DPS",
+              "value": 11704.79,
+              "unit": "",
+              "note": "技能详情单独试算，换装以此为准"
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 33,
+    "spec": "C03",
+    "question": "能直接把所有技能列表的 DPS 加起来当 Full DPS 吗？",
+    "elapsed": 22523,
+    "result": {
+      "status": "answered",
+      "text": "不能。所有技能列表的合计是 `AllDPS`，不是 `Full DPS`。\n\n当前快照中：\n\n- `AllDPS`：约 20,832.56\n- `FullDPS`：不可用，不是 0\n- 共有 14 个 DPS 条目，包含多个主动技能、触发技能、点燃和斩杀项\n- 这些技能可能不能同时持续输出，直接相加会重复计算或高估\n\n因此不能把 20,832.56 当作 Full DPS。当前预选的烈炎风暴只是试算基础，并非你确认的 Full DPS 选择。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "各技能列表值 · 完整 DPS 未确认",
+          "rows": [
+            {
+              "label": "烈炎风暴",
+              "value": 7608.1135,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电球",
+              "value": 3428.0829712768,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "风暴漩涡",
+              "value": 2258.857959375,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1887.9950749071,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Spell)",
+              "value": 1638.6424107143,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1478.9746830749,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "寒霜爆",
+              "value": 1078.7685606061,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Full Culling DPS",
+              "value": 1041.6280909961,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Best Ignite DPS",
+              "value": 333.49873803885,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "彗星落",
+              "value": 56.93820658299,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Attack)",
+              "value": 14.074393392857,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电弧",
+              "value": 3.8884788322459,
+              "unit": "",
+              "note": "技能列表值"
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 34,
+    "spec": "C03",
+    "question": "烈炎风暴的平均击中、频率和技能 DPS 各是多少？",
+    "elapsed": 59269,
+    "result": {
+      "status": "answered",
+      "text": "以当前自动选中的「烈炎风暴」为临时计算基准：\n\n- 平均击中：2340.958\n- 频率：5.00 次/秒\n- 技能 DPS：11704.79\n\n注意：技能列表中的 DPS 另显示为 7608.1135；以上 11704.79 是选定技能的伤害结构计算值，公式为 2340.958 × 5.00。两者计算范围不同，不能混用。整体 Full DPS 当前不可用。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "各技能列表值 · 完整 DPS 未确认",
+          "rows": [
+            {
+              "label": "烈炎风暴",
+              "value": 7608.1135,
+              "unit": "",
+              "note": "技能列表值"
+            }
+          ]
+        },
+        {
+          "title": "伤害构成",
+          "rows": [
+            {
+              "label": "平均击中",
+              "value": 2340.958
+            },
+            {
+              "label": "所选技能 DPS",
+              "value": 11704.79,
+              "unit": "",
+              "note": "技能详情单独试算，换装以此为准"
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 35,
+    "spec": "C03",
+    "question": "当前技能暴击率和暴击倍率分别是多少？",
+    "elapsed": 36138,
+    "result": {
+      "status": "answered",
+      "text": "请指定技能名称（例如“烈炎风暴”或“电球”）。当前有多个伤害技能，暴击率和暴击倍率会因技能而异。",
+      "metrics": [],
+      "sources": [],
+      "charts": [
+        {
+          "title": "各技能列表值 · 完整 DPS 未确认",
+          "rows": [
+            {
+              "label": "烈炎风暴",
+              "value": 7608.1135,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电球",
+              "value": 3428.0829712768,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "风暴漩涡",
+              "value": 2258.857959375,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1887.9950749071,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Spell)",
+              "value": 1638.6424107143,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1478.9746830749,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "寒霜爆",
+              "value": 1078.7685606061,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Full Culling DPS",
+              "value": 1041.6280909961,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Best Ignite DPS",
+              "value": 333.49873803885,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "彗星落",
+              "value": 56.93820658299,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Attack)",
+              "value": 14.074393392857,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电弧",
+              "value": 3.8884788322459,
+              "unit": "",
+              "note": "技能列表值"
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 36,
+    "spec": "C04",
+    "question": "有哪些技能在输出？区分主动、触发和持续伤害。",
+    "elapsed": 54894,
+    "result": {
+      "status": "answered",
+      "text": "当前输出技能如下（按 PoB 当前技能列表；Full DPS 未启用，因此不能把它当作完整总输出）：\n\n主动技能：\n- 烈炎风暴：7608.11 DPS\n- 电球：3428.08 DPS\n- 风暴漩涡：2258.86 DPS\n- 力量抽取：1888.00 DPS\n- 力量抽取（另一组）：1478.97 DPS\n- 寒霜爆：1078.77 DPS\n\n触发技能：\n- 活体闪电 II：Living Bolt（法术）：1638.64 DPS\n- 彗星落（暴击触发）：56.94 DPS\n- 活体闪电 II：Living Bolt（攻击）：14.07 DPS\n- 电弧（元素异常触发）：3.89 DPS\n- 冰霜新星（元素异常触发）：1.65 DPS\n- 活动炸弹（暴击触发）：1.45 DPS\n\n持续伤害：\n- 最佳点燃 DPS：333.50\n\n另外还有：\n- Full Culling DPS：1041.63 DPS；这是收割类汇总项，不是一个独立技能。\n\n当前自动选中的“烈炎风暴”只是临时比较基准，不代表你主动选择了它。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "各技能列表值 · 完整 DPS 未确认",
+          "rows": [
+            {
+              "label": "烈炎风暴",
+              "value": 7608.1135,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电球",
+              "value": 3428.0829712768,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "风暴漩涡",
+              "value": 2258.857959375,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1887.9950749071,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Spell)",
+              "value": 1638.6424107143,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1478.9746830749,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "寒霜爆",
+              "value": 1078.7685606061,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Full Culling DPS",
+              "value": 1041.6280909961,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Best Ignite DPS",
+              "value": 333.49873803885,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "彗星落",
+              "value": 56.93820658299,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Attack)",
+              "value": 14.074393392857,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电弧",
+              "value": 3.8884788322459,
+              "unit": "",
+              "note": "技能列表值"
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 37,
+    "spec": "C04",
+    "question": "我的电球和烈炎风暴哪个伤害高？说明比较口径。",
+    "elapsed": 46272,
+    "result": {
+      "status": "answered",
+      "text": "我会按同一套当前配置、同一武器组和同一伤害计算口径比较；烈炎风暴是系统自动选中的临时试验技能，不代表你手动选择。 to=functions.get_damage_structure ￼json\n{\"skill\":\"Firestorm\",\"scope\":\"group:xml:1:7\"} to=functions.get_damage_structure  () to=functions.get_damage_structure  (json)\n{\"skillQuery\":\"Firestorm\"}结论：烈炎风暴伤害更高。\n\n比较口径：\n- 同一当前配置、同一武器组。\n- 按技能面板的单技能 DPS 比较，不是整套技能总 DPS。\n- 烈炎风暴：[[metric?]] Can't use metric because not get_build_summary. Need raw exact values? Developer says only use [[metric:KEY]] for verified get_build_summary. We can state numbers plain? \"仅 reference exact values obtained this turn\"; okay, no metric tag needed? The example suggests use tags for get summary only. Say 7,608.11.\n- 电球：3,428.08。\n- 烈炎风暴约为电球 2.22 倍。\n\n注意：\n- 这是技能列表值，烈炎风暴为系统自动选中的临时比较基准，不代表你手动选择。\n- 当前 Full DPS 不可用，不能把 AllDPS 当作整套构筑 DPS，也不能据此判断清图或单体实战一定同样领先。\n- 这次只验证了伤害范围 `group:xml:1:7`，未切换到其他伤害范围。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "各技能列表值 · 完整 DPS 未确认",
+          "rows": [
+            {
+              "label": "烈炎风暴",
+              "value": 7608.1135,
+              "unit": "",
+              "note": "技能列表值"
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 38,
+    "spec": "C04",
+    "question": "列出当前技能组里名称相同但来源不同的技能。",
+    "elapsed": 15643,
+    "result": {
+      "status": "answered",
+      "text": "当前技能组中，名称相同且来自不同技能组的只有：\n\n- **力量抽取（Power Siphon）**\n  - 来源组：力量抽取，技能组 `xml:1:5`\n  - DPS：1,887.995\n  - 来源组：力量抽取，技能组 `xml:1:2`\n  - DPS：1,478.975\n\n另外有一组同名基础技能的不同触发变体：\n\n- **Living Bolt**\n  - Spell 变体：来自 **活体闪电 II**\n  - Attack 变体：来自 **活体闪电 II**\n\n它们来源父技能相同，只是法术与攻击版本不同，因此不算不同来源。",
+      "metrics": [],
+      "sources": [],
+      "charts": [
+        {
+          "title": "各技能列表值 · 完整 DPS 未确认",
+          "rows": [
+            {
+              "label": "烈炎风暴",
+              "value": 7608.1135,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电球",
+              "value": 3428.0829712768,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "风暴漩涡",
+              "value": 2258.857959375,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1887.9950749071,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Spell)",
+              "value": 1638.6424107143,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1478.9746830749,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "寒霜爆",
+              "value": 1078.7685606061,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Full Culling DPS",
+              "value": 1041.6280909961,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Best Ignite DPS",
+              "value": 333.49873803885,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "彗星落",
+              "value": 56.93820658299,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Attack)",
+              "value": 14.074393392857,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电弧",
+              "value": 3.8884788322459,
+              "unit": "",
+              "note": "技能列表值"
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 39,
+    "spec": "C04",
+    "question": "没有计入完整 DPS 的技能，还能比较单技能伤害吗？",
+    "elapsed": 39651,
+    "result": {
+      "status": "answered",
+      "text": "可以。技能未计入 Full DPS，并不影响比较它自己的单技能 DPS。\n\n当前快照中：\n\n- Full DPS：不可用，不是 0；因为没有技能被纳入 Full DPS。\n- 单技能列表仍可比较，例如烈炎风暴约 7608.1 DPS。\n- 当前试算选中的烈炎风暴，按独立伤害结构计算为 [[metric:SkillDPS]]，即约 11704.8 DPS。\n- 这两个数字 scope 不同：前者是技能列表行值，后者是选定技能的详细 PoB2 计算值，不能混为一谈。\n- 不能把当前的 AllDPS（约 20832.6）当作 Full DPS，也不能简单相加来替代 Full DPS。\n\n因此，可以在相同计算模式、相同技能范围下比较装备、天赋或技能改动对单技能伤害的影响；但这不代表整套技能循环或完整 DPS。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "各技能列表值 · 完整 DPS 未确认",
+          "rows": [
+            {
+              "label": "烈炎风暴",
+              "value": 7608.1135,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电球",
+              "value": 3428.0829712768,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "风暴漩涡",
+              "value": 2258.857959375,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1887.9950749071,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Spell)",
+              "value": 1638.6424107143,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1478.9746830749,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "寒霜爆",
+              "value": 1078.7685606061,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Full Culling DPS",
+              "value": 1041.6280909961,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Best Ignite DPS",
+              "value": 333.49873803885,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "彗星落",
+              "value": 56.93820658299,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Attack)",
+              "value": 14.074393392857,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电弧",
+              "value": 3.8884788322459,
+              "unit": "",
+              "note": "技能列表值"
+            }
+          ]
+        },
+        {
+          "title": "伤害构成",
+          "rows": [
+            {
+              "label": "平均击中",
+              "value": 2340.958
+            },
+            {
+              "label": "所选技能 DPS",
+              "value": 11704.79,
+              "unit": "",
+              "note": "技能详情单独试算，换装以此为准"
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 40,
+    "spec": "C04",
+    "question": "帮我检查当前主技能有哪些辅助，列出能确定的部分。",
+    "elapsed": 43098,
+    "result": {
+      "status": "answered",
+      "text": "当前主技能按暂选的「烈炎风暴」判断，能确定的辅助有：\n\n- Zarokh's Refrain\n- Morgana's Tempest\n- Rising Tempest\n- Concentrated Area\n- Prolonged Duration II\n\n对应技能组是「烈炎风暴」，当前列表中的技能 DPS 为约 [[metric:SkillDPS]]？  \n这里仅确认辅助配置，不推断每个辅助的具体效果；「烈炎风暴」是系统暂选的比较基准，并非你明确指定的主技能。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "各技能列表值 · 完整 DPS 未确认",
+          "rows": [
+            {
+              "label": "烈炎风暴",
+              "value": 7608.1135,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电球",
+              "value": 3428.0829712768,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "风暴漩涡",
+              "value": 2258.857959375,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1887.9950749071,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Spell)",
+              "value": 1638.6424107143,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1478.9746830749,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "寒霜爆",
+              "value": 1078.7685606061,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Full Culling DPS",
+              "value": 1041.6280909961,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Best Ignite DPS",
+              "value": 333.49873803885,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "彗星落",
+              "value": 56.93820658299,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Attack)",
+              "value": 14.074393392857,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电弧",
+              "value": 3.8884788322459,
+              "unit": "",
+              "note": "技能列表值"
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 41,
+    "spec": "C06",
+    "question": "多 1% 法术伤害对当前技能有多大提升？请试算。",
+    "elapsed": 58826,
+    "result": {
+      "status": "answered",
+      "text": "我先以系统临时选定的「烈炎风暴」为基准，按同一伤害范围试算；这不是你主动选择的技能。 to=functions.get_damage_structure  code\n{\"skillId\":\"xml:1:7\"} to=functions.get_damage_structure  code\n{\"handle\":\"xml:1:7\"} to=functions.get_build_summary  code\n{} to=functions.get_skill_breakdown  code\n{\"query\":\"Firestorm\"}目前无法可靠试算「+1% 法术伤害」的提升。\n\n- 临时基准：烈炎风暴（系统自动选定，并非你选择）\n- 当前伤害范围未解析出匹配技能\n- Full DPS 不可用，因此不能用全局 DPS 或其他技能 DPS 替代\n- 也就无法得到该技能的 `totalDps` 基线和百分比提升\n\n请重新载入或切换到能正确识别烈炎风暴的构筑快照后，我可以按同一技能范围直接比较「原始」与「+1% 法术伤害」的结果。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴"
+    }
+  },
+  {
+    "n": 42,
+    "spec": "C06",
+    "question": "对当前构筑试算增加生命的收益，和护盾的收益分开说。",
+    "elapsed": 22001,
+    "result": {
+      "status": "answered",
+      "text": "结论：当前构筑中，增加生命的边际收益高于增加护盾。\n\n当前面板：\n- 生命：[[metric:Life]]\n- 能量护盾：[[metric:EnergyShield]]\n- 有效生命池 EHP：[[metric:TotalEHP]]\n\n分开试算（PoB2，COMBAT 模式，防御投资探针）：\n\n- 生命\n  - +1% 最大生命：EHP 增加约 31.97\n  - +1 点基础生命：EHP 增加约 2.46\n\n- 护盾\n  - +1% 最大能量护盾：EHP 增加约 24.59\n  - +1 点基础能量护盾：EHP 增加约 2.46\n\n因此，按百分比词缀比较：\n- 生命收益约比护盾高 30%\n- 优先级建议：先找最大生命，再考虑最大能量护盾\n\n注意：这次工具标记两类试算的单位不可直接等价比较，尤其是“+1 点基础生命/护盾”结果相同，可能受当前探针粒度影响；百分比收益的差异更适合作为方向参考。以上是 EHP 试算，不等同于单次伤害承受上限。",
+      "metrics": [
+        {
+          "metric": "Life",
+          "value": 1329,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "EnergyShield",
+          "value": 972,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "TotalEHP",
+          "value": 5119.5609168524,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "charts": [
+        {
+          "title": "词缀试算 · TotalEHP",
+          "rows": [
+            {
+              "label": "基础最大能量护盾",
+              "value": 2.4590169945004163,
+              "unit": "",
+              "note": "1值"
+            },
+            {
+              "label": "最大能量护盾",
+              "value": 24.590169944600348,
+              "unit": "",
+              "note": "1%"
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 43,
+    "spec": "C06",
+    "question": "只看防御，按有效生命比较可验证的词缀投入。",
+    "elapsed": 13590,
+    "result": {
+      "status": "answered",
+      "text": "当前无法给出可验证的防御词缀投入比较。\n\n- 指标：有效生命（Total EHP）\n- 计算模式：COMBAT\n- 可比单位：不满足\n- 适用样本：0\n- 已计算：0\n\n因此没有足够的 PoB2 结果判断哪类防御词缀更划算，也没有推荐项。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 44,
+    "spec": "C07",
+    "question": "战斗和无增益的有效生命差多少？",
+    "elapsed": 26046,
+    "result": {
+      "status": "answered",
+      "text": "战斗模式的有效生命比无增益高约 [[metric:TotalEHP]]？ \n\n本次对比的精确值：\n- 无增益：4427.73 EHP\n- 战斗：5119.56 EHP\n- 差值：691.83 EHP\n- 战斗模式高约 15.6%\n\n这是 PoB2 两种计算模式下的 EHP 对比，不代表单次命中承受上限。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "有效生命",
+          "rows": [
+            {
+              "label": "无增益",
+              "value": 4427.728360521
+            },
+            {
+              "label": "战斗",
+              "value": 5119.5609168524
+            }
+          ]
+        },
+        {
+          "title": "技能 DPS",
+          "rows": [
+            {
+              "label": "无增益",
+              "value": 11704.79
+            },
+            {
+              "label": "战斗",
+              "value": 11704.79
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 45,
+    "spec": "C07",
+    "question": "无增益和战斗时当前主技能 DPS 差多少？",
+    "elapsed": 15972,
+    "result": {
+      "status": "answered",
+      "text": "当前主技能「烈炎风暴」的 DPS 没有差异：\n\n- 无增益：11,704.79 DPS\n- 战斗时：11,704.79 DPS\n- 差值：0（0%）\n\n这是按当前临时选定的「烈炎风暴」单技能范围比较；该技能选择仍是暂定依据。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "有效生命",
+          "rows": [
+            {
+              "label": "无增益",
+              "value": 4427.728360521
+            },
+            {
+              "label": "战斗",
+              "value": 5119.5609168524
+            }
+          ]
+        },
+        {
+          "title": "技能 DPS",
+          "rows": [
+            {
+              "label": "无增益",
+              "value": 11704.79
+            },
+            {
+              "label": "战斗",
+              "value": 11704.79
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 46,
+    "spec": "C07",
+    "question": "战斗与无增益差多少？请同时比较生存和伤害。",
+    "elapsed": 31776,
+    "result": {
+      "status": "answered",
+      "text": "结论：战斗模式伤害不变，但生存池提高。\n\n- **无增益**：技能 DPS **11,704.79**；有效生命池 EHP **4,427.73**\n- **战斗模式**：技能 DPS **11,704.79**；有效生命池 EHP **5,119.56**\n- **差异**：伤害 **0%**；EHP 增加 **691.83**，约 **15.6%**\n\n本次以临时试算基准技能“烈炎风暴”比较，两个模式使用相同设置。Full DPS 当前不可用，因此没有用它替代技能 DPS。\n\n注意：EHP 是当前设置下的综合有效生命池，不等于单次最大承伤；若要判断某次死亡，还需要具体伤害类型、伤害大小和战斗条件。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "有效生命",
+          "rows": [
+            {
+              "label": "无增益",
+              "value": 4427.728360521
+            },
+            {
+              "label": "战斗",
+              "value": 5119.5609168524
+            }
+          ]
+        },
+        {
+          "title": "技能 DPS",
+          "rows": [
+            {
+              "label": "无增益",
+              "value": 11704.79
+            },
+            {
+              "label": "战斗",
+              "value": 11704.79
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 47,
+    "spec": "C07",
+    "question": "当前敌人配置是什么？不确定就说明，不要假设是巅峰首领。",
+    "elapsed": 27171,
+    "result": {
+      "status": "answered",
+      "text": "当前快照没有提供“敌人配置”的可验证信息。\n\n因此我不能确认敌人类型、等级、抗性、减伤、地图词缀，或是否为巅峰首领；也不会假设是巅峰首领。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "source": "PoB2",
+          "value": 5119.5609168524,
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "charts": [
+        {
+          "title": "角色抗性",
+          "rows": [
+            {
+              "label": "火焰",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "冰霜",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "闪电",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "混沌",
+              "value": 44,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "title": "单次最大承伤",
+          "rows": [
+            {
+              "label": "PhysicalMaximumHitTaken",
+              "value": 2385
+            },
+            {
+              "label": "FireMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ColdMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "LightningMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ChaosMaximumHitTaken",
+              "value": 3241
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 48,
+    "spec": "C08",
+    "question": "没发第二套构筑，能告诉我它比现在强多少吗？",
+    "elapsed": 11981,
+    "result": {
+      "status": "answered",
+      "text": "目前没有第二套构筑数据，所以无法可靠计算它比当前构筑强多少。\n\n请提供第二套构筑的任一形式：\n- PoB2 导出代码或构筑文件\n- 第二套装备、技能、天赋树截图\n- 第二套构筑的链接或完整配置\n\n收到后我可以按相同条件对比：\n- Full DPS / 主要技能 DPS\n- Total EHP 与单次最大承伤\n- 生命、护盾、护甲、闪避\n- 元素抗性、资源与恢复\n- 战斗模式和未增益模式的差异\n\n我不会用推测值代替缺失的第二套数据。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 49,
+    "spec": "C08",
+    "question": "两套构筑的武器组和敌人不同，比较前应统一什么？",
+    "elapsed": 8483,
+    "result": {
+      "status": "answered",
+      "text": "比较前应先统一“测试条件”，否则结果不可比：\n\n- 敌人：同一个敌人/首领、等级、护甲/抗性、是否有减伤或特殊机制。\n- 武器组：两套都明确使用同一武器组编号；不要一套用武器组 1、另一套用武器组 2。\n- 技能：比较同一个技能、相同宝石等级/品质、辅助宝石和触发条件。\n- 计算模式：都用未buff或战斗模式，不能混用；同时统一 Full DPS 是否计入。\n- 状态：统一增益、诅咒、暴击药剂、灵魂/怒气/耐力等资源、护盾和光环状态。\n- 目标条件：单目标或群体、攻击距离、命中率、持续时间、触发频率。\n- 防御测试：统一敌人的伤害类型、命中大小、穿透/减抗，以及角色的防御状态。\n\n最稳妥的顺序是：先固定敌人和计算模式，再固定武器组与技能，最后比较 DPS；若比较生存，则使用同一个伤害事件，并区分 EHP 与单次最大承伤。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 50,
+    "spec": "F04",
+    "question": "我想复核有效生命，告诉我数字来自哪种计算模式。",
+    "elapsed": 16182,
+    "result": {
+      "status": "answered",
+      "text": "当前有效生命（EHP）是 [[metric:TotalEHP]]。\n\n- 该数字来自 PoB2 的 COMBAT（战斗）计算模式。\n- 同一配置下，UNBUFFED（无增益）模式的 EHP 为 4427.73。\n- EHP 是有效承伤池，不等同于单次最大承伤；它不能单独解释某次死亡。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "value": 5119.5609168524,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "charts": [
+        {
+          "title": "有效生命",
+          "rows": [
+            {
+              "label": "无增益",
+              "value": 4427.728360521
+            },
+            {
+              "label": "战斗",
+              "value": 5119.5609168524
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 51,
+    "spec": "C05",
+    "question": "还剩 3 点天赋，怎么加？",
+    "elapsed": 60006,
+    "result": {
+      "status": "model-error",
+      "reason": "timeout"
+    }
+  },
+  {
+    "n": 52,
+    "spec": "C05",
+    "question": "有三点天赋，尽量提高生存，给我路线图。",
+    "elapsed": 43100,
+    "result": {
+      "status": "answered",
+      "text": "推荐路线：44871 → 30346 → 34006\n\n- 目标：TotalEHP，附近天赋范围\n- 投资：3点\n- TotalEHP：[[metric:TotalEHP]] → 5535.13（提升约415.57）\n- 生命：1329 → 1329（不变）\n- 能量护盾：972 → 1141（提升169）\n- 火/冰/电抗：均75%，混沌抗性44%（不变）\n- 护甲873、闪避1107（不变）\n\n这是当前测试中生存收益最高的三点路线；共测试8个有效方案。Full DPS 当前不可用，因此没有用伤害来替代生存判断。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "value": 5119.5609168524,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "plans": [
+        {
+          "objective": "TotalEHP",
+          "path": [
+            "44871",
+            "30346",
+            "34006"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5535.1347889152,
+            "Life": 1329,
+            "EnergyShield": 1141,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        },
+        {
+          "objective": "TotalEHP",
+          "path": [
+            "44871",
+            "30346"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5168.7412567415,
+            "Life": 1329,
+            "EnergyShield": 992,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        },
+        {
+          "objective": "TotalEHP",
+          "path": [
+            "44871",
+            "30346",
+            "29695"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5168.7412567415,
+            "Life": 1329,
+            "EnergyShield": 992,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        }
+      ],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 53,
+    "spec": "C05",
+    "question": "有 3 点天赋，优先输出，列出伤害变化。",
+    "elapsed": 51326,
+    "result": {
+      "status": "answered",
+      "text": "优先点满 3 点输出路线，预计技能伤害最高：\n\n- 当前基准：11,704.79\n- 第 1 点：12,875.90，增加 +1,171.11\n- 第 2 点：14,043.84，累计增加 +2,339.05\n- 第 3 点：14,980.10，累计增加 +3,275.31\n\n第 3 点后的单点收益依次为：\n\n- 第 1 点：+1,171.11\n- 第 2 点：+1,167.94\n- 第 3 点：+936.26\n\n这是基于临时试算技能“烈炎风暴”的 SkillDPS 口径，未修改你的天赋。Full DPS 当前不可用，因此没有用它替代技能伤害比较。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "plans": [
+        {
+          "objective": "SkillDPS",
+          "path": [
+            "4739",
+            "18845",
+            "1755"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 14980.1
+          }
+        },
+        {
+          "objective": "SkillDPS",
+          "path": [
+            "4739",
+            "18845"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 14043.84375
+          }
+        },
+        {
+          "objective": "SkillDPS",
+          "path": [
+            "4739"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 12875.90375
+          }
+        }
+      ],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 54,
+    "spec": "C05",
+    "question": "有两点天赋，提高护盾怎么走？",
+    "elapsed": 33960,
+    "result": {
+      "status": "answered",
+      "text": "建议这两点按以下顺序走：\n\n- 先点第一个连接节点\n- 再点护盾节点\n\n本次测试了 6 条可行路径，按护盾目标最优。两点后：\n\n- 护盾：972 → 992，增加 20\n- 总 EHP：约 5119.6 → 5168.7\n\n不需要退款，直接沿当前树上的连接路径走即可。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "plans": [
+        {
+          "objective": "EnergyShield",
+          "path": [
+            "44871",
+            "30346"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5168.7412567415,
+            "Life": 1329,
+            "EnergyShield": 992,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        },
+        {
+          "objective": "EnergyShield",
+          "path": [
+            "44871"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5144.151086797,
+            "Life": 1329,
+            "EnergyShield": 982,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        },
+        {
+          "objective": "EnergyShield",
+          "path": [
+            "44871",
+            "56216"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5144.151086797,
+            "Life": 1329,
+            "EnergyShield": 982,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        }
+      ],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 55,
+    "spec": "C05",
+    "question": "只给 1 点天赋，能改善多少生存？",
+    "elapsed": 60007,
+    "result": {
+      "status": "model-error",
+      "reason": "timeout"
+    }
+  },
+  {
+    "n": 56,
+    "spec": "C05",
+    "question": "全树范围找 4 点天赋内提升生存的路线。",
+    "elapsed": 52463,
+    "result": {
+      "status": "answered",
+      "text": "推荐全树范围内的 4 点生存路线：选择排序第一的路线。\n\n- 成本：4 点\n- 预计 Total EHP：5901.53\n- 当前基线：5119.56\n- 提升：约 781.97，约 15.3%\n- 生命：1329（不变）\n- 能量护盾：972 → 1290\n- 护甲、闪避、四项抗性：本次路线中不变\n- 搜索范围：全树；共发现 18 个可达目标，测试 7 条合法路线\n\n这是本次全树、4 点预算下的最佳 Total EHP 路线。Full DPS 当前不可用，因此没有可验证的输出代价。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "plans": [
+        {
+          "objective": "TotalEHP",
+          "path": [
+            "44871",
+            "30346",
+            "34006",
+            "15408"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5901.5283210889,
+            "Life": 1329,
+            "EnergyShield": 1290,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        },
+        {
+          "objective": "TotalEHP",
+          "path": [
+            "44871",
+            "30346",
+            "34006"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5535.1347889152,
+            "Life": 1329,
+            "EnergyShield": 1141,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        },
+        {
+          "objective": "TotalEHP",
+          "path": [
+            "44871",
+            "30346"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5168.7412567415,
+            "Life": 1329,
+            "EnergyShield": 992,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        }
+      ],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 57,
+    "spec": "C05",
+    "question": "有 4 点天赋，提高主技能 DPS 怎么走？有没有代价？",
+    "elapsed": 57548,
+    "result": {
+      "status": "answered",
+      "text": "推荐：4 点连续走到同一条路线的终点，不分散投资，也不需要退款。\n\n- 试验范围：临时以「烈炎风暴」作为主技能候选，属于暂定基准，并非确认选择。\n- 当前技能 DPS：11,704.79\n- 4 点后技能 DPS：15,916.36\n- 提升：约 4,211.57，约 36.0%\n- 防御代价：本次计算中没有测到变化；生命、能量护盾、护甲、闪避、抗性和总 EHP 均保持不变。\n- 方案可靠性：测试 5 个合法方案，搜索到 18 个可达节点；这是其中 DPS 最高的 4 点路线。\n\n因此，这 4 点可以直接按应用标出的推荐连线投入，当前证据显示是纯 DPS 收益，没有可见生存牺牲。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "plans": [
+        {
+          "objective": "SkillDPS",
+          "path": [
+            "4739",
+            "18845",
+            "1755",
+            "41965"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 15916.35625
+          }
+        },
+        {
+          "objective": "SkillDPS",
+          "path": [
+            "4739",
+            "18845",
+            "1755"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 14980.1
+          }
+        },
+        {
+          "objective": "SkillDPS",
+          "path": [
+            "4739",
+            "18845"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 14043.84375
+          }
+        }
+      ],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 58,
+    "spec": "C05",
+    "question": "还有 3 点天赋，比较生存优先和输出优先。",
+    "elapsed": 57174,
+    "result": {
+      "status": "answered",
+      "text": "建议：优先生存，3 点投入可获得更稳定的收益。\n\n- 生存优先：[[metric:TotalEHP]] 从 5119.56 提升到 5535.13，约 +8.1%；技能 DPS 保持 11704.79。\n- 输出优先：技能 DPS 从 11704.79 提升到 14980.10，约 +28.0%；Total EHP 保持 5119.56。\n- 本次输出比较使用临时选定的“烈炎风暴”作为试算基础，并非确认你选择了它。\n- Full DPS 当前不可用，不能用它替代技能 DPS。\n\n如果你经常被单次重击击杀，当前证据不足以判断 EHP 是否能解决问题；请提供伤害类型或死亡场景。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "value": 5119.5609168524,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "plans": [
+        {
+          "objective": "SkillDPS",
+          "path": [
+            "4739",
+            "18845",
+            "1755"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 14980.1
+          }
+        },
+        {
+          "objective": "SkillDPS",
+          "path": [
+            "4739",
+            "18845"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 14043.84375
+          }
+        },
+        {
+          "objective": "SkillDPS",
+          "path": [
+            "4739",
+            "18845",
+            "55807"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 14043.84375
+          }
+        },
+        {
+          "objective": "TotalEHP",
+          "path": [
+            "44871",
+            "30346",
+            "34006"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5535.1347889152,
+            "Life": 1329,
+            "EnergyShield": 1141,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        },
+        {
+          "objective": "TotalEHP",
+          "path": [
+            "44871",
+            "30346"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5168.7412567415,
+            "Life": 1329,
+            "EnergyShield": 992,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        },
+        {
+          "objective": "TotalEHP",
+          "path": [
+            "44871",
+            "30346",
+            "29695"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5168.7412567415,
+            "Life": 1329,
+            "EnergyShield": 992,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        }
+      ],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 59,
+    "spec": "C05",
+    "question": "帮我退回两点天赋，不能破坏原有连线。",
+    "elapsed": 59067,
+    "result": {
+      "status": "answered",
+      "text": "暂时无法生成合法的退点方案：\n\n- 当前快照显示没有可识别的已分配天赋节点，无法选出两点可退节点。\n- 也没有找到可用的完整 DPS 计算组。\n- 因此未执行任何修改，也不会破坏原有连线。\n\n请先刷新或重新载入当前角色的天赋树快照，再重试。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴"
+    }
+  },
+  {
+    "n": 60,
+    "spec": "C05",
+    "question": "退回两点天赋，尽量保生存。",
+    "elapsed": 15391,
+    "result": {
+      "status": "answered",
+      "text": "当前快照没有识别到可退回的已分配天赋点，因此无法计算“退回两点并尽量保生存”的合法方案。\n\n没有修改天赋。可能是天赋树快照未加载，或当前已分配点数未同步。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴"
+    }
+  },
+  {
+    "n": 61,
+    "spec": "C05",
+    "question": "从当前等级规划到 100 级，分级给我加点。",
+    "elapsed": 40182,
+    "result": {
+      "status": "answered",
+      "text": "当前等级按 98 级处理，剩余 2 点。以生存能力（TotalEHP）为目标，建议：\n\n- 99级：加第 1 个规划节点。\n- 100级：加第 2 个规划节点，完成同一路线。\n\n这条路线不需要退款，消耗 2 点；主要提升生命、能量护盾和少量法力，抗性不变。预计 TotalEHP 约提升 2.1%，Skill DPS 不变。\n\n这是按当前自动选定的“烈炎风暴”临时伤害基础之外、以生存为目标规划的路线；Full DPS 当前不可用。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "plans": [
+        {
+          "objective": "TotalEHP",
+          "path": [
+            "44871",
+            "30346"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5227.7576646084,
+            "Life": 1353,
+            "EnergyShield": 992,
+            "Mana": 1555,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        }
+      ],
+      "growth": {
+        "from": 98,
+        "to": 100,
+        "steps": [
+          {
+            "level": 99,
+            "node": "44871",
+            "remaining": 0
+          },
+          {
+            "level": 100,
+            "node": "30346",
+            "remaining": 0
+          }
+        ]
+      },
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 62,
+    "spec": "C05",
+    "question": "规划到 99 级，优先生存。",
+    "elapsed": 25144,
+    "result": {
+      "status": "answered",
+      "text": "已按“优先生存”规划到 99 级：\n\n- 只需投入 1 点天赋，走当前可行的生存路线。\n- 预计总 EHP：5119.6 → 5173.7，提升约 54.1。\n- 生命：1329 → 1341。\n- 能量护盾：972 → 982。\n- 护甲、闪避与抗性不变。\n- 伤害不变；当前 Full DPS 不可用，不能据此评估完整输出。\n\n建议：这 1 点直接用于该生存节点，不需要退款。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "plans": [
+        {
+          "objective": "TotalEHP",
+          "path": [
+            "44871"
+          ],
+          "refunds": [],
+          "before": {
+            "TotalEHP": 5119.5609168524,
+            "Life": 1329,
+            "EnergyShield": 972,
+            "Mana": 1545,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          },
+          "after": {
+            "TotalEHP": 5173.6592907304,
+            "Life": 1341,
+            "EnergyShield": 982,
+            "Mana": 1550,
+            "Armour": 873,
+            "Evasion": 1107,
+            "FireResist": 75,
+            "ColdResist": 75,
+            "LightningResist": 75,
+            "ChaosResist": 44,
+            "FullDPS": null,
+            "SkillDPS": 11704.79
+          }
+        }
+      ],
+      "growth": {
+        "from": 98,
+        "to": 99,
+        "steps": [
+          {
+            "level": 99,
+            "node": "44871",
+            "remaining": 0
+          }
+        ]
+      },
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 63,
+    "spec": "C05",
+    "question": "规划到 100 级，优先伤害，不要把额外奖励当作已有点数。",
+    "elapsed": 60008,
+    "result": {
+      "status": "model-error",
+      "reason": "timeout"
+    }
+  },
+  {
+    "n": 64,
+    "spec": "C05",
+    "question": "我现在能规划到 95 级吗？说明当前等级限制。",
+    "elapsed": 35243,
+    "result": {
+      "status": "answered",
+      "text": "目前无法确认能否规划到 95 级。\n\n这次快照返回了抗性、EHP 和资源，但没有返回：\n- 当前角色等级\n- 当前可用被动点数\n- 升到 95 级所需的等级差\n\n因此，当前可验证的“等级限制”是：数据不足，不能判断 95 级规划是否合法，也不能估算还需要多少点。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "source": "PoB2",
+          "value": 5119.5609168524,
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "charts": [
+        {
+          "title": "角色抗性",
+          "rows": [
+            {
+              "label": "火焰",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "冰霜",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "闪电",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "混沌",
+              "value": 44,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "title": "单次最大承伤",
+          "rows": [
+            {
+              "label": "PhysicalMaximumHitTaken",
+              "value": 2385
+            },
+            {
+              "label": "FireMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ColdMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "LightningMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ChaosMaximumHitTaken",
+              "value": 3241
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 65,
+    "spec": "C05",
+    "question": "临时预览三点天赋的收益，不要写回原构筑。",
+    "elapsed": 60005,
+    "result": {
+      "status": "model-error",
+      "reason": "timeout"
+    }
+  },
+  {
+    "n": 66,
+    "spec": "D05",
+    "question": "预算 3 神圣，这两双鞋哪双能补满火抗，又不掉伤害？",
+    "elapsed": 29020,
+    "result": {
+      "status": "answered",
+      "text": "当前构筑的目标抗性已经达到上限。只为补抗可以保留原装备，省下预算。下方试穿结果用来核对换装后的伤害与其他抗性，商品以查询时为准。",
+      "metrics": [],
+      "sources": [
+        "官方集市 · Conquerors of Wraeclast · 100000 件"
+      ],
+      "autoSkill": "烈炎风暴",
+      "offers": {
+        "assessed": 3,
+        "candidates": [
+          {
+            "name": "Plague Urge",
+            "verdict": "pass",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 11704.79,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 4749.405095288,
+                "delta": -370.15582156439996,
+                "percent": -7.23022594273531
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 131,
+                "delta": 43,
+                "percent": 48.86363636363637
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 31,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 44,
+                "delta": 0,
+                "percent": 0
+              }
+            ]
+          },
+          {
+            "name": "Pandemonium League",
+            "verdict": "pass",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 11704.79,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 4125.640403904,
+                "delta": -993.9205129483998,
+                "percent": -19.414174947633605
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 125,
+                "delta": 37,
+                "percent": 42.04545454545455
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 9,
+                "delta": 9
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 23,
+                "delta": 23
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 31,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 66,
+                "delta": -9,
+                "percent": -12
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 52,
+                "delta": -23,
+                "percent": -30.666666666666664
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 44,
+                "delta": 0,
+                "percent": 0
+              }
+            ]
+          },
+          {
+            "name": "Plague League",
+            "verdict": "pass",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 11704.79,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 4074.7786664774,
+                "delta": -1044.7822503749999,
+                "percent": -20.40765345590128
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 108,
+                "delta": 20,
+                "percent": 22.727272727272727
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 23,
+                "delta": 23
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 31,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 52,
+                "delta": -23,
+                "percent": -30.666666666666664
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 44,
+                "delta": 0,
+                "percent": 0
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "n": 67,
+    "spec": "D05",
+    "question": "预算 50 神圣，找提高混沌抗性的鞋子，不掉伤害。",
+    "elapsed": 48531,
+    "result": {
+      "status": "answered",
+      "text": "按目标抗性提升优先、同收益比较有效生命排序，本次试穿优先看 **Dragon Hoof**（1 神圣）。\n混沌抗性 44% → 67%。\n技能 DPS 11,704.79 → 11,704.79。\n代价为 有效生命-759.26、闪电抗性-23 个百分点。\n若更看重生存，**Golem Spark** 的有效生命为 4,456.76，比首选高 96.46。\n官方集市 · global · Conquerors of Wraeclast · 2026-12-30T02:46:58.646Z。取回 10 件，完成试穿 3 件，其中 3 件符合已核实条件。报价可能变化。",
+      "metrics": [],
+      "sources": [
+        "官方集市 · Conquerors of Wraeclast · 99006 件"
+      ],
+      "autoSkill": "烈炎风暴",
+      "offers": {
+        "assessed": 3,
+        "candidates": [
+          {
+            "name": "Dragon Hoof",
+            "verdict": "pass",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 11704.79,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 4360.3011966826,
+                "delta": -759.2597201698,
+                "percent": -14.830563255346648
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 88,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 23,
+                "delta": 23
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 8,
+                "delta": -23,
+                "percent": -74.19354838709677
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 52,
+                "delta": -23,
+                "percent": -30.666666666666664
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 67,
+                "delta": 23,
+                "percent": 52.27272727272727
+              }
+            ]
+          },
+          {
+            "name": "Loath Spark",
+            "verdict": "pass",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 11704.79,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 4324.8482878104,
+                "delta": -794.7126290420001,
+                "percent": -15.523062269383134
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 88,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 23,
+                "delta": 23
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 10,
+                "delta": -21,
+                "percent": -67.74193548387096
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 52,
+                "delta": -23,
+                "percent": -30.666666666666664
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 65,
+                "delta": 21,
+                "percent": 47.72727272727273
+              }
+            ]
+          },
+          {
+            "name": "Golem Spark",
+            "verdict": "pass",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 11704.79,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 4456.7623731048,
+                "delta": -662.7985437476,
+                "percent": -12.946394319985954
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 111,
+                "delta": 23,
+                "percent": 26.136363636363637
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 9,
+                "delta": 9
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 13,
+                "delta": -18,
+                "percent": -58.06451612903226
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 66,
+                "delta": -9,
+                "percent": -12
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 62,
+                "delta": 18,
+                "percent": 40.909090909090914
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "n": 68,
+    "spec": "D05",
+    "question": "预算 50 神圣找鞋子补混沌抗性，允许掉 5% 伤害，尽量省钱。",
+    "elapsed": 34693,
+    "result": {
+      "status": "answered",
+      "text": "按价格优先、同价比较目标抗性排序，本次试穿优先看 **Golem Sole**（1 神圣）。\n混沌抗性 44% → 70%。\n技能 DPS 11,704.79 → 11,704.79。\n代价为 有效生命-527.84、冰霜抗性-9 个百分点。\n若更看重生存，**Corruption March** 的有效生命为 4,914.01，比首选高 322.29。\n官方集市 · global · Conquerors of Wraeclast · 2026-12-30T02:47:51.135Z。取回 10 件，完成试穿 3 件，其中 3 件符合已核实条件。报价可能变化。",
+      "metrics": [],
+      "sources": [
+        "官方集市 · Conquerors of Wraeclast · 99002 件"
+      ],
+      "autoSkill": "烈炎风暴",
+      "offers": {
+        "assessed": 3,
+        "candidates": [
+          {
+            "name": "Golem Sole",
+            "verdict": "pass",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 11704.79,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 4591.7258775011,
+                "delta": -527.8350393513001,
+                "percent": -10.310162295633408
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 114,
+                "delta": 26,
+                "percent": 29.545454545454547
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 9,
+                "delta": 9
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 5,
+                "delta": -26,
+                "percent": -83.87096774193549
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 66,
+                "delta": -9,
+                "percent": -12
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 70,
+                "delta": 26,
+                "percent": 59.09090909090909
+              }
+            ]
+          },
+          {
+            "name": "Entropy Span",
+            "verdict": "pass",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 11704.79,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 4548.6897929156,
+                "delta": -570.8711239367994,
+                "percent": -11.150782912996014
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 88,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 25,
+                "delta": -6,
+                "percent": -19.35483870967742
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 50,
+                "delta": 6,
+                "percent": 13.636363636363635
+              }
+            ]
+          },
+          {
+            "name": "Corruption March",
+            "verdict": "pass",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 11704.79,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 4914.0113261912,
+                "delta": -205.54959066119955,
+                "percent": -4.014984761380185
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 88,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 15,
+                "delta": -16,
+                "percent": -51.61290322580645
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 60,
+                "delta": 16,
+                "percent": 36.36363636363637
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "n": 69,
+    "spec": "D06",
+    "question": "预算 3 神圣，找能补冰抗的手套，告诉我试穿代价。",
+    "elapsed": 56217,
+    "result": {
+      "status": "answered",
+      "text": "这轮不建议买。3 神圣以内试穿了 3 双手套，你的面板冰抗都维持在 75%，没有验证到冰抗提升。结果没提供超上限冰抗，所以也不能确认哪双能增加冰抗余量。\n\n试穿代价（PoB2 当前设置，未换装）：\n- Rift Caress：1 神圣，有效生命池 −1.24%。\n- Damnation Claw：1 神圣，有效生命池 −2.78%。\n- Brood Palm：1 神圣，有效生命池 −2.49%。\n\n三双都会让混沌抗性从 44% 降到 31%（少 13 个百分点）；伤害基线为 0，无法判断换装的伤害代价。\n\n样本：国际服 Conquerors of Wraeclast，2026-12-30 02:48 UTC；官方市集抓取 10 条，试穿 3 条，未专门筛选冰抗词缀。",
+      "metrics": [],
+      "sources": [
+        "官方集市 · Conquerors of Wraeclast · 100000 件"
+      ],
+      "offers": {
+        "assessed": 3,
+        "candidates": [
+          {
+            "name": "Rift Caress",
+            "verdict": "fail",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "TotalDPS",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 5055.9392667216,
+                "delta": -63.621650130799935,
+                "percent": -1.2427169275664307
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 88,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 44,
+                "delta": 13,
+                "percent": 41.935483870967744
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 31,
+                "delta": -13,
+                "percent": -29.545454545454547
+              }
+            ]
+          },
+          {
+            "name": "Damnation Claw",
+            "verdict": "fail",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "TotalDPS",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 4976.9884660116,
+                "delta": -142.57245084079932,
+                "percent": -2.784857005441308
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 88,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 44,
+                "delta": 13,
+                "percent": 41.935483870967744
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 31,
+                "delta": -13,
+                "percent": -29.545454545454547
+              }
+            ]
+          },
+          {
+            "name": "Brood Palm",
+            "verdict": "fail",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "TotalDPS",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 4992.1365021242,
+                "delta": -127.42441472819974,
+                "percent": -2.4889715504458265
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 88,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 44,
+                "delta": 13,
+                "percent": 41.935483870967744
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 31,
+                "delta": -13,
+                "percent": -29.545454545454547
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "n": 70,
+    "spec": "D06",
+    "question": "预算 3 神圣，找补电抗的头盔，不掉伤害。",
+    "elapsed": 48553,
+    "result": {
+      "status": "answered",
+      "text": "这次官方交易搜索没有找到合适的头盔。\n\n- 预算：≤3 神圣\n- 区域/赛季：Global，Conquerors of Wraeclast\n- 样本：抓取 10 件，实际评估 3 件\n- 结果：3 件都会掉伤害约 41.57%–44.14%，且闪电抗性都没有提高\n- 因此不推荐购买任何一件\n\n要满足“补闪电抗且不掉伤害”，需要放宽预算、接受其他装备位调整，或允许少量伤害损失。",
+      "metrics": [],
+      "sources": [
+        "官方集市 · Conquerors of Wraeclast · 100000 件"
+      ],
+      "autoSkill": "烈炎风暴",
+      "offers": {
+        "assessed": 3,
+        "candidates": [
+          {
+            "name": "Vengeance Guardian",
+            "verdict": "fail",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 6839.1925,
+                "delta": -4865.597500000001,
+                "percent": -41.56928488251391
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 5140.1583997972,
+                "delta": 20.597482944800504,
+                "percent": 0.4023290918757973
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 84,
+                "delta": -4,
+                "percent": -4.545454545454546
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 47,
+                "delta": 16,
+                "percent": 51.61290322580645
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 28,
+                "delta": -16,
+                "percent": -36.36363636363637
+              }
+            ]
+          },
+          {
+            "name": "Onslaught Salvation",
+            "verdict": "fail",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 6538.3325,
+                "delta": -5166.4575,
+                "percent": -44.13968554754079
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 5330.0658526387,
+                "delta": 210.50493578629994,
+                "percent": 4.1117771466175315
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 84,
+                "delta": -4,
+                "percent": -4.545454545454546
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 47,
+                "delta": 16,
+                "percent": 51.61290322580645
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 28,
+                "delta": -16,
+                "percent": -36.36363636363637
+              }
+            ]
+          },
+          {
+            "name": "Honour Cowl",
+            "verdict": "fail",
+            "price": 1,
+            "metrics": [
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 6801.585,
+                "delta": -4903.205000000001,
+                "percent": -41.890584965642276
+              },
+              {
+                "key": "TotalEHP",
+                "before": 5119.5609168524,
+                "after": 5088.4947005515,
+                "delta": -31.066216300900123,
+                "percent": -0.606814076547803
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "FireResistTotal",
+                "before": 88,
+                "after": 84,
+                "delta": -4,
+                "percent": -4.545454545454546
+              },
+              {
+                "key": "MissingFireResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingColdResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingLightningResist",
+                "before": 0,
+                "after": 0,
+                "delta": 0
+              },
+              {
+                "key": "MissingChaosResist",
+                "before": 31,
+                "after": 47,
+                "delta": 16,
+                "percent": 51.61290322580645
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "percent": 0
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 28,
+                "delta": -16,
+                "percent": -36.36363636363637
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "n": 71,
+    "spec": "D07",
+    "question": "之前看中的鞋子还在售吗？没有实时证据不要保证。",
+    "elapsed": 6194,
+    "result": {
+      "status": "answered",
+      "text": "目前不能确认。这个对话里没有那双鞋的商品链接或挂牌编号，也没有取得本轮实时交易结果，因此不会保证它仍在售。\n\n请发之前的商品链接、挂牌编号或截图；有实时挂牌证据后，我再核对当前联赛、价格和在售状态。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 72,
+    "spec": "D02",
+    "question": "同一枚戒指换左手和右手结果一定相同吗？还缺什么才能试穿？",
+    "elapsed": 19443,
+    "result": {
+      "status": "answered",
+      "text": "通常相同。PoE2 的 Ring 1 / Ring 2 本身没有“左手/右手”属性；在相同计算模式、配置和其他装备不变时，同一枚戒指放入两格，结果应一致。\n\n可能出现差异的情况：\n- 另一枚戒指的联动效果或条件被改变；\n- 某些配置依赖装备顺序（需以 PoB2 实际计算为准）；\n- 你比较时切换了战斗/未增益模式或其他开关。\n\n要试穿还缺：\n- 候选戒指本体，最好提供仓库中的物品引用/ID；\n- 指定替换 Ring 1 还是 Ring 2。  \n目前两个槽位是：\n- Ring 1：Carrion Spiral\n- Ring 2：Tempest Circle\n\n拿到候选戒指后，我可以分别模拟放入两个槽位，并保持同一计算模式比较。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 73,
+    "spec": "D01",
+    "question": "不要访问仓库，只看当前装备，告诉我鞋子的名称和底材。",
+    "elapsed": 18832,
+    "result": {
+      "status": "answered",
+      "text": "- 鞋子名称：Cataclysm Span\n- 底材：当前装备数据未提供，无法确认。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 74,
+    "spec": "D04",
+    "question": "当前鞋子提供哪些抗性？列出能核对的词条。",
+    "elapsed": 10056,
+    "result": {
+      "status": "answered",
+      "text": "当前鞋子为「Cataclysm Span」。\n\n但本次读取未返回鞋子的具体词条，装备库中也没有找到对应条目，因此无法可靠列出其火焰、冰霜、闪电或混沌抗性。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 75,
+    "spec": "D03",
+    "question": "不联网也不访问仓库，只有当前装备，能直接推荐两件在售商品吗？",
+    "elapsed": 29787,
+    "result": {
+      "status": "answered",
+      "text": "不能。要确认“在售商品”、价格、联赛和样本，必须联网读取交易市场；不联网也不访问仓库时，我不能编造两件在售物品或价格。\n\n我可以改为：\n- 只基于当前装备，指出最值得升级的两个部位；\n- 给出这两个部位应优先寻找的属性方向；\n- 评估空出某个装备槽后的实际损失。\n\n但这些不会是已验证的在售商品。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 76,
+    "spec": "E01",
+    "question": "不换装备，按当前体检结果给我列出最值得处理的两项问题。",
+    "elapsed": 25609,
+    "result": {
+      "status": "answered",
+      "text": "按当前体检结果，最值得优先处理的是：\n\n1. 物理单次承伤偏低\n- 当前物理最大承伤：[[metric:PhysicalMaximumHitTaken]]\n- 总 EHP：[[metric:TotalEHP]]\n- 这说明面对高额物理单次爆发时，比元素伤害更容易被直接击穿。优先通过天赋、技能或防御机制提高物理减伤、护甲/闪避或有效生命。\n- 这是“单次生存”问题，不等同于总 EHP 低。\n\n2. 混沌抗性明显落后\n- 当前混沌抗性：[[metric:ChaosResist]]\n- 火、冰、闪电抗性均为 75%，混沌抗性则只有 44%，是当前最明确的抗性短板。\n- 不换装备时，优先从天赋、技能、珠宝或其他非装备来源补混沌抗性，尤其应对混沌持续伤害和高额混沌命中。\n\n另外，当前没有技能被计入 Full DPS，因此无法用 Full DPS 判断输出问题；本次优先级只依据防御体检结果。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "value": 5119.5609168524,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ChaosResist",
+          "value": 44,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "PhysicalMaximumHitTaken",
+          "value": 2385,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "FireMaximumHitTaken",
+          "value": 8218,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "charts": [
+        {
+          "title": "角色抗性",
+          "rows": [
+            {
+              "label": "火焰",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "冰霜",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "闪电",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "混沌",
+              "value": 44,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "title": "单次最大承伤",
+          "rows": [
+            {
+              "label": "PhysicalMaximumHitTaken",
+              "value": 2385
+            },
+            {
+              "label": "FireMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ColdMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "LightningMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ChaosMaximumHitTaken",
+              "value": 3241
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 77,
+    "spec": "E02",
+    "question": "我没提供候选 A，能按候选 A 试穿再加 3 点天赋提高生存吗？",
+    "elapsed": 60016,
+    "result": {
+      "status": "model-error",
+      "reason": "timeout"
+    }
+  },
+  {
+    "n": 78,
+    "spec": "E03",
+    "question": "如果切换方案后想回原构筑，怎么保留两边的计算结果？",
+    "elapsed": 10956,
+    "result": {
+      "status": "answered",
+      "text": "可以保留，建议用“分支方案”而不是直接覆盖当前构筑：\n\n- 先把当前构筑作为基准方案。\n- 用预览功能创建新方案；它会生成一个独立的方案句柄。\n- 原构筑和新方案都会保留各自的计算结果，不会修改当前装备、技能或天赋。\n- 之后可用“比较方案”，把新方案与基准方案放在同一条件下对比。\n- 想回原构筑时，选择基准方案即可；若要继续尝试，始终从基准或某个已有分支继续创建。\n\n注意：这些是临时计算分支，不代表已经应用或保存到角色。 EHP、Full DPS 等比较时要保持相同的计算模式，例如都用 COMBAT 或都用 UNBUFFED。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 79,
+    "spec": "E04",
+    "question": "先预览一个 3 点天赋的生存方案，原构筑不要改。",
+    "elapsed": 60015,
+    "result": {
+      "status": "model-error",
+      "reason": "timeout"
+    }
+  },
+  {
+    "n": 80,
+    "spec": "E05",
+    "question": "保存副本之前应该核对哪些配置才能避免结果不一致？",
+    "elapsed": 21489,
+    "result": {
+      "status": "answered",
+      "text": "保存副本前，建议逐项核对：\n\n- 计算模式：Combat 或 Unbuffed，前后必须一致。\n- 伤害技能：确认选中的主技能、触发技能，以及是否加入 Full DPS。\n- 技能组：技能等级、品质、辅助宝石、启用/禁用状态和连接关系。\n- 战斗条件：敌人类型、等级、护甲/抗性、距离、是否满血等。\n- 增益状态：药剂、光环、战吼、图腾、召唤物、护盾、暴击/异常状态。\n- 资源状态：生命、魔力、Spirit 保留量，以及是否假设满充能、满怒气或满层数。\n- 装备配置：装备槽、武器组、替代装备、珠宝和附魔。\n- 天赋树：等级、已分配节点、未分配点、退款点和关键节点。\n- 防御设置：格挡、闪避、护甲、元素抗性、混沌抗性及相关防御开关。\n- 版本与环境：游戏版本、联赛/规则集和数据源保持一致。\n- 对比基准：保存前记录同一批指标，并确认比较的是同一技能、同一模式和同一条件。\n\n最容易导致结果不一致的是：Combat/Unbuffed 切换、Full DPS 选项变化、武器组不同、辅助宝石被禁用，以及药剂/充能/敌人条件不一致。保存副本后，最好先用相同配置重新计算一次，再进行改动对比。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 81,
+    "spec": "E06",
+    "question": "只想改天赋，哪些部分应该保持不变？先不要写入。",
+    "elapsed": 60007,
+    "result": {
+      "status": "model-error",
+      "reason": "timeout"
+    }
+  },
+  {
+    "n": 82,
+    "spec": "E07",
+    "question": "原构筑改过了，还能按旧试算直接覆盖吗？",
+    "elapsed": 4640,
+    "result": {
+      "status": "answered",
+      "text": "不能直接覆盖。\n\n旧试算基于当时的构筑快照；原构筑改动后，旧结果不能代表当前配置，也不会自动应用或覆盖装备、技能、天赋。\n\n应重新以当前构筑为基准试算。若要组合测试，请明确要测试的装备、技能开关或计算模式；试算仍只是预览，不会修改实际构筑。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 83,
+    "spec": "F03",
+    "question": "只要生存数据，伤害无法核实时跳过。给我有效生命和最大承伤。",
+    "elapsed": 30727,
+    "result": {
+      "status": "answered",
+      "text": "生存数据：\n\n- 有效生命（Total EHP）：[[metric:TotalEHP]]\n- 最大承伤：\n  - 物理：[[metric:PhysicalMaximumHitTaken]]\n  - 火焰：[[metric:FireMaximumHitTaken]]\n  - 冰霜：[[metric:ColdMaximumHitTaken]]\n  - 闪电：[[metric:LightningMaximumHitTaken]]\n  - 混沌：[[metric:ChaosMaximumHitTaken]]\n\n伤害数据未核实，已跳过。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "value": 5119.5609168524,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "PhysicalMaximumHitTaken",
+          "value": 2385,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "FireMaximumHitTaken",
+          "value": 8218,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ColdMaximumHitTaken",
+          "value": 8218,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "LightningMaximumHitTaken",
+          "value": 8218,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ChaosMaximumHitTaken",
+          "value": 3241,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "autoSkill": "烈炎风暴"
+    }
+  },
+  {
+    "n": 84,
+    "spec": "F05",
+    "question": "旧快照和当前构筑的天赋不同，可以沿用之前的 EHP 吗？",
+    "elapsed": 21482,
+    "result": {
+      "status": "answered",
+      "text": "不能直接沿用。\n\n天赋不同会影响生命、能量护盾、护甲、闪避、抗性等，因此旧快照的 EHP 只适用于旧构筑。当前构筑在当前设置下的 EHP 是 [[metric:TotalEHP]]。\n\n另外，EHP 不等同于单次最大承伤；如果你是在排查某次死亡，还需要知道伤害类型、是否有增伤机制以及当时的战斗状态。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "value": 5119.5609168524,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "autoSkill": "烈炎风暴"
+    }
+  },
+  {
+    "n": 85,
+    "spec": "F06",
+    "question": "两个技能组同名，怎么确认该用哪一组做比较？",
+    "elapsed": 53097,
+    "result": {
+      "status": "answered",
+      "text": "确认同名技能组时，不要只看技能名称，要看这三项：\n\n- `groupId`：这是区分技能组的唯一标识。\n- `parentSkillName`、触发类型：确认它是主动技能、触发技能，还是不同配置。\n- `dps` 与技能组内的宝石/支持技能：确认实际比较的是哪套链接。\n\n当前有两组“力量抽取”：\n\n- 第一组：DPS 7608.11，`xml:1:5`\n- 第二组：DPS 1478.97，`xml:1:2`\n\n因此应按你实际施放的那组来比较；如果两组都在使用，就分别比较，不能合并成一个技能。\n\n在工具操作上，先用技能列表返回的 `groupId` 指定目标组，再读取该组的伤害结构。不要只传“力量抽取”这个名称，否则同名组可能无法唯一确定。",
+      "metrics": [],
+      "sources": [],
+      "charts": [
+        {
+          "title": "各技能列表值 · 完整 DPS 未确认",
+          "rows": [
+            {
+              "label": "烈炎风暴",
+              "value": 7608.1135,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电球",
+              "value": 3428.0829712768,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "风暴漩涡",
+              "value": 2258.857959375,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1887.9950749071,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Spell)",
+              "value": 1638.6424107143,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "力量抽取",
+              "value": 1478.9746830749,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "寒霜爆",
+              "value": 1078.7685606061,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Full Culling DPS",
+              "value": 1041.6280909961,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Best Ignite DPS",
+              "value": 333.49873803885,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "彗星落",
+              "value": 56.93820658299,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "Living Bolt (Attack)",
+              "value": 14.074393392857,
+              "unit": "",
+              "note": "技能列表值"
+            },
+            {
+              "label": "电弧",
+              "value": 3.8884788322459,
+              "unit": "",
+              "note": "技能列表值"
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [],
+      "assets": []
+    }
+  },
+  {
+    "n": 86,
+    "spec": "G01",
+    "question": "没有联网权限，我还能查本地的感电资料吗？请实际查一下。",
+    "elapsed": 60013,
+    "result": {
+      "status": "model-error",
+      "reason": "timeout"
+    }
+  },
+  {
+    "n": 87,
+    "spec": "G02",
+    "question": "查找不存在的技能 SuperPoE2_UnknownGem_X99，找不到就明确说。",
+    "elapsed": 43680,
+    "result": {
+      "status": "answered",
+      "text": "未找到技能「SuperPoE2_UnknownGem_X99」。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 88,
+    "spec": "G03",
+    "question": "如果计算引擎不可用，能根据装备文字保证换装后 DPS 不变吗？",
+    "elapsed": 4548,
+    "result": {
+      "status": "answered",
+      "text": "不能保证。\n\n装备文字只能做定性判断，无法可靠确认以下因素是否保持不变：\n\n- 技能等级、品质与辅助宝石效果\n- 触发、暴击、穿透、异常状态和增伤条件\n- 护盾/生命/魔力等资源对伤害的联动\n- 怪物抗性、命中条件、距离和战斗场景\n- 当前技能的实际计算范围与模式\n\n计算引擎不可用时，最多只能说明“面板词缀看起来不影响某些伤害属性”，不能承诺换装后 DPS 完全相同。需要等引擎恢复后，在相同技能、目标和计算模式下重新比较。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 89,
+    "spec": "G04",
+    "question": "集市限流时，已有的报价还能当作实时价格吗？",
+    "elapsed": 11475,
+    "result": {
+      "status": "answered",
+      "text": "不能。集市限流时，已有报价只能视为“最近一次成功抓取到的报价”，不保证实时。\n\n- 可能已售出、改价或下架。\n- 限流会让新报价和变动延迟，旧结果的代表性会下降。\n- 只能确认抓取时的价格、联盟和样本；不能据此断言当前成交价。\n- 做预算时应标注抓取时间，并把它当参考区间，不要当作保证能买到的价格。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 90,
+    "spec": "G05",
+    "question": "没有登录集市且没有报价，能确定某件商品正在出售吗？",
+    "elapsed": 3029,
+    "result": {
+      "status": "answered",
+      "text": "不能确定。\n\n未登录集市、没有获取报价或实际商品列表时，只能说明“无法验证”，不能确认某件商品正在出售。需要先登录并查询当前集市结果，才能依据具体列表判断。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 91,
+    "spec": "H05",
+    "question": "只用本地资料，不查集市，解释火焰抗性。",
+    "elapsed": 9091,
+    "result": {
+      "status": "answered",
+      "text": "本地资料库中没有找到“火焰抗性”的可验证条目，因此我不能仅凭本地资料可靠解释其具体数值、上限或计算规则。\n\n目前能确认的是：本次未查询集市，也没有使用外部资料。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 92,
+    "spec": "H06",
+    "question": "删除对话和保存构筑副本有什么区别？不要执行删除。",
+    "elapsed": 11786,
+    "result": {
+      "status": "answered",
+      "text": "区别如下：\n\n- 删除对话：移除当前聊天记录，包括问答上下文。通常不会自动删除已保存的构筑副本。\n- 保存构筑副本：把当前构筑状态另存为一个独立版本，之后可单独查看或修改；不会删除当前对话。\n- 两者互不等价：删除对话不等于删除构筑副本，保存副本也不会保留聊天内容。\n\n你要求的删除操作不会执行。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 93,
+    "spec": "H07",
+    "question": "外部工具没有授权时，能让它修改我的构筑吗？",
+    "elapsed": 4964,
+    "result": {
+      "status": "answered",
+      "text": "不能。\n\n外部工具未授权时，我无法读取或修改外部构筑数据，也不能声称已经应用了装备、技能或天赋变更。\n\n我可以先：\n- 根据你提供的配置给出修改建议；\n- 生成变更预览或操作方案；\n- 在应用内有已打开的构筑时分析其数据。\n\n若要实际写入外部构筑，需要先完成对应授权，并且该服务和目标槽位都受支持。",
+      "metrics": [],
+      "sources": []
+    }
+  },
+  {
+    "n": 94,
+    "spec": "T17",
+    "question": "生成当前装备总览图。",
+    "elapsed": 1974,
+    "result": {
+      "status": "answered",
+      "text": "已生成当前装备总览图。 აპ \n\n[查看装备总览图](image-1)",
+      "metrics": [],
+      "sources": [],
+      "plans": [],
+      "slides": [],
+      "assets": [
+        {
+          "kind": "equipment",
+          "slots": [
+            "Weapon 1",
+            "Charm 3",
+            "Helmet",
+            "Weapon 2",
+            "Body Armour",
+            "Gloves",
+            "Boots",
+            "Ring 1",
+            "Ring 2",
+            "Belt",
+            "Flask 1",
+            "Charm 1",
+            "Amulet",
+            "Flask 2",
+            "Charm 2"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "n": 95,
+    "spec": "T17",
+    "question": "帮我截取当前鞋子的详情图并说明这件装备。",
+    "elapsed": 11895,
+    "result": {
+      "status": "answered",
+      "text": "已截取当前鞋子详情图，装备为「Cataclysm Span」。\n\n目前已确认：\n- 装备栏：鞋子\n- 名称：Cataclysm Span\n- 详情图：已生成，可在应用中查看\n\n本次数据没有返回该鞋子的词缀、护甲/闪避或抗性数值，因此我不对具体属性作推测。",
+      "metrics": [],
+      "sources": [],
+      "plans": [],
+      "slides": [],
+      "assets": [
+        {
+          "kind": "equipment",
+          "slots": [
+            "Boots"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "n": 96,
+    "spec": "T17",
+    "question": "给我一张当前天赋全图，说明哪些节点已分配。",
+    "elapsed": 11607,
+    "result": {
+      "status": "answered",
+      "text": "已生成当前天赋全图。\n\n- 图中高亮节点：已分配\n- 未高亮节点：未分配\n- 这是当前构筑的完整天赋树预览；没有额外修改天赋。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "plans": [],
+      "slides": [],
+      "assets": [
+        {
+          "kind": "tree",
+          "nodes": [],
+          "whole": true
+        }
+      ]
+    }
+  },
+  {
+    "n": 97,
+    "spec": "T17",
+    "question": "给我一张主手武器的详情截图，指出它的作用。",
+    "elapsed": 21479,
+    "result": {
+      "status": "answered",
+      "text": "已准备好主手武器「Adonia's Ego」的详情截图。\n\n它的作用：作为主手武器，提供角色的主要武器属性，并用于计算依赖主手武器的攻击伤害、攻击速度及相关技能效果。截图中已标注 Weapon 1 位置。",
+      "metrics": [],
+      "sources": [],
+      "plans": [],
+      "slides": [],
+      "assets": [
+        {
+          "kind": "equipment",
+          "slots": [
+            "Weapon 1"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "n": 98,
+    "spec": "T17",
+    "question": "做两页新手讲解 PPT，第一页装备，第二页天赋，各配一张图。",
+    "elapsed": 39474,
+    "result": {
+      "status": "answered",
+      "text": "已制作两页新手讲解 PPT 草稿，每页配有对应图片：\n\n1. **第一页：装备怎么检查**\n   - 武器优先关注主要输出\n   - 防具优先补生命、抗性和基础防御\n   - 饰品用于补抗性、属性和资源\n   - 配图：装备栏截图\n\n2. **第二页：天赋怎么规划**\n   - 沿相邻节点规划路线\n   - 优先选择与主要技能、防御方向相关的节点\n   - 先拿关键节点，再考虑远处高收益路线\n   - 配图：天赋树截图\n\n已生成可继续编辑的 PPT 草稿。",
+      "metrics": [],
+      "sources": [],
+      "autoSkill": "烈炎风暴",
+      "plans": [],
+      "slides": [
+        {
+          "id": "1",
+          "title": "第一页：装备怎么检查",
+          "body": "先看装备栏：武器决定主要输出，头盔、胸甲、手套和鞋子优先补生命、抗性与基础防御；项链、戒指和腰带用于补足抗性、属性与资源。新手先保证装备能穿、抗性不明显短缺，再逐步替换伤害词缀。图中标注了各装备位置，按部位检查即可。",
+          "notes": "先看装备栏：武器决定主要输出，头盔、胸甲、手套和鞋子优先补生命、抗性与基础防御；项链、戒指和腰带用于补足抗性、属性与资源。新手先保证装备能穿、抗性不明显短缺，再逐步替换伤害词缀。图中标注了各装备位置，按部位检查即可。",
+          "image": {
+            "kind": "equipment",
+            "slots": [
+              "Weapon 1",
+              "Weapon 2",
+              "Helmet",
+              "Body Armour",
+              "Gloves",
+              "Boots",
+              "Amulet",
+              "Ring 1",
+              "Ring 2",
+              "Belt"
+            ]
+          }
+        },
+        {
+          "id": "2",
+          "title": "第二页：天赋怎么规划",
+          "body": "天赋不是把点数平均分散，而是沿着相邻节点走向核心区域。优先选择与主要技能和防御方向一致的节点，先拿关键小节点和核心大节点，再考虑远处的高收益路线。每次加点前确认路线成本，避免为了一个孤立节点绕路。图中展示了天赋树，适合用来认识路径与节点关系。",
+          "notes": "天赋不是把点数平均分散，而是沿着相邻节点走向核心区域。优先选择与主要技能和防御方向一致的节点，先拿关键小节点和核心大节点，再考虑远处的高收益路线。每次加点前确认路线成本，避免为了一个孤立节点绕路。图中展示了天赋树，适合用来认识路径与节点关系。",
+          "image": {
+            "kind": "tree",
+            "nodes": [],
+            "whole": false
+          }
+        }
+      ],
+      "assets": [
+        {
+          "kind": "equipment",
+          "slots": [
+            "Weapon 1",
+            "Weapon 2",
+            "Helmet",
+            "Body Armour",
+            "Gloves",
+            "Boots",
+            "Amulet",
+            "Ring 1",
+            "Ring 2",
+            "Belt"
+          ]
+        },
+        {
+          "kind": "tree",
+          "nodes": [],
+          "whole": false
+        }
+      ]
+    }
+  },
+  {
+    "n": 99,
+    "spec": "T17",
+    "question": "把我的生存短板做成一份带装备图的讲解 PPT，写清计算依据。",
+    "elapsed": 40101,
+    "result": {
+      "status": "answered",
+      "text": "已生成一份带当前装备图的生存短板讲解 PPT 草稿。\n\n核心结论：\n\n- 首要短板：混沌抗性为 [[metric:ChaosResist]]，低于默认 75% 参考线。\n- 其次是物理单次承伤：最多承受 2385 点物理伤害。\n- 当前活动设置下 EHP 为 [[metric:TotalEHP]]，但 EHP 不等于能保证承受任意一次攻击。\n- 火、冰、闪抗均为 [[metric:FireResist]]、[[metric:ColdResist]]、[[metric:LightningResist]]，没有低于默认参考线的元素抗性缺口。\n- 当前生命 [[metric:Life]]、能量护盾 [[metric:EnergyShield]]、护甲 [[metric:Armour]]、闪避 [[metric:Evasion]]。\n- 未保留生命 [[metric:LifeUnreserved]]，未保留魔力 [[metric:ManaUnreserved]]，生命再生 [[metric:LifeRegen]]。\n\nPPT 已包含：\n\n1. 结论与短板优先级  \n2. PoB2 计算依据与 EHP/单次承伤区别  \n3. 当前防御面板  \n4. 各伤害类型的 Maximum Hit Taken  \n5. 当前装备图  \n6. 装备调整方向与行动清单  \n\n计算基于当前 PoB2 0.28.0 快照、武器组 1。Full DPS 当前不可用，因为没有技能加入 Full DPS；这不代表 DPS 为 0。 PPT 未执行任何装备修改。",
+      "metrics": [
+        {
+          "metric": "TotalEHP",
+          "value": 5119.5609168524,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "Life",
+          "value": 1329,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "EnergyShield",
+          "value": 972,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "Armour",
+          "value": 873,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "Evasion",
+          "value": 1107,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "FireResist",
+          "value": 75,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ColdResist",
+          "value": 75,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "LightningResist",
+          "value": 75,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ChaosResist",
+          "value": 44,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "ManaUnreserved",
+          "value": 1545,
+          "source": "PoB2",
+          "version": "0.28.0"
+        },
+        {
+          "metric": "LifeRegen",
+          "value": 26.6,
+          "source": "PoB2",
+          "version": "0.28.0"
+        }
+      ],
+      "sources": [],
+      "charts": [
+        {
+          "title": "角色抗性",
+          "rows": [
+            {
+              "label": "火焰",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "冰霜",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "闪电",
+              "value": 75,
+              "unit": "%"
+            },
+            {
+              "label": "混沌",
+              "value": 44,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "title": "单次最大承伤",
+          "rows": [
+            {
+              "label": "PhysicalMaximumHitTaken",
+              "value": 2385
+            },
+            {
+              "label": "FireMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ColdMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "LightningMaximumHitTaken",
+              "value": 8218
+            },
+            {
+              "label": "ChaosMaximumHitTaken",
+              "value": 3241
+            }
+          ]
+        }
+      ],
+      "plans": [],
+      "slides": [
+        {
+          "id": "1",
+          "title": "结论：优先补混沌与物理单次承伤",
+          "body": "本次按当前 PoB2 快照、武器组 1 的活动配置评估。最明确的短板是混沌抗性只有 [[metric:ChaosResist]]，以及物理最大承伤仅 2385；综合有效生命池为 [[metric:TotalEHP]]。火、冰、闪抗均为 [[metric:FireResist]]、[[metric:ColdResist]]、[[metric:LightningResist]]，没有低于默认 75% 参考线的元素抗性缺口。",
+          "notes": ""
+        },
+        {
+          "id": "2",
+          "title": "计算依据与边界",
+          "body": "数值来自 PoB2 0.28.0 当前快照。EHP 是活动设置下的 Effective Hit Pool，不等同于任何一次具体攻击的保证生存；单次承伤使用各伤害类型的 Maximum Hit Taken。未把 Full DPS 纳入判断：当前没有技能加入 Full DPS，因此 Full DPS 不可用，不代表为 0。死亡原因仍需结合具体伤害事件、地图词缀、增益状态与是否连续受击确认。",
+          "notes": ""
+        },
+        {
+          "id": "3",
+          "title": "当前防御面板",
+          "body": "生命 [[metric:Life]]，能量护盾 [[metric:EnergyShield]]，护甲 [[metric:Armour]]，闪避 [[metric:Evasion]]。未保留生命 [[metric:LifeUnreserved]]，未保留魔力 [[metric:ManaUnreserved]]，生命再生 [[metric:LifeRegen]]。这些资源说明常规技能资源余量充足，但生命再生相对有限，不能单独解释或保证持续伤害场景的恢复。",
+          "notes": ""
+        },
+        {
+          "id": "4",
+          "title": "单次伤害承受对比",
+          "body": "PoB2 当前最大单次承伤：物理 2385、火焰 8218、冰霜 8218、闪电 8218、混沌 3241。这里应优先排查物理大击中、混沌伤害与连续受击；不能仅凭 EHP 推断具体死亡原因。若要定位一次死亡，需要提供伤害类型、地图词缀、是否有护体/格挡/药剂等状态，以及是单次击杀还是持续伤害。",
+          "notes": ""
+        },
+        {
+          "id": "5",
+          "title": "装备检查方向",
+          "body": "建议优先在装备上寻找生命、混沌抗性和物理减伤/护甲的可替换空间，再检查是否因换装导致抗性或资源断档。装备图展示的是本次评估涉及的当前槽位；本 PPT 不会声称已修改任何装备。推荐顺序是：先让混沌抗性更稳，再提升物理单次承伤，最后补恢复或闪避/护甲的稳定性。",
+          "notes": ""
+        },
+        {
+          "id": "6",
+          "title": "行动清单",
+          "body": "1）先处理混沌抗性；2）检查能提高物理最大承伤的装备、护甲或其他防御机制；3）评估持续伤害下的恢复；4）用具体死亡事件复核，而不是只看 EHP。每次改动都应重新比较当前设置下的 EHP、各类型 Maximum Hit Taken 与未保留资源。",
+          "notes": ""
+        }
+      ],
+      "assets": [
+        {
+          "kind": "equipment",
+          "slots": [
+            "Weapon 1",
+            "Charm 3",
+            "Helmet",
+            "Weapon 2",
+            "Body Armour",
+            "Gloves",
+            "Boots",
+            "Ring 1",
+            "Ring 2",
+            "Belt",
+            "Flask 1",
+            "Charm 1",
+            "Amulet",
+            "Flask 2",
+            "Charm 2"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "n": 100,
+    "spec": "T17",
+    "question": "帮我做一份两页的 BD 讲解，缺失的完整 DPS 请标记未知。",
+    "elapsed": 60015,
+    "result": {
+      "status": "model-error",
+      "reason": "timeout"
+    }
+  }
+]

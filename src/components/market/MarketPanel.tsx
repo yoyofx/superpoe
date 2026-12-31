@@ -6,7 +6,6 @@ import { useTranslation } from '@/i18n/useTranslation'
 import { EquipmentLibraryPanel } from '@/components/market/EquipmentLibraryPanel'
 import { MarketFilterPanel } from '@/components/market/MarketFilterPanel'
 import { uiText } from '@/i18n/uiLocale'
-import { loadAppSettings } from '@/engine/appSettings'
 import { parseEquipmentXml } from '@/engine/equipment'
 import { MARKET_AFFIX_TIER_PALETTE } from '@/engine/marketAffixTierPalette'
 import { useTreeStore } from '@/store/treeStore'
@@ -49,7 +48,7 @@ function displayOrigin(url: string, fallback: string): string {
   }
 }
 
-export function MarketPanel({ realm, suspended = false, onMonitorCreated }: MarketPanelProps) {
+export function MarketPanel({ realm: defaultRealm, suspended = false, onMonitorCreated }: MarketPanelProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const hostRef = useRef<HTMLDivElement>(null)
@@ -58,7 +57,8 @@ export function MarketPanel({ realm, suspended = false, onMonitorCreated }: Mark
   const entryFocusPendingRef = useRef(true)
   const resizingRef = useRef(false)
   const [activated, setActivated] = useState(false)
-  const [state, setState] = useState<MarketViewState>({ ...EMPTY_STATE, realm })
+  const [state, setState] = useState<MarketViewState>({ ...EMPTY_STATE, realm: defaultRealm })
+  const { realm } = state
   const [bridgeError, setBridgeError] = useState<string | null>(null)
   const [libraryOpen, setLibraryOpen] = useState(true)
   const [libraryWidthPercent, setLibraryWidthPercent] = useState(30)
@@ -94,10 +94,10 @@ export function MarketPanel({ realm, suspended = false, onMonitorCreated }: Mark
   const realmLabel = realm === 'cn' ? l('Tencent CN', '腾讯服', '騰訊服', 'Tencent 중국') : l('Global', '国际服', '國際服', '글로벌')
   const officialHost = realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'
   const legendLabel = l('Affix legend', '词缀图例', '詞綴圖例', '속성 범례')
-  const filterPageError = (state.realm === realm ? state.error : undefined)
+  const filterPageError = state.error
     || (!activated ? bridgeError ?? undefined : undefined)
   const filterPagePending = viewSuspended || (!filterPageError && (
-    !activated || state.realm !== realm || !state.url || state.loading
+    !activated || !state.url || state.loading
   ))
   const [addingMonitor, setAddingMonitor] = useState(false)
   const addingMonitorRef = useRef(false)
@@ -189,33 +189,14 @@ export function MarketPanel({ realm, suspended = false, onMonitorCreated }: Mark
 
   useEffect(() => {
     if (!bridge) return
-    let active = true
-    const sync = async () => {
-      try {
-        const saved = loadAppSettings()
-        await window.pob2Desktop?.setAppContext({
-          defaultRealm: realm,
-          language: lang,
-          priceCheckEnabled: saved.priceCheckEnabled,
-          priceCheckHotkey: saved.priceCheckHotkey,
-          gameDirectory: saved.gameDirectories[realm],
-        })
-        if (active && !viewSuspended) {
-          await applyBounds(true)
-        }
-      } catch (error: unknown) {
-        if (active) setBridgeError(error instanceof Error ? error.message : String(error))
-      }
-    }
     if (viewSuspended) {
       activatedRef.current = false
       setActivated(false)
       void bridge.deactivate()
     } else {
-      void sync()
+      void applyBounds(true)
     }
-    return () => { active = false }
-  }, [applyBounds, bridge, lang, realm, viewSuspended])
+  }, [applyBounds, bridge, viewSuspended])
 
   useEffect(() => {
     if (!bridge || viewSuspended || browserDialogOpen || state.loading || !/\/trade2\/search(?:\/|$)/.test(state.url)) return
@@ -309,7 +290,7 @@ export function MarketPanel({ realm, suspended = false, onMonitorCreated }: Mark
     setBrowserResetError(null)
     try {
       await bridge.resetBrowserState({
-        realm: state.realm === realm ? state.realm : realm,
+        realm,
         clearCredentials: browserResetClearCredentials,
       })
     } catch (error: unknown) {

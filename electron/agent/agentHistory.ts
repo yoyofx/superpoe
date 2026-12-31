@@ -26,6 +26,9 @@ function readTasks(value: unknown): AgentHistoryTask[] {
     .slice(-AGENT_SESSION_TASK_LIMIT).map((task) => {
       if ('actions' in task.result) {
         const { actions: _actions, ...result } = task.result
+        if(result.status==='answered'&&Array.isArray(result.ui)){
+          result.ui=result.ui.filter(block=>block?.type!=='ActionGroup')
+        }
         return { ...task, result }
       }
       return task
@@ -52,6 +55,11 @@ export class AgentHistory {
         sessions.push({ id: session.id, tasks: readTasks(session.tasks) })
       }
       if (!sessions.length) return
+      // A cleared or still-empty tab has no durable history row.
+      if (data.activeSessionId === '') {
+        const id = randomUUID()
+        return { activeSessionId:id, sessions:[...sessions,{id,tasks:[]}] }
+      }
       const activeSessionId = data.activeSessionId && ids.has(data.activeSessionId) ? data.activeSessionId : sessions[0].id
       return { activeSessionId, sessions }
     } catch {
@@ -64,7 +72,10 @@ export class AgentHistory {
     try {
       mkdirSync(path.dirname(this.file), { recursive: true })
       const sessions = state.sessions.map(({ id, tasks }) => ({ id, tasks: tasks.filter(({ result }) => result.status !== 'running') }))
-      writeFileSync(partial, JSON.stringify({ activeSessionId: state.activeSessionId, sessions }), { encoding: 'utf8', mode: 0o600 })
+      const json=JSON.stringify({ activeSessionId: sessions.some(s=>s.id===state.activeSessionId)?state.activeSessionId:'', sessions },
+        (key,value)=>key==='exportCopy'?undefined:value)
+      if(Buffer.byteLength(json,'utf8')>64_000_000)return false
+      writeFileSync(partial, json, { encoding: 'utf8', mode: 0o600 })
       renameSync(partial, this.file)
       return true
     } catch {

@@ -1,12 +1,13 @@
 import koffi from 'koffi'
 
 export interface KeyboardInputEvent {
-  device: 'keyboard'
+  device: 'keyboard' | 'mouse'
   code: string
   label: string
 }
 
 const VK_NAMES: Record<number, string> = {
+  1: '左键', 2: '右键', 4: '中键', 5: '侧键 1', 6: '侧键 2',
   8: 'Backspace',
   9: 'Tab',
   13: 'Enter',
@@ -63,37 +64,105 @@ export function parseKeyboardCode(code: string): number | null {
   return Number.isInteger(value) && value >= 1 && value <= 255 ? value : null
 }
 
+const mouseFlags: Record<number, number> = { 1: 0x02, 2: 0x08, 4: 0x20, 5: 0x80, 6: 0x80 }
+
+export function isMouseKey(vk: number) {
+  return Object.prototype.hasOwnProperty.call(mouseFlags, vk)
+}
+
+export function mouseButton(message: number, data: number) {
+  switch (message) {
+    case 0x201: return 1
+    case 0x204: return 2
+    case 0x207: return 4
+    case 0x20b: return data >>> 16 === 1 ? 5 : 6
+    default: return undefined
+  }
+}
+
+const Hook = koffi.proto('intptr_t __stdcall SuperPoeInputHook(int32_t, uintptr_t, void *)')
+
 export class KeyboardInputSource {
   private readonly user32 = koffi.load('user32.dll')
-  private readonly getAsyncKeyState = this.user32.func('__stdcall', 'GetAsyncKeyState', 'int16_t', ['int32_t'])
+  private readonly install = this.user32.func('__stdcall', 'SetWindowsHookExW', 'void *', ['int32_t', koffi.pointer(Hook), 'void *', 'uint32_t'])
+  private readonly uninstall = this.user32.func('bool __stdcall UnhookWindowsHookEx(void *)')
+  private readonly next = this.user32.func('intptr_t __stdcall CallNextHookEx(void *, int32_t, uintptr_t, void *)')
+  private readonly windowAt = this.user32.func('void * __stdcall WindowFromPoint(int64_t)')
+  private readonly windowPid = this.user32.func('uint32_t __stdcall GetWindowThreadProcessId(void *, _Out_ uint32_t *)')
+  private readonly hooks: { handle: unknown; callback: ReturnType<typeof koffi.register> }[] = []
+  private readonly held = new Set<number>()
+  private readonly queue: KeyboardInputEvent[] = []
   private timer?: NodeJS.Timeout
-  private previous = new Uint8Array(256)
 
-  constructor(private readonly onPress: (event: KeyboardInputEvent) => void, private readonly intervalMs = 16) {}
+  constructor(private readonly onPress: (event: KeyboardInputEvent) => void) {}
 
   start(): void {
     if (this.timer) return
-    this.timer = setInterval(() => this.poll(), this.intervalMs)
+    try {
+      this.listen(13, false)
+      this.listen(14, true)
+    } catch (error) {
+      this.stop()
+      throw error
+    }
+    this.timer = setInterval(() => {
+      for (const event of this.queue.splice(0)) this.onPress(event)
+    }, 8)
     this.timer.unref()
   }
 
-  stop(): void {
-    if (this.timer) clearInterval(this.timer)
-    this.timer = undefined
-    this.previous.fill(0)
+  private listen(id: number, mouse: boolean) {
+    const callback = koffi.register((code: number, message: number, pointer: unknown) => {
+      if (code === 0) {
+        if (mouse) this.mouse(message, pointer)
+        else this.keyboard(message, pointer)
+      }
+      return this.next(null, code, message, pointer)
+    }, koffi.pointer(Hook))
+    const handle = this.install(id, callback, null, 0)
+    if (!handle) {
+      koffi.unregister(callback)
+      throw new Error('键鼠监听启动失败')
+    }
+    this.hooks.push({ handle, callback })
   }
 
-  private poll(): void {
-    // VK_LBUTTON through VK_XBUTTON2 are mouse buttons, which are outside the macro input scope.
-    for (let virtualKey = 7; virtualKey < 256; virtualKey += 1) {
-      const pressed = (Number(this.getAsyncKeyState(virtualKey)) & 0x8000) !== 0
-      const wasPressed = this.previous[virtualKey] === 1
-      this.previous[virtualKey] = pressed ? 1 : 0
-      if (pressed && !wasPressed) {
-        this.onPress({ device: 'keyboard', code: keyboardCode(virtualKey), label: keyboardKeyLabel(virtualKey) })
-      }
+  private keyboard(message: number, pointer: unknown) {
+    if (koffi.decode(pointer, 8, 'uint32_t') & 0x10) return
+    const vk = koffi.decode(pointer, 'uint32_t')
+    if (message === 0x101 || message === 0x105) this.held.delete(vk)
+    else if ((message === 0x100 || message === 0x104) && !this.held.has(vk)) {
+      this.held.add(vk)
+      this.queue.push({ device: 'keyboard', code: keyboardCode(vk), label: keyboardKeyLabel(vk) })
     }
   }
+
+  private mouse(message: number, pointer: unknown) {
+    const vk = mouseButton(message, koffi.decode(pointer, 8, 'uint32_t'))
+    if (!vk || (koffi.decode(pointer, 12, 'uint32_t') & 1)) return
+    // Ignore clicks on the app, including recording controls and dialog buttons.
+    const window = this.windowAt(koffi.decode(pointer, 'int64_t'))
+    const pid = [0]
+    if (window) this.windowPid(window, pid)
+    if (pid[0] !== process.pid) this.queue.push({ device: 'mouse', code: keyboardCode(vk), label: keyboardKeyLabel(vk) })
+  }
+
+  stop(): void {
+    clearInterval(this.timer)
+    this.timer = undefined
+    this.held.clear()
+    this.queue.length = 0
+    for (const { handle, callback } of this.hooks.splice(0)) {
+      if (this.uninstall(handle)) koffi.unregister(callback)
+    }
+  }
+}
+
+export function mouseInputBuffer(vk: number, up: boolean): Buffer {
+  const input = Buffer.alloc(40)
+  if (vk === 5 || vk === 6) input.writeUInt32LE(vk - 4, 16)
+  input.writeUInt32LE(mouseFlags[vk] << Number(up), 20)
+  return input
 }
 
 function keyboardInputBuffer(virtualKey: number, keyUp: boolean): Buffer {
@@ -108,12 +177,15 @@ export class KeyboardOutput {
   private readonly user32 = koffi.load('user32.dll')
   private readonly sendInput = this.user32.func('__stdcall', 'SendInput', 'uint32_t', ['uint32_t', 'void *', 'int32_t'])
 
-  tap(code: string): void {
+  tap(code: string, device: KeyboardInputEvent['device']): void {
     const virtualKey = parseKeyboardCode(code)
     if (virtualKey == null) throw new Error('Unsupported keyboard action: ' + code)
-    const keyDown = keyboardInputBuffer(virtualKey, false)
-    const keyUp = keyboardInputBuffer(virtualKey, true)
-    if (this.sendInput(1, keyDown, 40) !== 1 || this.sendInput(1, keyUp, 40) !== 1) {
+    if (isMouseKey(virtualKey) !== (device === 'mouse')) throw new Error('键鼠设备与按键不匹配')
+    const encode = device === 'mouse' ? mouseInputBuffer : keyboardInputBuffer
+    const click = Buffer.concat([encode(virtualKey, false), encode(virtualKey, true)])
+    const sent = this.sendInput(2, click, 40)
+    if (sent !== 2) {
+      if (sent === 1) this.sendInput(1, encode(virtualKey, true), 40)
       throw new Error('SendInput failed for ' + code)
     }
   }

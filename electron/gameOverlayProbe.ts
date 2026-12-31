@@ -5,6 +5,8 @@ import koffi from 'koffi'
 import { radarDocument, radarTitle } from '../src/components/overlays/gameOverlayDocuments.js'
 import { defaultGameRadarMarkerScale, defaultGameRadarOutlineOpacity, isGameRadarMarkerScale, isGameRadarOutlineOpacity, type GameRadarConnection, type GameRadarRouteMode, type GameRadarStatus } from '../src/types/gameRadar.js'
 import { defaultGameRadarIconLayers, gameRadarIconLayers, type GameRadarIconLayer } from '../src/types/gameRadarIcons.js'
+import type { CoopState } from '../src/types/controllerCoop.js'
+import { ControllerCoopOverlay } from './controllerCoopOverlay.js'
 import type { GameWindowService } from './gameWindowService.js'
 import { GameOverlayToolbar, type GameOverlayToolbarFeature, type GameOverlayToolbarStatus } from './gameOverlayToolbar.js'
 import { GameOverlayRadialMenu } from './gameOverlayRadialMenu.js'
@@ -33,6 +35,7 @@ function sameBounds(first: Rectangle | undefined, second: Rectangle): boolean {
 
 export class GameOverlayProbe {
   private window?: BrowserWindow
+  private readonly controllerCoop = new ControllerCoopOverlay(window => this.raiseOverlayWindow(window))
   private readonly toolbar: GameOverlayToolbar
   private readonly radialMenu: GameOverlayRadialMenu
   private settingsWindow?: BrowserWindow
@@ -50,7 +53,7 @@ export class GameOverlayProbe {
   private lastClient?: { pid: number; seenAt: number }
   private overlaysEnabled = true
   private radarRequested = false
-  private status: GameRadarStatus = { overlaysEnabled: true, enabled: false, phase: 'off', multiRoute: true, showOutline: true, outlineOpacity: defaultGameRadarOutlineOpacity, iconLayers: { ...defaultGameRadarIconLayers }, markerScale: defaultGameRadarMarkerScale, routeMode: 'walk', routeTarget: '', routeTargets: [] }
+  private status: GameRadarStatus = { overlaysEnabled: true, controllerCoopOverlayEnabled: true, enabled: false, phase: 'off', multiRoute: true, showOutline: true, outlineOpacity: defaultGameRadarOutlineOpacity, iconLayers: { ...defaultGameRadarIconLayers }, markerScale: defaultGameRadarMarkerScale, routeMode: 'walk', routeTarget: '', routeTargets: [] }
   private readonly setWindowPos = koffi.load('user32.dll').func(
     'bool __stdcall SetWindowPos(uintptr_t, intptr_t, int, int, int, int, uint32_t)',
   )
@@ -68,8 +71,9 @@ export class GameOverlayProbe {
   ) {
     this.memory = new GameRadarMemory(this.diagnostics, memoryCoordinator)
     try {
-      const saved = JSON.parse(readFileSync(settings.preferencesFile, 'utf8')) as { overlaysEnabled?: unknown; markerScale?: unknown; outlineOpacity?: unknown; iconLayers?: Partial<Record<GameRadarIconLayer, unknown>> } | null
+      const saved = JSON.parse(readFileSync(settings.preferencesFile, 'utf8')) as { overlaysEnabled?: unknown; controllerCoopOverlayEnabled?: unknown; markerScale?: unknown; outlineOpacity?: unknown; iconLayers?: Partial<Record<GameRadarIconLayer, unknown>> } | null
       if (typeof saved?.overlaysEnabled === 'boolean') this.overlaysEnabled = saved.overlaysEnabled
+      if (typeof saved?.controllerCoopOverlayEnabled === 'boolean') this.status.controllerCoopOverlayEnabled = saved.controllerCoopOverlayEnabled
       if (isGameRadarMarkerScale(saved?.markerScale)) this.status.markerScale = saved.markerScale
       if (isGameRadarOutlineOpacity(saved?.outlineOpacity)) this.status.outlineOpacity = saved.outlineOpacity
       for (const layer of gameRadarIconLayers) {
@@ -269,6 +273,16 @@ export class GameOverlayProbe {
     return this.status
   }
 
+  setControllerCoopState(state: CoopState): void {
+    this.controllerCoop.setState(state)
+  }
+
+  setControllerCoopOverlayEnabled(enabled: boolean): void {
+    if (this.status.controllerCoopOverlayEnabled === enabled) return
+    this.savePreferences({ ...this.status, controllerCoopOverlayEnabled: enabled })
+    if (!enabled) this.controllerCoop.close()
+  }
+
   setOverlaysEnabled(enabled: boolean): void {
     if (this.overlaysEnabled === enabled) return
     const previous = this.overlaysEnabled
@@ -351,23 +365,24 @@ export class GameOverlayProbe {
   }
 
   private writePreferences(settings: GameRadarStatus): void {
-    const { overlaysEnabled, markerScale, outlineOpacity, iconLayers } = settings
+    const { overlaysEnabled, controllerCoopOverlayEnabled, markerScale, outlineOpacity, iconLayers } = settings
     const file = this.settings.preferencesFile
     const temporaryFile = `${file}.tmp`
     mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(temporaryFile, JSON.stringify({ overlaysEnabled, markerScale, outlineOpacity, iconLayers }), { encoding: 'utf8', flush: true })
+    writeFileSync(temporaryFile, JSON.stringify({ overlaysEnabled, controllerCoopOverlayEnabled, markerScale, outlineOpacity, iconLayers }), { encoding: 'utf8', flush: true })
     renameSync(temporaryFile, file)
   }
 
   private publish(
     connection: GameRadarConnection,
-    settings: Pick<GameRadarStatus, 'multiRoute' | 'routeMode' | 'routeTarget' | 'showOutline' | 'outlineOpacity' | 'markerScale' | 'iconLayers'> = this.status,
+    settings: Pick<GameRadarStatus, 'controllerCoopOverlayEnabled' | 'multiRoute' | 'routeMode' | 'routeTarget' | 'showOutline' | 'outlineOpacity' | 'markerScale' | 'iconLayers'> = this.status,
   ): void {
     const previous = this.status
     const routeTargets = this.memory.routeTargets
-    const { multiRoute, routeMode, showOutline, outlineOpacity, markerScale, iconLayers } = settings
+    const { controllerCoopOverlayEnabled, multiRoute, routeMode, showOutline, outlineOpacity, markerScale, iconLayers } = settings
     const routeTarget = routeTargets.some(option => option.id === settings.routeTarget) ? settings.routeTarget : ''
     if (previous.overlaysEnabled === this.overlaysEnabled && previous.phase === connection.phase &&
+        previous.controllerCoopOverlayEnabled === controllerCoopOverlayEnabled &&
         previous.enabled === connection.enabled && previous.routeMode === routeMode &&
         previous.multiRoute === multiRoute && previous.showOutline === showOutline && previous.outlineOpacity === outlineOpacity && previous.markerScale === markerScale &&
         previous.iconLayers === iconLayers && previous.routeTarget === routeTarget && previous.routeTargets === routeTargets &&
@@ -376,7 +391,7 @@ export class GameOverlayProbe {
       const failure = connection.phase === 'failed' ? connection.reason : undefined
       this.diagnostics.record(failure ?? connection.phase, undefined, failure ? 'error' : 'info')
     }
-    this.status = { ...connection, overlaysEnabled: this.overlaysEnabled, multiRoute, showOutline, outlineOpacity, markerScale, iconLayers, routeMode, routeTarget, routeTargets }
+    this.status = { ...connection, overlaysEnabled: this.overlaysEnabled, controllerCoopOverlayEnabled, multiRoute, showOutline, outlineOpacity, markerScale, iconLayers, routeMode, routeTarget, routeTargets }
     this.onStatusChanged(this.status)
     this.settingsWindow?.webContents.send('game-radar:status-changed', this.status)
     this.toolbar.refresh()
@@ -410,6 +425,7 @@ export class GameOverlayProbe {
   private stopOverlays(): void {
     if (this.timer) clearInterval(this.timer)
     this.timer = undefined
+    this.controllerCoop.close()
     this.toolbar.close()
     this.radialMenu.close()
   }
@@ -440,6 +456,7 @@ export class GameOverlayProbe {
         this.failOverlay(error)
       }
     }
+    if (this.status.controllerCoopOverlayEnabled) this.controllerCoop.update(client?.bounds, canvasRaised)
     if (client) {
       this.toolbar.show(client.bounds, canvasRaised)
       if (canvasRaised) this.radialMenu.raise()

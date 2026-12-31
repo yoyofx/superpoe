@@ -63,6 +63,23 @@ lines.on('line', (line) => {
       throw new Error(`Invalid ready message: ${line}`)
     }
     ready = true
+    if (minionXml) {
+      // Both a rejected tree version and an exception mid-spec must leave the
+      // same process usable for the normal calculation and ranking below.
+      const unknown = xml.replace(/treeVersion="[^"]*"/, 'treeVersion="unsupported_test"')
+      const broken = xml.replace('</Spec>', '<Overrides><AttributeOverride/></Overrides></Spec>')
+      child.stdin.write(JSON.stringify({ id: 90, type: 'calculate', payload: { xml: unknown } }) + '\n')
+      child.stdin.write(JSON.stringify({ id: 91, type: 'calculate', payload: { xml: broken } }) + '\n')
+      return
+    }
+  } else if (message.id === 90 || message.id === 91) {
+    const expected = message.id === 90 ? 'unsupported_test' : 'PassiveSpec.lua'
+    if (message.data?.success !== false || !message.data.error?.includes(expected)) {
+      throw new Error(`Unexpected invalid tree result: ${line.slice(0, 400)}`)
+    }
+    if (message.id === 90) return
+  }
+  if (message.type === 'ready' || message.id === 91) {
     child.stdin.write(`${JSON.stringify({
       id: 1,
       type: 'calculate',
@@ -76,6 +93,7 @@ lines.on('line', (line) => {
   }
   if (message.id === 2) {
     const ranked = message.data.data
+    if (minionXml && !rankingGroupIds.length) throw new Error('Missing skill groups after failed build load')
     if (!Array.isArray(ranked) || ranked.length !== rankingGroupIds.length
       || ranked.some((entry, index) => entry.groupId !== rankingGroupIds[index] || !Number.isFinite(entry.dps))) {
       throw new Error(`Unexpected skill ranking result: ${JSON.stringify(ranked)}`)

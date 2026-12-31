@@ -4,14 +4,14 @@ import { Activity, Droplets, Gamepad2, HeartPulse, Keyboard, Power, RefreshCw, S
 import type { Language } from '@/i18n/translationLoader'
 import { uiText } from '@/i18n/uiLocale'
 import type { AutoPotionResourceKey, AutoPotionResourceConfig, AutoPotionState } from '@/types/autoPotion'
-import type { MacroInputMode } from '@/types/macro'
+import type { PotionDevice } from '@/types/autoPotion'
+import { controllerCodes } from '@/types/controllerCoop'
 
 interface AutoPotionPanelProps {
   language: Language
-  gamepadConnected: boolean
 }
 
-function deviceName(mode: MacroInputMode, language: Language): string {
+function deviceName(mode: PotionDevice, language: Language): string {
   return mode === 'keyboard'
     ? uiText(language, 'Keyboard', '键盘', '鍵盤', '키보드')
     : uiText(language, 'Controller', '手柄', '手柄', '컨트롤러')
@@ -23,8 +23,9 @@ function defaultBinding(resource: AutoPotionResourceKey): NonNullable<AutoPotion
     : { device: 'controller', code: 'dpad:right', label: '十字键右' }
 }
 
-export function AutoPotionPanel({ language, gamepadConnected }: AutoPotionPanelProps) {
+export function AutoPotionPanel({ language }: AutoPotionPanelProps) {
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(language, en, zhCN, zhTW, koKR)
+  const [controller, setController] = useState<'single' | 'coop' | undefined>()
   const [state, setState] = useState<AutoPotionState | null>(null)
   const [thresholds, setThresholds] = useState({ life: 60, mana: 35 })
   const [capturing, setCapturing] = useState<AutoPotionResourceKey | null>(null)
@@ -36,6 +37,11 @@ export function AutoPotionPanel({ language, gamepadConnected }: AutoPotionPanelP
 
   useEffect(() => {
     let active = true
+    const updateController = (next: import('@/types/controllerCoop').CoopState) => {
+      if (active) setController(next.enabled && next.devices.A.status === 'connected' && next.source !== undefined ? next.mode : undefined)
+    }
+    const unsubscribe = window.pob2ControllerCoop?.onStateChanged(updateController)
+    void window.pob2ControllerCoop?.getState().then(updateController)
     void window.pob2AutoPotion?.getState().then((next) => {
       if (!active) return
       setState(next)
@@ -53,7 +59,11 @@ export function AutoPotionPanel({ language, gamepadConnected }: AutoPotionPanelP
     return () => {
       active = false
       stop?.()
-      if (capturingRef.current) void window.pob2Macros?.cancelCapture()
+      unsubscribe?.()
+      if (capturingRef.current) {
+        void window.pob2Macros?.cancelCapture()
+        void window.pob2ControllerCoop?.cancelCapture()
+      }
     }
   }, [])
 
@@ -81,7 +91,7 @@ export function AutoPotionPanel({ language, gamepadConnected }: AutoPotionPanelP
     }
   }
 
-  const setDevice = (resource: AutoPotionResourceKey, device: MacroInputMode) => {
+  const setDevice = (resource: AutoPotionResourceKey, device: PotionDevice) => {
     if (!state) return
     const current = state.config[resource]
     const binding = device === 'controller' ? defaultBinding(resource) : null
@@ -95,15 +105,19 @@ export function AutoPotionPanel({ language, gamepadConnected }: AutoPotionPanelP
     setCapturing(resource)
     setNotice(l('Press a key or controller button...', '请按下键盘按键或手柄按键……', '請按下鍵盤按鍵或手柄按鍵……', '키보드 또는 컨트롤러 버튼을 눌러 주세요…'))
     try {
-      const binding = await window.pob2Macros.captureTrigger(mode)
-      if (binding) {
+      const key = mode === 'controller' ? await window.pob2ControllerCoop?.captureTrigger('single') : undefined
+      const binding = mode === 'keyboard' ? await window.pob2Macros.captureTrigger(mode)
+        : key ? { device: 'controller' as const, code: controllerCodes[key], label: key } : null
+      if (binding && binding.device !== 'mouse') {
         const latest = await window.pob2AutoPotion?.getState()
         if (!latest) return
-        await saveResource(resource, { ...latest.config[resource], binding })
+        await saveResource(resource, { ...latest.config[resource], binding: { ...binding, device: binding.device } })
         setNotice(l('Binding saved', '按键已保存', '按鍵已儲存', '입력 키를 저장했습니다'))
       } else {
         setNotice(l('No input detected', '没有检测到输入', '沒有偵測到輸入', '입력이 감지되지 않았습니다'))
       }
+    } catch (error) {
+      setNotice(String(error))
     } finally {
       capturingRef.current = null
       setCapturing(null)
@@ -137,14 +151,14 @@ export function AutoPotionPanel({ language, gamepadConnected }: AutoPotionPanelP
       </header>
       <div className="auto-potion-resource-controls">
         <label className="auto-potion-threshold"><span>{l('Use below', '低于阈值时使用', '低於閾值時使用', '기준치 아래에서 사용')}</span><span className="auto-potion-number"><input type="number" min={1} max={100} value={thresholds[resource]} onChange={(event) => updateThresholdDraft(resource, Number(event.target.value) || 1)} onBlur={() => commitThreshold(resource)} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }} /><b>%</b></span></label>
-        <label className="auto-potion-device"><span>{l('Input', '输入设备', '輸入裝置', '입력 장치')}</span><select value={inputMode} onChange={(event) => setDevice(resource, event.target.value as MacroInputMode)}><option value="keyboard">{l('Keyboard', '键盘', '鍵盤', '키보드')}</option><option value="controller">{l('Controller', '手柄', '手柄', '컨트롤러')}</option></select></label>
+        <label className="auto-potion-device"><span>{l('Input', '输入设备', '輸入裝置', '입력 장치')}</span><select value={inputMode} onChange={(event) => setDevice(resource, event.target.value as PotionDevice)}><option value="keyboard">{l('Keyboard', '键盘', '鍵盤', '키보드')}</option><option value="controller">{l('Controller', '手柄', '手柄', '컨트롤러')}</option></select></label>
         <button type="button" className="secondary-command auto-potion-binding" onClick={() => void captureBinding(resource)} disabled={capturing !== null}>
           {inputMode === 'keyboard' ? <Keyboard aria-hidden="true" /> : <Gamepad2 aria-hidden="true" />}
           <span>{capturing === resource ? l('Listening…', '正在监听……', '正在監聽……', '입력 대기 중…') : config.binding ? deviceName(inputMode, language) + ' · ' + config.binding.label : l('Set key', '设置按键', '設定按鍵', '키 설정')}</span>
           {capturing === resource && <RefreshCw className="auto-potion-spin" aria-hidden="true" />}
         </button>
       </div>
-      {inputMode === 'controller' && !gamepadConnected && <div className="auto-potion-inline-hint"><Gamepad2 aria-hidden="true" />{l('Connect the virtual controller to send this input to the game.', '连接虚拟手柄后才能把此输入发送到游戏。', '連線虛擬手柄後才能將此輸入傳送到遊戲。', '가상 컨트롤러를 연결해야 게임으로 입력을 보낼 수 있습니다.')}</div>}
+      {inputMode === 'controller' && controller !== 'single' && <div className="auto-potion-inline-hint"><Gamepad2 aria-hidden="true" />{controller === 'coop' ? l('Controller bindings pause during co-op.', '双开期间暂停手柄绑定。', '雙開期間暫停手柄綁定。', '협동 모드에서 컨트롤러 입력이 일시 중지됩니다.') : l('Connect the virtual controller to send this input to the game.', '开启单手柄后才能把此输入发送到游戏。', '連線虛擬手柄後才能將此輸入傳送到遊戲。', '가상 컨트롤러를 연결해야 게임으로 입력을 보낼 수 있습니다.')}</div>}
     </article>
   }
 

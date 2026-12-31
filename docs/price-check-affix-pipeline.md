@@ -201,10 +201,10 @@ Lua runner 不调用 `TradeHelpers.findTradeHash()`、`findTradeIdOption()` 或 
 
 `XiletradeDataCatalog` 从随应用发布的四语言 `FiltersTwo.json` 加载同一上游版本。`XiletradeModifierMatcher`：
 
-1. 按目标 realm 选择本地化显示文本；
-2. 把数字归一化为 `#`；
-3. 先做官方模板精确匹配；
-4. 根据 `sourceTags`/group 限定 `explicit`、`implicit`、`enchant`、`rune` 等 scope；
+1. 优先按装备原文的语言解析，目标区服负责校验 ID 是否可用；
+2. 处理半角括号、固定数字、词义反转和相邻行；
+3. 按 Xiletrade 的解析规则、精确模板和编辑距离匹配；
+4. 保留 `sourceTags`/group 用于展示，按过滤器目录顺序选择首个符合条件的词缀；
 5. 处理 `entry.option.options`，生成 `statId|optionId`；
 6. 按 Xiletrade `ModFilter.cs` 的物品上下文规则消歧 local/global、武器、护甲、珠宝及特殊传奇词缀；
 7. 保存 `resolved / ambiguous / unresolved` 状态和候选 ID。
@@ -230,7 +230,9 @@ Lua runner 不调用 `TradeHelpers.findTradeHash()`、`findTradeIdOption()` 或 
 
 `buildTradeQuery` 只把用户选择的、已解析的词缀加入 `stats`：
 
-- numeric 使用用户 `min/max`，没有用户范围时使用装备当前值作为 `min`；
+- 普通查价中，同一来源的多个 ID 在物品规则处理后仍有相同的完整本地化和英文模板时，使用独立的 `count` 组，组内 `min: 1`，每个候选使用相同的用户范围。其他词缀继续独立生效。比如“法术伤害总增 31%”的三个显式 ID 各要求至少 31%，任意一个满足即可。装备解析继续使用 Xiletrade 选出的首个 ID；
+- 交易模板带 `#` 的词缀支持手填上下限。只有区间或占位符时，输入框初始为空。用户未填写时，有当前值的词缀使用当前值，只含区间的词缀只提交 ID；
+- 查价严格使用 Xiletrade 解析结果。模板只有区间或占位符时，仍按原版模板规则处理。普通伤害与元素伤害分别匹配；
 - presence 不发送数值；
 - fixed-option 只发送 option stat ID；
 - 负值通过 `valueTransform: "negate"` 转换范围；
@@ -290,12 +292,15 @@ Poe2PriceGui/Xiletrade 的词缀来源分组、数字模板化、local stat 消�
   -> 按 -------- 分区并逐行推进 descriptor
   -> 识别 rune/implicit/crafted/fractured/desecrated
   -> 分离当前值与 tier range
-  -> 应用 Xiletrade ParsingRules
-  -> 当前语言 FiltersTwo 匹配
+  -> 识别固定数字、相反词义与相邻两行模板
+  -> 应用首条命中的 ParsingRules，按当前语言 FiltersTwo 匹配
+  -> 按 StatRulesTwo 处理物品条件和 ID，选择目录中首个符合条件的条目
   -> 相同 statId 的 global 英文模板生成 PoB Raw
   -> PoB Lua 验证和计算
 ```
 
-游戏快捷键查价、游戏文本添加自定义装备和装备仓库查价共享这条解析链。仓库持久化 `parseEvidence` 和 Lua `modifierSnapshots`，因此重启后直接从已保存 snapshot 生成 Trade Projection，不再重新翻译 Raw 或重新调用 Lua。无法投影到 PoB 的本地化行仍以 `unsupported` 原文保留；多个同文 statId 保留为候选，不能静默选择第一个。
+游戏快捷键查价、游戏文本添加自定义装备和装备仓库查价共享这条解析链。仓库持久化 `parseEvidence` 和 Lua `modifierSnapshots`，因此重启后直接从已保存 snapshot 生成 Trade Projection，不再重新翻译 Raw 或重新调用 Lua。无法投影到 PoB 的本地化行仍以 `unsupported` 原文保留。查价时重新核对文本推断的 ID，保留官方挂单和用户确认的 ID。
 
-当前验证基线为 Xiletrade commit `567db52d78b9c193b39b35c3ad485b59de30e79f`。`scripts/build_xiletrade_parser_catalog.mjs` 从 Library 的真实运行数据生成 `public/data/xiletrade/`，并在 manifest 记录实际 Git commit 与每个输入文件 SHA-256。官方接口只负责联赛、Search 和 Fetch，不再承担剪贴板词缀识别。
+当前验证基线为 Xiletrade commit `7f3041dcc4631f704f7387263054bc3f8edb2dc6`。`scripts/build_xiletrade_parser_catalog.mjs` 从 Library 的真实运行数据生成 `public/data/xiletrade/`，并在 manifest 记录实际 Git commit 与每个输入文件 SHA-256。官方接口只负责联赛、Search 和 Fetch。
+
+查价使用原版对固定数字、双数值平均值、负值上限和重复前后缀的处理规则。来源标记保留在装备记录里，交易 ID 按目录顺序选择。原版会将“获得相当于伤害 11(8-12)% 的额外冰霜伤害”模糊匹配到元素伤害 ID `explicit.stat_1158842087`。原版只移除半角括号及括号内的内容，保留相邻空格和全角字符。带空格的“获得相当于伤害 11 (8-12)% 的额外冰霜伤害”未命中。只有区间的词缀仍按原版匹配。例如“法术伤害总增 (47-51)%”命中 `explicit.stat_2886964002`，查询不设上下限。已保存的自动匹配失效时，查价会清除旧 ID。

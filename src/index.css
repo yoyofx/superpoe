@@ -24,6 +24,9 @@
 html, body, #root { width: 100%; height: 100%; overflow: hidden; }
 body { background: var(--app-bg); color: var(--text); font-size: 12px; font-weight: 400; line-height: 1.4; text-rendering: optimizeLegibility; -webkit-font-smoothing: auto; }
 button, input, select { font: inherit; letter-spacing: 0; }
+/* Windows draws the expanded select menu separately from the closed control. */
+select option, select optgroup { background-color: var(--control); color: var(--text); }
+select option:disabled, select optgroup:disabled { color: var(--muted); }
 button { color: #a3a3a3; border: 1px solid #1e1e1e; border-radius: 3px; background: linear-gradient(#0d0d0d, #080808); transition: border-color .14s ease, background-color .14s ease, color .14s ease, box-shadow .14s ease; }
 button:hover:not(:disabled) { border-color: #9b9b9b; background: #0d0d0d; color: #e4e4e4; }
 button:disabled { opacity: .45; cursor: not-allowed; }
@@ -2020,7 +2023,7 @@ svg { flex: 0 0 auto; }
 .import-footer { justify-content: flex-start; }
 .import-footer > span { flex: 1; }
 .settings-dialog { width: min(600px, calc(100vw - 32px)); grid-template-rows: auto auto minmax(0, 1fr) auto; }
-.settings-tabs { min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 7px 12px; border-bottom: 1px solid #191919; background: #040404; }
+.settings-tabs { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 7px 12px; border-bottom: 1px solid #191919; background: #040404; }
 .settings-tabs button { min-width: 0; min-height: 31px; padding: 0 8px; overflow: hidden; border: 1px solid #1b1b1b; background: #070707; color: #969696; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .settings-tabs button:hover { border-color: #2c2c2c; color: #c2c2c2; }
 .settings-tabs button.active { border-color: #9d9d9d; background: #0d0d0d; color: #d9d9d9; box-shadow: inset 0 -2px #ababab; }
@@ -3649,7 +3652,7 @@ svg { flex: 0 0 auto; }
 .paper-doll-heading-actions small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .equipment-inspector-toggle,
 .equipment-inspector-close,
-.equipment-copy-pob { position: relative; z-index: 2; height: 28px; display: grid; place-items: center; flex: none; padding: 0; border: 1px solid #202020; border-radius: 0; background: #040404; color: #8c8c8c; cursor: pointer; }
+.equipment-copy-pob { box-sizing: border-box; position: relative; z-index: 2; height: 28px; display: grid; place-items: center; flex: none; padding: 0; border: 1px solid #202020; border-radius: 0; background: #040404; color: #8c8c8c; cursor: pointer; }
 .equipment-inspector-toggle,
 .equipment-inspector-close { width: 28px; }
 .equipment-copy-pob { grid-template-columns: 15px auto; gap: 5px; padding: 0 8px; font-size: 11px; white-space: nowrap; }
@@ -3664,17 +3667,6 @@ svg { flex: 0 0 auto; }
 .equipment-copy-pob svg { width: 15px; height: 15px; }
 .equipment-copy-pob.copy-error { border-color: #8b4843; color: #e2958f; }
 .equipment-copy-pob:disabled { cursor: default; opacity: .68; }
-.equipment-trade-split { position: relative; display: inline-flex; flex: none; }
-.equipment-trade-split .equipment-trade-primary { border-right: 0; border-radius: 3px 0 0 3px; }
-.equipment-trade-primary { border-color: #2f2f2f; background: linear-gradient(180deg, #0d0d0d, #070707); color: #d6d6d6; }
-.equipment-trade-primary:hover { border-color: #a6a6a6; background: linear-gradient(180deg, #121212, #0a0a0a); color: #e7e7e7; }
-.equipment-trade-menu-toggle { position: relative; z-index: 2; width: 27px; height: 28px; display: grid; place-items: center; padding: 0; border: 1px solid #2f2f2f; border-radius: 0 3px 3px 0; background: #070707; color: #bbbbbb; cursor: pointer; }
-.equipment-trade-menu-toggle:hover, .equipment-trade-menu-toggle[aria-expanded="true"] { border-color: #a6a6a6; background: #0c0c0c; color: #e7e7e7; }
-.equipment-trade-menu-toggle svg { width: 14px; height: 14px; }
-.equipment-trade-menu { position: absolute; z-index: 40; top: calc(100% + 4px); right: 0; min-width: 122px; padding: 3px; border: 1px solid #262626; border-radius: 3px; background: #070707; box-shadow: 0 7px 18px rgba(0, 0, 0, .55); }
-.equipment-trade-menu button { width: 100%; min-height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 8px; border: 0; border-radius: 2px; background: transparent; color: #bdbdbd; cursor: pointer; font: inherit; text-align: left; white-space: nowrap; }
-.equipment-trade-menu button:hover, .equipment-trade-menu button:focus-visible { background: #0d0d0d; color: #e4e4e4; outline: 0; }
-.equipment-trade-menu button svg { width: 14px; height: 14px; }
 .equipment-inspector.equipment-inspector-floating { position: absolute; z-index: 20; grid-column: auto; grid-row: auto; top: 8px; right: 8px; bottom: 8px; width: clamp(350px, 32vw, 430px); max-width: calc(100% - 16px); display: grid; grid-template-rows: auto auto minmax(0, 1fr); border: 1px solid #242424; background: rgba(2, 2, 2, .985); box-shadow: -16px 0 36px rgba(0, 0, 0, .62); animation: equipment-inspector-enter .16s ease-out; }
 .equipment-inspector-floating .inspector-title { grid-template-columns: minmax(0, 1fr); padding-inline: 48px; }
 .equipment-inspector-actions { min-width: 0; min-height: 38px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 4px 6px; border-bottom: 1px solid #1a1a1a; background: #030303; }
@@ -10734,7 +10726,7 @@ aside.build-center-nav .build-center-sponsor img { width: min(84px, 100%); }
 .settings-dialog .settings-tabs {
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   margin: 14px 16px 0;
   padding: 4px;
@@ -16495,69 +16487,6 @@ aside.build-center-nav .build-center-sponsor img { width: min(84px, 100%); }
   flex: 0 0 auto;
 }
 
-.superpoe-app.build-editor-screen .equipment-inspector.equipment-inspector-floating .equipment-trade-split {
-  align-items: stretch;
-}
-
-.superpoe-app.build-editor-screen .equipment-inspector.equipment-inspector-floating .equipment-trade-split .equipment-trade-primary {
-  border-color: #888888;
-  border-right: 0;
-  border-radius: 9px 0 0 9px;
-  background: linear-gradient(180deg, #1e1e1e 0%, #141414 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 0 14px rgba(211, 211, 211, .12), 0 3px 10px rgba(0, 0, 0, .28);
-  color: #f2f2f2;
-  font-weight: 600;
-}
-
-.superpoe-app.build-editor-screen .equipment-inspector.equipment-inspector-floating .equipment-trade-split .equipment-trade-primary:hover {
-  border-color: #b8b8b8;
-  background: linear-gradient(180deg, #232323 0%, #181818 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 20px rgba(211, 211, 211, .2), 0 4px 12px rgba(0, 0, 0, .3);
-  color: #fafafa;
-}
-
-.superpoe-app.build-editor-screen .equipment-inspector.equipment-inspector-floating .equipment-trade-menu-toggle {
-  width: 32px;
-  height: 32px;
-  border: 1px solid #888888;
-  border-left-color: rgba(150, 150, 150, 0.25);
-  border-radius: 0 9px 9px 0;
-  background: linear-gradient(180deg, #191919 0%, #121212 100%);
-  color: #dadada;
-}
-
-.superpoe-app.build-editor-screen .equipment-inspector.equipment-inspector-floating .equipment-trade-menu-toggle:hover,
-.superpoe-app.build-editor-screen .equipment-inspector.equipment-inspector-floating .equipment-trade-menu-toggle[aria-expanded="true"] {
-  border-color: #b8b8b8;
-  background: linear-gradient(180deg, #222222 0%, #171717 100%);
-  color: #fafafa;
-}
-
-.superpoe-app.build-editor-screen .equipment-inspector.equipment-inspector-floating .equipment-trade-menu {
-  top: calc(100% + 6px);
-  min-width: 140px;
-  padding: 6px;
-  border: 1px solid #2d2d2d;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #0c0c0c 0%, #070707 100%);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, .58), inset 0 1px 0 rgba(255, 255, 255, .05);
-}
-
-.superpoe-app.build-editor-screen .equipment-inspector.equipment-inspector-floating .equipment-trade-menu button {
-  min-height: 32px;
-  gap: 7px;
-  padding: 0 9px;
-  border-radius: 8px;
-  color: #cfcfcf;
-  font-size: 11px;
-}
-
-.superpoe-app.build-editor-screen .equipment-inspector.equipment-inspector-floating .equipment-trade-menu button:hover,
-.superpoe-app.build-editor-screen .equipment-inspector.equipment-inspector-floating .equipment-trade-menu button:focus-visible {
-  background: rgba(150, 150, 150, 0.082);
-  color: #eaeaea;
-}
-
 .superpoe-app.build-editor-screen .equipment-inspector.equipment-inspector-floating .inspector-scroll {
   padding: 14px 15px 20px;
   scroll-padding-block: 12px;
@@ -18960,8 +18889,7 @@ body,
   background-color: #191919;
 }
 .equipment-context-menu,
-.equipment-jewel-popover,
-.equipment-trade-menu {
+.equipment-jewel-popover {
   border-color: #5b5b5b;
   background: linear-gradient(180deg, #1a1a1a 0%, #0c0c0c 100%);
   box-shadow:
@@ -19217,8 +19145,7 @@ body,
   .equipment-library-picker,
   .library-item-floating,
   .equipment-context-menu,
-  .equipment-jewel-popover,
-  .equipment-trade-menu
+  .equipment-jewel-popover
 ) {
   box-shadow:
     0 40px 104px rgba(0, 0, 0, .96),

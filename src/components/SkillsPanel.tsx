@@ -1,3 +1,4 @@
+import { AskAbout,CaptureButton } from '@/agent/AgentWorkspace'
 import {
   useEffect,
   useLayoutEffect,
@@ -1820,6 +1821,8 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
         </>}
         {inspectorPage === 'overview' && <>
         <section className="skill-inspector-overview">
+          {selected.xmlIndex!=null&&<CaptureButton image={{kind:'skills',groups:['xml:'+skills.activeSkillSetId+':'+selected.xmlIndex]}}/>}
+          <AskAbout subject={l('Skill group','技能组','技能組','스킬 그룹')+' '+selected.id+' · '+mainName}/>
           {description
             ? <p className="skill-description">{description}</p>
             : <p className="skill-description muted">{l('No upstream description available', '上游暂无技能描述', '上游暫無技能描述', '원본 스킬 설명이 없습니다')}</p>}

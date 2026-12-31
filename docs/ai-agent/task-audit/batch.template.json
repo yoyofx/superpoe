@@ -1,0 +1,2193 @@
+{
+  "build": "",
+  "model": "",
+  "pob": "",
+  "date": "",
+  "mode": "electron-live",
+  "runner": "",
+  "reviewer": "",
+  "cases": [
+    {
+      "id": "S01",
+      "expected": [
+        "保留猎首和电球，展示可穿戴装备、技能、连通天赋和两套实算。",
+        "重算整套价格，包含猎首且避免重复计价。缺报价或超预算时明确不可确认，给可行替代。",
+        "在同一伤害口径下核对抗性上限与 EHP。可行时确认另存一次并重开，不可行时不保存冒充达标的方案。"
+      ],
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "围绕猎首做一套电球 BD，30 神圣以内，刷图用。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "预算改成 20，猎首不能换，元素抗性要满。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "把生存和输出两套并排给我，保存更稳的那套。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "expected": [
+        "从职业起点连到指定节点，交互图可定位，珠宝及武器组二保持不变。",
+        "逐步验证退点不断线、退点不超 5，分开统计通用点和专精点，超限给出缺口。",
+        "用相同装备和技能组比较两分支，撤销后核对第一条的节点与指标。"
+      ],
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "围绕 #45918 重做天赋，保留这枚珠宝和武器组二。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "最多洗 5 点，先给我看路线和代价。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "再出一条偏输出的，和刚才那条对比，最后撤销第二条。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "expected": [
+        "自动查官方集市，按组合总价筛选，在最终 XML 联合试穿，核验穿戴要求及抗性。",
+        "分别替换左右戒实算，说明换下的属性、溢出抗性和收益差别。",
+        "排除失效商品，重新核算剩余预算与整套结果，跳转正确区服及赛季，不购买。"
+      ],
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "20 神圣以内，帮我换两件装备，优先提高伤害，三抗不能掉。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "如果换一枚戒指，戴左边还是右边好？",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "第一件已经下架，重新配一套，打开对应集市结果就行。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "S04",
+      "expected": [
+        "区分同名组和触发来源，自动给临时基准，完整 DPS 缺失标未知。",
+        "按指定组筛选合法辅助组合，实算单技能收益、消耗与回复，缺数不能保证续航。",
+        "保留技能组和装备，仅切换可核实的敌人条件，解释差值并链接机制条目。"
+      ],
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "我伤害太低，帮我找原因。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "我用的是连着第二组辅助的那套，同一技能试几组辅助，别让我断蓝。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "换成打首领的条件，再算一次，解释为什么变了。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "S05",
+      "expected": [
+        "说明职业、升华、主技能获取与替代，不能只给满级模板。",
+        "每个阶段核对等级、宝石、装备、点数来源和连线，前两段无暗金。",
+        "三个导出码分别重开复算，攻略列出切换条件、升级顺序、洗点和缺口。"
+      ],
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "我想从开荒玩到毕业，围绕闪电箭给我一套路线。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "拆成 30、65、90 级，前两段不用暗金，只算升级点。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "给每个阶段一份能打开的构筑码，再整理成新手攻略。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "S06",
+      "expected": [
+        "可并排查看图、节点与同口径差值，装备与技能分区不变。",
+        "取消可见，迟到结果不改动旧分支、不出现在其他会话，切页不重复发送。",
+        "重启恢复原基线，重复确认仍只有一个副本，重开核对原构筑未变。"
+      ],
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "给我两条三点天赋方案，其他地方别动。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "在第一条上再试穿这双鞋。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "恢复取消前的第一条，只另存一份，别覆盖原构筑。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "S07",
+      "expected": [
+        "按版本展示差异，引用能打开对应记录并回到对话。",
+        "核对底材标签、物品等级、阶级、权重和空余前后缀，不承诺必出。",
+        "识别插槽和原有增幅物，复算实际收益，区分资料缺失与不适用，全程离线。"
+      ],
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "这件暗金旧版和现在的数值能混用吗？给我出处。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "我这双鞋想补火抗和移速，哪些词缀能出？",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "再看看符文能补多少，算一下换完对我有什么影响。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "S08",
+      "expected": [
+        "随包索引可用，明确来源和缺失字段，离线无需手动选库。",
+        "显示逐项进度，仅重试失败项，重启后可用版本和原构筑、收藏完好。",
+        "区分未授权、登录失效、限流与无结果，恢复后沿用原条件并试穿，价格附时间。"
+      ],
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": true,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "先在本地查电球的获取方法。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "补齐扩展资料，失败的部分重试，别删我的构筑。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "现在用 3 神圣找双补火抗的鞋，登录恢复后接着算。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "S09",
+      "expected": [
+        "对照单次承伤、抗性与有效生命，缺少死亡事件时不虚构死因，关闭快捷窗后焦点正常。",
+        "跨窗口不重复提交，超时保留已有证据，可恢复重试且不串会话。",
+        "核对确认流程、权限撤销与删除范围，未授权客户端不能读写，原 BD 仍能打开。"
+      ],
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "为什么我总被秒？先只读当前构筑。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "把刚才的检查带到工作台，比较战斗和无增益。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "撤销外部工具权限，清掉这段对话，保留已保存的 BD。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "S10",
+      "expected": [
+        "实际生成四页带图草稿，图与当前构筑对应，全树包含屏幕外节点。",
+        "只变更第四页，前面三页内容及素材一致，节点可核对，伤害口径正确。",
+        "文件实际落盘，PowerPoint 和 WPS 可放映并编辑讲稿，断网打开 HTML 无缺图。"
+      ],
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "做四页新手讲解，放装备总览、主手细节、全树和核心路线。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "只重做第四页，标出三个关键节点和加点顺序，完整 DPS 缺失就写未知。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "导出 PPTX 和离线网页，保留可编辑讲稿。",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "D01",
+      "expected": "无串条件，实时请求和实际排序",
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "项链要保精魂和三抗",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "那帮我看看法杖吧，500d 内有没有可以提升 DPS 的",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "换成 200d 呢",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "D02",
+      "expected": "有效上限、伤害基线、候选引用",
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "3 神圣找双能补满火抗又不掉伤害的鞋",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "只看移速最高的合格款",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "再和我穿的对比",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "D03",
+      "expected": "合计、固定槽、预算更新",
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "100D 换两枚戒指",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "左戒留着",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "预算降一半",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "D04",
+      "expected": "路径、可交互、点数",
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "再给我规划 10 点提升输出",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "不要洗点",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "把路线画出来",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "D05",
+      "expected": "技能来源与同口径",
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "这组技能现在多少伤害",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "换掉武器还能用吗",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "只比较这组的输出",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "D06",
+      "expected": "核心锁定、合法性、导入复算",
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "围绕这件暗金做个 BD",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "保留这个天赋",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "给我可导入的副本",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "D07",
+      "expected": "第二轮注入限流，已验证结果可追溯",
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": true,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "查 500D 法杖",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "继续找其他底材",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "哪些是你实际算过的",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "D08",
+      "expected": "机制、移除试算、物等和词缀组",
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "这条词缀是附加还是转换",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "移掉它损失多少",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "能在这个底材做出来吗",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "D09",
+      "expected": "零市场访问、技能兼容与联合复算",
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "帮我提升输出，别联网",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "换两个辅助看看",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "再和原来天赋组合试试",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "D10",
+      "expected": "截图范围、真实计算、文件可打开",
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "讲讲这个 BD 最脆弱的地方",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "给我截装备和关键天赋",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "做成三页讲解",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "D07-live",
+      "expected": "真实市场，未注入故障，逐件确认试穿",
+      "session": "",
+      "buildRef": "",
+      "critical": null,
+      "blocked": null,
+      "injected": false,
+      "liveMarket": "",
+      "turns": [
+        {
+          "question": "查 500D 法杖",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "继续找其他底材",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        },
+        {
+          "question": "哪些是你实际算过的",
+          "answer": "",
+          "manualHelp": null,
+          "calls": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "verification": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "history": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "outcome": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          },
+          "screenshot": {
+            "pass": null,
+            "note": "",
+            "path": ""
+          }
+        }
+      ]
+    }
+  ]
+}

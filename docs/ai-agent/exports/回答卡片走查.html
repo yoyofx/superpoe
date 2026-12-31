@@ -1,0 +1,177 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>回答卡片走查 · SuperPoE2</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1510px;padding:32px clamp(18px,4vw,64px);background:#090909;color:#eee;font:14px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;color-scheme:dark}header,.line,.head,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.line{justify-content:space-between}h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:.5px}h2{font-size:19px;margin-bottom:16px}h3{font-size:17px}small,.muted,figcaption{color:#aaa7a0;font-size:13px}b{font-weight:600}a,.gold{color:#edc285}button,select,a{font:inherit;cursor:pointer;border-radius:10px;padding:7px 13px;background:#191919;color:#ddd;border:1px solid #333;text-decoration:none}button:hover,a:hover,select:hover{border-color:#bb9866}button[aria-pressed=true]{background:#30251a;color:#ffd798;border-color:#aa8049}nav{gap:7px;margin:24px 0;border-bottom:1px solid #292929;padding-bottom:20px}nav button{flex:auto}main{display:grid;grid-template-columns:1fr 1.08fr;gap:30px}article{min-width:0}figure{margin:0}.shot{border-radius:16px;overflow:hidden;background:#141414;position:relative;aspect-ratio:1.38;border:1px solid #37332e}.shot img{width:184%;position:absolute;left:-40%;top:0}.shot.lower img{bottom:0;top:auto}.shot.full img{width:100%;inset:0;margin:auto}.shot.full{aspect-ratio:1.84}figcaption{margin-top:11px}article>.line{margin-bottom:14px;min-height:38px}.line a, .line button,select{font-size:13px;padding:5px 10px}.note{border-left:2px solid #967647;padding-left:15px;margin:21px 0;color:#ccc}.note b{display:block;color:#f3cf95;margin-bottom:5px}.card{border:1px solid #3b3934;box-shadow:inset 0 1px #ffffff08,0 14px 36px #0009;border-radius:18px;background:linear-gradient(145deg,#1b1a18,#121212 38%);padding:clamp(15px,1.7vw,26px);font-variant-numeric:tabular-nums}.head{flex-wrap:nowrap}.head img,.symbol{width:44px;height:44px;flex:none;object-fit:contain;padding:4px;background:#090909;border:1px solid #4b3c26;border-radius:12px}.symbol{display:grid;place-items:center;color:#f7cc85}.head svg{width:24px;height:24px}.head>div:last-child{margin-left:auto}.badge{background:#32271b;color:#f1c68c;border-radius:8px;padding:4px 9px;font-size:12px;text-align:center}.answer{font-size:16px;font-weight:600;margin:20px 0 4px}.grid{margin-top:18px;overflow:auto;border:1px solid #313131;border-radius:12px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:right;padding:10px;white-space:nowrap}th{background:#222;color:#bcbab4;font-weight:500}td{border-top:1px solid #292929}td:first-child,th:first-child{text-align:left;white-space:normal}tr.win{background:#15211d}.good,.win td:last-child{color:#85dfb4}.bad{color:#ff998c}.foot{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:18px;align-items:center;color:#bbb;font-size:13px}.foot span{background:#212121;border:1px solid #383838;border-radius:10px;padding:6px 12px}.foot span:first-child{color:#19130b;background:#e8c28c;font-weight:600}footer{border-top:1px solid #292929;padding:18px 0;margin-top:32px;color:#aaa}strong{color:#f0d1a2}.narrow .card{max-width:390px;margin:auto}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #ffcf88} @media(max-width:930px){main{grid-template-columns:1fr}.shot{max-height:460px}body{max-width:730px}nav button{flex:1 0 20%}}
+</style>
+<header><div><small class="gold">SUPERPOE2　/　AI 工作台　·　设计讨论</small><h1>回答卡片走查</h1></div><a id="sidePrototype" href="右栏交互原型.html">查看三栏交互原型 ↗</a></header>
+<nav></nav><h2 id="question"></h2><main>
+<article><div class="line"><b>当前效果　<small id="source"></small></b><div><button id="zoom">看全图</button> <a target="_blank" id="raw">打开原图 ↗</a></div></div>
+<figure><div class="shot"><img alt="工作台实机截图" id="photo"></div><figcaption>历史验收截图，默认聚焦会话区。蓝色选区为录制时的文字选择。</figcaption></figure>
+<div class="note"><b>值得讨论</b><p id="issue"></p></div></article>
+<article><div class="line"><b>排版草案</b><div><select id="locale" aria-label="技能卡语言"><option>简体中文</option><option>繁體中文</option><option>English</option><option>한국어</option></select> <button id="width">窄栏预览</button></div></div>
+<div id="draft"></div><div class="note"><b>建议保留在首屏</b><p id="idea"></p></div></article>
+</main>
+<footer>语言检查　·　界面文案、数值格式和时间跟随语言设置。游戏名词优先查本地译表，找不到时保留原名。可复制的原文、构筑码和玩家输入保持原样。<br>草案只演示信息位置，卡内操作不执行。技能卡可切换四种语言，其他场景先看简体中文。图片来自项目随包资源和联合验收记录。</footer>
+<style>
+.treeView{background:#090908;border:1px solid #413725;border-radius:13px;margin:14px 0;overflow:hidden}
+.treeView canvas{display:block;width:100%;height:clamp(300px,31vw,450px);touch-action:none;cursor:grab}
+.treeView canvas:active{cursor:grabbing}
+.treeView canvas{user-select:none}
+.treeView .hint{padding:5px 12px;font-size:12px;color:#c6bca9;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#121210}
+.treeView output{font-variant-numeric:tabular-nums;color:#efca8a}
+.treeView .line{padding:9px 10px;gap:5px;background:#171614}
+.treeView .line button{font-size:12px;padding:4px 9px}
+.treeView .key{display:flex;flex-wrap:wrap;gap:12px;padding:9px 13px;font-size:12px;color:#c6c3bc}
+.treeView .info{border-top:1px solid #34302b;padding:10px 13px;font-size:13px}
+.treeView:fullscreen{display:flex;flex-direction:column}.treeView:fullscreen canvas{height:0;flex:1}
+</style>
+<script src="route-review.js"></script>
+<script>
+let treeObserver
+function addTree(){
+ const {nodes,icons,base,add,extra}=routeSample
+ const box=document.createElement('div')
+ box.className='treeView'
+ box.innerHTML='<div class="line"><button>路线</button><button>全树</button><button>心灵升华</button><button>输出扩展</button><button>−</button><button>＋</button><button>全屏</button></div><canvas aria-label="天赋树，可拖动和滚轮缩放"></canvas><div class="hint"><span>按住左键拖动 · 滚轮缩放 · 双击回到路线</span><output></output></div><div class="key"><span style="color:#9ac9f5">● 原有天赋</span><span class="gold">● 当前新增 8 点</span><span style="color:#88dfbe">◌ 输出对照 1 点</span></div><div class="info"></div>'
+ const card=q('#draft .card')
+ card.querySelector('.answer').after(box)
+ card.querySelector('.foot').remove()
+ const cv=box.querySelector('canvas'),ctx=cv.getContext('2d'),buttons=box.querySelectorAll('button')
+ const map=new Map(nodes.map(n=>[n[0],n])),active=new Set([...base,...add,extra]),images={}
+ let w,h,x,y,s,mode=0,focus=45918,drag
+ const color=id=>id===extra?'#84ebbc':add.includes(id)?'#ffca73':'#9fcafe'
+ function fit(m){
+ mode=m
+ const items=m===0?[...active].map(id=>map.get(id)):nodes
+ const xs=items.map(n=>n[1]),ys=items.map(n=>n[2])
+ x=(Math.min(...xs)+Math.max(...xs))/2;y=(Math.min(...ys)+Math.max(...ys))/2
+ s=Math.min((w-68)/(Math.max(...xs)-Math.min(...xs)),(h-86)/(Math.max(...ys)-Math.min(...ys)))
+ if(m===0)routeScale=s
+ if(m>1){focus=m===2?45918:extra;const n=map.get(focus);x=n[1];y=n[2];s=Math.min(w,h)/2450}
+ paint()
+ }
+ const X=n=>(n[1]-x)*s+w/2,Y=n=>(n[2]-y)*s+h/2
+ let routeScale,frame
+ function refresh(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()})}
+ function paint(){
+ box.querySelector('output').textContent=Math.round(100*s/routeScale)+'%'
+ ctx.clearRect(0,0,w,h)
+ const visible=nodes.filter(n=>X(n)>-40&&X(n)<w+40&&Y(n)>-40&&Y(n)<h+40)
+ for(const lit of [false,true]){
+ for(const n of nodes)for(const j of n[4]){
+ const v=map.get(j);if(!v||lit!==(active.has(n[0])&&active.has(j)))continue
+ if(Math.max(X(n),X(v))<0||Math.min(X(n),X(v))>w||Math.max(Y(n),Y(v))<0||Math.min(Y(n),Y(v))>h)continue
+ const id=[j,n[0]].find(i=>i===extra||add.includes(i))||j
+ ctx.strokeStyle=lit?color(id):'#34312b';ctx.lineWidth=lit?2.8:1;ctx.beginPath();ctx.moveTo(X(n),Y(n));ctx.lineTo(X(v),Y(v));ctx.stroke()
+ }
+ for(const n of visible){
+ const id=n[0];if(active.has(id)!==lit)continue
+ const r=lit?(id===45918?15:id===extra?11:Math.max(4,Math.min(14,s*60))):Math.max(1,Math.min(9,40*s))*(n[3]?1.55:1)
+ ctx.save();ctx.translate(X(n),Y(n));ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=lit?'#191612':'#171615';ctx.fill()
+ if(lit&&images[id]?.naturalWidth){ctx.save();ctx.clip();ctx.drawImage(images[id],-r,-r,2*r,2*r);ctx.restore()}
+ ctx.strokeStyle=lit?color(id):n[3]?'#776344':'#554d40';ctx.lineWidth=lit?1.8:1
+ if(lit){ctx.shadowColor=color(id);ctx.shadowBlur=8}
+ if(id===extra)ctx.setLineDash([4,2])
+ ctx.stroke();ctx.restore()
+ }}
+ for(const id of new Set([45918,extra,focus])){
+ const n=map.get(id),a=X(n),b=Y(n);if(a<0||b<0||a>w||b>h||mode===1&&id!==focus)continue
+ const t=n[5]||'#'+id;ctx.font='bold 13px Microsoft YaHei';const tw=ctx.measureText(t).width+16,tx=Math.max(4,Math.min(w-tw-4,a-tw/2)),ty=b<42?b+20:b-42
+ ctx.fillStyle='#171612';ctx.strokeStyle=active.has(id)?color(id):'#ddd';ctx.beginPath();ctx.roundRect(tx,ty,tw,24,6);ctx.fill();ctx.stroke();ctx.fillStyle=ctx.strokeStyle;ctx.fillText(t,tx+8,ty+17)
+ }
+ const n=map.get(focus)
+ box.querySelector('.info').textContent=(n[5]||'天赋')+' #'+focus+'　'+(focus===45918?'伤害优先由魔力承担，魔力回复速度总降 50%。':focus===extra?'仅对照 · 法术范围伤害提高 35%，法术范围缩小 10%。':base.includes(focus)?'原有节点':add.includes(focus)?'当前路线新增节点':'未分配节点')
+ buttons.forEach((b,i)=>{if(i<4)b.setAttribute('aria-pressed',String(i===mode))})
+ }
+ function zoom(f,a=w/2,b=h/2){const ns=Math.max(.004,Math.min(.6,s*f));x+=(a-w/2)*(1/s-1/ns);y+=(b-h/2)*(1/s-1/ns);s=ns;mode=-1;refresh()}
+ buttons.forEach((b,i)=>b.onclick=()=>i<4?fit(i):i<6?zoom(i===4?.75:1.35):document.fullscreenElement?document.exitFullscreen():box.requestFullscreen())
+ cv.addEventListener('wheel',e=>{
+   e.preventDefault()
+   const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?h:1)
+   if(dy)zoom(Math.exp(Math.max(-.5,Math.min(.5,-dy*.002))),e.offsetX,e.offsetY)
+ },{passive:false})
+ cv.onpointerdown=e=>{
+   if(drag||e.button!==0)return
+   cv.setPointerCapture(e.pointerId)
+   drag={id:e.pointerId,a:e.clientX,b:e.clientY,moved:false}
+ }
+ cv.onpointermove=e=>{
+   if(drag?.id!==e.pointerId)return
+   const dx=e.clientX-drag.a,dy=e.clientY-drag.b
+   if(!drag.moved&&Math.hypot(dx,dy)<4)return
+   drag.moved=true;drag.a=e.clientX;drag.b=e.clientY
+   x-=dx/s;y-=dy/s;mode=-1;refresh()
+ }
+ cv.onpointerup=e=>{
+   if(drag?.id!==e.pointerId)return
+   const click=!drag.moved
+   drag=null
+   if(!click)return
+   let d=17
+   for(const n of nodes){const r=Math.hypot(X(n)-e.offsetX,Y(n)-e.offsetY);if(r<d){focus=n[0];d=r}}
+   refresh()
+ }
+ cv.onlostpointercapture=cv.onpointercancel=e=>{if(e.pointerId===drag?.id)drag=null}
+ cv.ondblclick=()=>{focus=45918;fit(0)}
+ treeObserver=new ResizeObserver(()=>{const ratio=devicePixelRatio;w=cv.clientWidth;h=cv.clientHeight;cv.width=w*ratio;cv.height=h*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);if(mode!==0){const ids=[...active].map(id=>map.get(id)),xs=ids.map(n=>n[1]),ys=ids.map(n=>n[2]);routeScale=Math.min((w-68)/(Math.max(...xs)-Math.min(...xs)),(h-86)/(Math.max(...ys)-Math.min(...ys)))}
+ if(mode<0)paint();else fit(mode);buttons[6].textContent=document.fullscreenElement?'退出全屏':'全屏'})
+ treeObserver.observe(cv)
+ for(const [id,file] of Object.entries(icons)){const img=images[id]=new Image();img.onload=()=>{if(w)paint()};img.src='../../../public/'+file}
+}
+const cases=[["verification/S04-2","技能诊断"],["replay/S03-2","换装对比"],["quote/S01-2","整套预算"],["replay/S02-3","天赋方案"],["verification/S05-3","成长攻略"],["verification/S07-3","知识与符文"],["replay/S10-2","构筑讲解"],["replay/S06-3","分支恢复"]]
+const q=s=>document.querySelector(s)
+const art='../../../public/assets/'
+function icon(i){
+const paths=['M4 18L12 5L20 18ZM12 5V21','M4 6h16v12H4zM8 15l3-4 3 3 2-2 4 4','M12 3l9 9-9 9-9-9zM12 7l4 5-4 5-4-5z','M3 4h18v13H3zM12 17v4M8 21h8M8 8h8M8 12h4','M4 12a8 8 0 1 0 2-5M4 3v6h6M12 8v5l3 2','M6 4l-3 5 9 12 9-12-3-5zM3 9h18M12 21l-4-12 4-5 4 5-4 12']
+const file=['skills/poe2db/Art/2DArt/SkillIcons/WitchFirestorm.webp',null,'items/poe2db/Art/2DItems/Belts/Uniques/Headhunter.webp',null,'skills/poe2db/Art/2DArt/SkillIcons/RangerLightningArrow.webp'][i]
+return file?'<img alt="" src="'+art+file+'">':'<span class="symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="'+paths[({1:5,3:0,5:2,6:3,7:4})[i]]+'"/></svg></span>'
+}
+const skills=[
+['烈炎风暴','第 2 组 · 战斗模式','魔力不足','两种调整能保留伤害，每秒少耗 77.2 魔力','每秒回复 75.4，调整后仍缺 309。仅计算该技能。','移除的辅助','每秒耗蓝','每秒缺口','当前连法','风暴骤起','持续时间延长 II','莫甘娜的暴风','范围集中','查看技能组','对比首领伤害'],
+['烈炎風暴','第 2 組 · 戰鬥模式','魔力不足','兩種調整可保留傷害，每秒少耗 77.2 魔力','每秒回復 75.4，調整後仍缺 309。僅計算此技能。','移除的輔助','每秒耗魔','每秒缺口','目前串法','崛起風暴','延長持續時間 II','魔甘娜的風暴','集中範圍','查看技能組','比較首領傷害'],
+['Firestorm','Group 2 · Combat','Low mana','Two swaps save 77.2 mana per second without losing DPS','You recover 75.4 mana per second. The skill alone still needs 309 more per second.','Support removed','Mana/s','Deficit/s','Current setup','Rising Tempest','Prolonged Duration II',"Morgana’s Tempest",'Concentrated Area','View skill group','Compare boss DPS'],
+['화염 폭풍','두 번째 그룹 · 전투','마나 부족','피해를 유지하면서 초당 마나를 77.2 절약하는 두 가지 방법','초당 마나 재생은 75.4입니다. 이 스킬만 사용해도 초당 309가 부족합니다.','제거한 보조','초당 소모','초당 부족','현재 구성','밀려오는 폭풍','지속시간 연장 II','모르가나의 폭풍','범위 집중','스킬 그룹 보기','보스 피해 비교']]
+function skill(k){const s=skills[k],f=x=>x.toLocaleString(['zh-CN','zh-TW','en-US','ko-KR'][k],{minimumFractionDigits:1})
+return [...s.slice(0,5),[s[5],'DPS',s[6],s[7]],s.slice(8,13).map((t,i)=>[t,f(i===4?9000.8:11704.8),f(i===1||i===2?384.4:461.6),f(i===1||i===2?309:386.2)]),s.slice(13)]}
+const questions={"S01-1":"围绕猎首做一套电球 BD，30 神圣以内，刷图用。","S01-2":"预算改成 20，猎首不能换，元素抗性要满。","S01-3":"把生存和输出两套并排给我，保存更稳的那套。","S02-1":"围绕 #45918 重做天赋，保留这枚珠宝和武器组二。","S02-2":"最多洗 5 点，先给我看路线和代价。","S02-3":"再出一条偏输出的，和刚才那条对比，最后撤销第二条。","S03-1":"20 神圣以内，帮我换两件装备，优先提高伤害，三抗不能掉。","S03-2":"如果换一枚戒指，戴左边还是右边好？","S03-3":"第一件已经下架，重新配一套，打开对应集市结果就行。","S04-1":"我伤害太低，帮我找原因。","S04-2":"我用的是连着第二组辅助的那套，同一技能试几组辅助，别让我断蓝。","S04-3":"换成打首领的条件，再算一次，解释为什么变了。","S05-1":"我想从开荒玩到毕业，围绕闪电箭给我一套路线。","S05-2":"拆成 30、65、90 级，前两段不用暗金，只算升级点。","S05-3":"给每个阶段一份能打开的构筑码，再整理成新手攻略。","S06-1":"给我两条三点天赋方案，其他地方别动。","S06-2":"在第一条上再试穿这双鞋。","S06-3":"恢复取消前的第一条，只另存一份，别覆盖原构筑。","S07-1":"这件暗金旧版和现在的数值能混用吗？给我出处。","S07-2":"我这双鞋想补火抗和移速，哪些词缀能出？","S07-3":"再看看符文能补多少，算一下换完对我有什么影响。","S08-1":"先在本地查电球的获取方法。","S08-2":"补齐扩展资料，失败的部分重试，别删我的构筑。","S08-3":"现在用 3 神圣找双补火抗的鞋，登录恢复后接着算。","S10-1":"做四页新手讲解，放装备总览、主手细节、全树和核心路线。","S10-2":"只重做第四页，标出三个关键节点和加点顺序，完整 DPS 缺失就写未知。","S10-3":"导出 PPTX 和离线网页，保留可编辑讲稿。"}
+const notes=[
+['每次移除辅助的结果都写成一整行，数字起点不一。英文辅助名和内部技能组编号抢走了注意力。','先回答能否持续施放。把辅助、伤害、消耗与缺口排成四列，突出保留伤害且省蓝的两行。'],
+['对话连续列出六次试穿，右侧却只展示单槽候选。容易把单件收益理解为整套已经达标。','用同一枚戒指对照左右槽，先写是否值得换。完整词缀、试穿记录和挂牌时间可展开。'],
+['报价、模拟装备和连法在同一长卡里，滚动后会看丢预算。示例截图停在技能区域。','把预算和缺件数量固定在报价区。缺价时不把小计画成整套价格，也不显示采购成功。'],
+['回退结果和试算值在段落里混排，数值小数位过多。右侧路线图与当前选中方案的关系不明显。','当前路线和对照路线并排。卡片内直接显示路线，可拖动、缩放、切换全树并点击节点。绿色虚线圈只代表对照。'],
+['展开阶段详情后，构筑码、路线和毕业面板混在一起。当前可见的是毕业方案。','等级列表作为入口，每行对应独立构筑码。攻略与加点路径按阶段展开。'],
+['同类符文的武器、法杖和护甲用途一起列出，英文描述和内部标识比实际收益更醒目。','鞋子场景只显示护甲效果。分开总抗与实际抗性，再列出有效生命的代价。'],
+['用户要求只改第四页，右侧预览却还停在第一页，操作和反馈没有对上。','把本次修改页、保留页和缺失数据放到一起。预览默认定位到第四页。'],
+['确认表单在上方，取消记录在下方，容易把之前的取消误认为这次保存失败。','把来源、写入范围和确认操作放在同一张卡，并区分已恢复与已保存。']]
+const data=[null,
+['戒指 C · 左右槽试穿','官方集市 · 单件 1 神圣','建议保留原装','戴左边有效生命更高，但两侧都不满足要求','原装三抗均为 75%。两种试穿都有抗性缺口，穿戴或精魂检查未通过。',['槽位','技能 DPS','有效生命','火 / 冰 / 电'],[['原装','11,705','5,120','75 / 75 / 75%'],['换左戒','13,225','4,752','70 / 67 / 75%'],['换右戒','13,225','4,345','75 / 61 / 43%']],['查看全部试穿','查看原始词缀']],
+['猎首 · 电球','国际服 · 历史挂牌快照','缺 6 件','只查到半套报价，暂时不能确定预算够不够','保留猎首。集市报价和原模拟构筑分开显示，未进行整套试穿。',['报价范围','已匹配','缺价','已知小计'],[['12 个部位','6 件','6 件','6 神圣'],['总预算','—','—','20 神圣']],['查看缺价部位','查看模拟构筑']],
+['核心天赋 #45918','已保留珠宝与武器组二','第一条已恢复','当前路线新增 8 点，无需退点','第二条仅作比较。两条路线使用同一技能组，均未写回原构筑。',['方案','新增点数','技能 DPS','有效生命'],[['当前路线','8','14,043.8','8,918.7'],['输出扩展','9','18,141.2','8,918.7']],['定位当前路线','展开对比图']],
+['闪电箭矢 · 游侠','升级路线 · 只计升级点','已重开复算','三份构筑码都已验证，前两段无需暗金','先满足武器需求，再提升技能等级。毕业连法每秒耗蓝 99.2，回复 16.2。',['阶段','普通点','技能 DPS','构筑码'],[['30 级','29','190.1','复制'],['65 级','64','2,376.0','复制'],['90 级','89','3,403.6','复制']],['查看阶段攻略','查看加点顺序']],
+['高级沙漠符文','丝克玛便鞋 · 物品等级 81','已腐化 · 仅模拟','总火抗增加 18 个百分点，实际火抗没变','替换最后一枚符文会损失 81.2 有效生命。该结果不保证游戏内可操作。',['属性','替换前','替换后','变化'],[['火抗总值','88%','106%','+18 点'],['实际火抗','75%','75%','不变'],['有效生命','5,119.6','5,038.4','−81.2']],['查看护甲效果','核对原符文']],
+['新手构筑讲解','第 4 页 / 共 4 页','仅修改本页','核心路线已更新，前三页保持原样','第四页按加点顺序标注三个节点。完整 DPS 暂无可核验数据。',['页面','内容','状态'],[['第 1 页','装备总览','保留'],['第 2 页','主手细节','保留'],['第 3 页','完整天赋树','保留'],['第 4 页','核心路线 · 3 处标注','已更新']],['预览第四页','查看讲稿','导出']],
+['恢复第一条方案','临时构筑 · 另存预览','等待确认','将新建一份副本，原构筑保持不变','上次试穿已取消。确认后只复算当前分支的 1 项改动。',['项目','本次操作'],[['第一条分支','已恢复预览'],['原构筑','不会覆盖'],['独立副本','尚未保存']],['确认保存副本','取消']]]
+let current=0
+function draw(i){
+current=i
+const [src,name]=cases[i],key=src.split('/')[1]
+q('#question').textContent='「'+questions[key]+'」'
+q('#locale').hidden=i!==0
+q('#photo').src=q('#raw').href='../joint/'+src+'.png'
+q('.shot').className='shot'+([0,3,4,6].includes(i)?' lower':'')
+q('#zoom').textContent='看全图'
+q('#source').textContent=key
+q('#sidePrototype').href='右栏交互原型.html#'+key
+q('#issue').textContent=notes[i][0];q('#idea').textContent=notes[i][1]
+const [title,sub,state,answer,body,cols,rows,actions]=data[i]||skill(q('#locale').selectedIndex)
+q('#draft').innerHTML='<section class="card"><div class="head">'+icon(i)+'<div><h3>'+title+'</h3><small>'+sub+'</small></div><div class="badge">'+state+'</div></div><p class="answer">'+answer+'</p><p class="muted">'+body+'</p><div class="grid"><table><thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,j)=>'<tr class="'+(i===0&&(j===1||j===2)||i===3&&!j||i===6&&j===3?'win':'')+'">'+r.map((v,n)=>'<td class="'+(i===5&&j===2&&n===3?'bad':i===4&&n===3?'gold':'')+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="foot">'+actions.map(t=>'<span>'+t+'</span>').join('')+'</div></section>'
+treeObserver?.disconnect()
+if(i===3)addTree()
+document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+}
+cases.forEach(([s,n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{draw(i);location.hash=s.split('/')[1]};q('nav').append(b)})
+q('#zoom').onclick=()=>q('#zoom').textContent=q('.shot').classList.toggle('full')?'聚焦会话':'看全图'
+q('#width').onclick=()=>q('#width').textContent=q('#draft').classList.toggle('narrow')?'正常宽度':'窄栏预览'
+q('#locale').onchange=()=>draw(0)
+window.onhashchange=()=>draw(Math.max(0,cases.findIndex(([s])=>s.endsWith(location.hash.slice(1)))))
+window.onhashchange()
+</script></html>

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urljoin, urlparse
+from urllib.parse import quote, unquote, urljoin, urlparse
 from urllib.request import Request, urlopen
 
 from build_item_base_data import iter_item_bases
@@ -55,7 +55,7 @@ CATEGORIES = (
     "Sceptres", "Spears", "Flails", "Bows", "Staves", "Two_Hand_Swords", "Two_Hand_Axes",
     "Two_Hand_Maces", "Quarterstaves", "Crossbows", "Traps", "Talismans", "Quivers", "Shields",
     "Bucklers", "Foci", "Gloves", "Boots", "Body_Armours", "Helmets", "Amulets", "Rings", "Belts",
-    "Jewels", "Flasks", "Charms",
+    "Jewels", "Flasks", "Charms", "Delirium", "Stackable_Currency",
 )
 
 # These are PoB-only variants rather than separate tradeable base items. PoE2DB
@@ -236,6 +236,9 @@ def catalog_records(category: str) -> list[dict[str, str]]:
             continue
         slug = parsed.path.removeprefix("/us/").strip("/")
         if not slug or "/" in slug:
+            continue
+        # The Delirium page also links to unrelated rewards and ancient jewel materials.
+        if category == "Delirium" and not re.fullmatch(r"(?:(?:Diluted|Concentrated|Potent)_)?Liquid_\w+", slug):
             continue
         label = " ".join("".join(anchor.text).split())
         for source, icon_name in anchor.images:
@@ -517,9 +520,40 @@ def sync_skill_localizations(
     return dict(sorted(results.items()))
 
 
-def detail_record(name: str) -> dict[str, str] | None:
+def pob_currency_names() -> set[str]:
+    table = (ROOT / "public/pob-lua/Data/CurrencyNames.lua").read_text(encoding="utf-8")
+    return {name for name in re.findall(r'\["[^"]+"\] = "([^"]+)"', table)
+            if not name.startswith("[DNT")}
+
+
+def currency_records(existing: set[str], workers: int) -> list[dict[str, str]]:
+    names = {name for name in pob_currency_names() if normalize(name) not in existing}
+    if not names:
+        return []
+    by_slug = {normalize(unquote(row["slug"])): row["source"]
+               for row in catalog_records("Stackable_Currency")}
+
+    def resolve(name: str) -> dict[str, str]:
+        source = by_slug.get(normalize(name))
+        if not source:
+            detail = detail_record(name, check_title=True)
+            if not detail:
+                raise RuntimeError(f"No matching currency detail for {name}")
+            source = detail["source"]
+        return {"slug": name.replace(" ", "_"), "name": name,
+                "iconName": Path(urlparse(source).path).stem, "source": source}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
+        return list(executor.map(resolve, sorted(names)))
+
+
+def detail_record(name: str, *, check_title: bool = False) -> dict[str, str] | None:
     slug = quote(SOCKETABLE_PAGE_SLUGS.get(name, name.replace(" ", "_")), safe="_'-")
     page = fetch(urljoin(SITE_ROOT, slug)).decode("utf-8", errors="replace")
+    if check_title:
+        title = re.search(r"<title>(.*?) - ", page, re.I)
+        if not title or normalize(html.unescape(title[1])) != normalize(name):
+            return None
     image_match = re.search(r'<meta property="og:image" content="([^"]+)"', page, re.I)
     if not image_match:
         return None
@@ -563,14 +597,13 @@ def skill_detail_record(name: str) -> dict[str, str] | None:
 
 
 def local_path(source: str) -> Path:
-    relative = Path(urlparse(source).path.removeprefix("/image/").lstrip("/"))
-    resolved = (OUTPUT_ROOT / relative).resolve()
-    resolved.relative_to(OUTPUT_ROOT.resolve())
-    return resolved
+    return local_path_for_root(source, OUTPUT_ROOT)
 
 
 def local_path_for_root(source: str, output_root: Path) -> Path:
     relative = Path(urlparse(source).path.removeprefix("/image/").lstrip("/"))
+    # Keep existing filenames intact and avoid encoded spaces in directory URLs.
+    relative = Path(str(relative.parent).replace("%20", "_")) / relative.name
     resolved = (output_root / relative).resolve()
     resolved.relative_to(output_root.resolve())
     return resolved
@@ -586,6 +619,9 @@ def download(source: str, dry_run: bool, output_root: Path = OUTPUT_ROOT) -> tup
     data = fetch(source)
     if not data:
         raise RuntimeError("empty response")
+    if destination.suffix == ".webp" and (data[:4] != b"RIFF" or data[8:12] != b"WEBP"
+                                         or int.from_bytes(data[4:8], "little") + 8 != len(data)):
+        raise RuntimeError("invalid WebP response")
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".tmp")
     temporary.write_bytes(data)
@@ -795,7 +831,10 @@ def main() -> None:
     if not args.skip_catalogues:
         for category in categories:
             try:
-                category_records = catalog_records(category)
+                if category == "Stackable_Currency":
+                    category_records = currency_records(known_aliases(records_by_source) | previous_lookup.keys(), args.workers)
+                else:
+                    category_records = catalog_records(category)
             except (HTTPError, URLError, TimeoutError) as error:
                 print(f"[failed] {category}: {error}", file=sys.stderr)
                 failed_catalogues.append(category)
@@ -921,6 +960,8 @@ def main() -> None:
             except (HTTPError, URLError, TimeoutError, OSError, RuntimeError) as error:
                 failed.append(f"{source}: {error}")
 
+    if failed and "Stackable_Currency" in categories:
+        raise SystemExit("Currency sync incomplete, index unchanged.\n" + "\n".join(failed[:20]))
     items: list[dict[str, object]] = []
     lookup: dict[str, str] = {}
     for source in sources:
@@ -932,6 +973,13 @@ def main() -> None:
         items.append(item)
         for key in aliases(record):
             lookup.setdefault(key, item["path"])
+    # Some internal filenames are swapped (Gilded Fossil and Sanctified Fossil).
+    # An exact currency name takes precedence over a filename-derived alias.
+    if "Stackable_Currency" in (*existing_categories, *categories):
+        currency_names = pob_currency_names()
+        for item in items:
+            if item["name"] in currency_names:
+                lookup[normalize(item["name"])] = item["path"]
     for alias, fallback in fallback_aliases.items():
         fallback_path = lookup.get(normalize(fallback))
         if fallback_path:
@@ -949,7 +997,7 @@ def main() -> None:
     }
     if not args.dry_run:
         INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
-        INDEX_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        INDEX_PATH.write_bytes((json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
 
     print(f"[done] {len(items)} indexed, {downloaded} downloaded, {len(sources) - len(items)} unavailable")
     if failed:

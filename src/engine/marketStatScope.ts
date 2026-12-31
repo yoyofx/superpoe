@@ -1,5 +1,6 @@
 import { buildOfficialItemCategoryPairs, type OfficialMarketCandidate, type OfficialItemScope } from './marketOfficialSuggestions.js'
 import { buildMarketStatTiers, type MarketStatTier } from './marketStatTiers.js'
+import { resolveSpellDamageStat } from './spellDamageStat.js'
 
 export interface MarketStatContext extends OfficialItemScope {
   item?: { type: string; name?: string; unique?: boolean }
@@ -103,7 +104,6 @@ const resolveStatKey = (keys: string[], context: StatLineContext): string | unde
   const weapon = /^weapon(?:\.|$)/.test(category)
   const staff = category === 'weapon.staff' || category === 'weapon.warstaff'
   const wand = category === 'weapon.wand'
-  const focus = category === 'armour.focus'
   const armourPiece = /^(?:armour\.(?:chest|helmet|boots|gloves|shield|buckler|focus)|armour)$/.test(category)
   const shield = category === 'armour.shield' || category === 'armour.buckler'
   const jewel = /^jewel(?:\.|$)/.test(category)
@@ -117,11 +117,8 @@ const resolveStatKey = (keys: string[], context: StatLineContext): string | unde
     if (!has(first) || !has(second) || firstWins === undefined) return undefined
     return firstWins ? first : second
   }
-  const spellDamage = ['stat_2886964002', 'stat_586295982', 'stat_3217704906']
-  if (spellDamage.filter(has).length > 1) {
-    const target = focus ? 'stat_3217704906' : wand ? 'stat_586295982' : staff ? 'stat_2886964002' : undefined
-    return target && has(target) ? target : undefined
-  }
+  const spellDamage = resolveSpellDamageStat(unique, category)
+  if (spellDamage) return spellDamage
   const fireSpellDamage = pair('stat_1727490735', 'stat_2819922232', wand ? true : staff ? false : undefined)
   if (fireSpellDamage) return fireSpellDamage
   if (unique.some((id) => ['stat_720908147', 'stat_889691035', 'stat_2241560081'].includes(id))) {

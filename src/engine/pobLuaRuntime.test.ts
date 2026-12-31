@@ -155,13 +155,13 @@ describe('PoB Lua front-end runtime', () => {
     ]))
   })
 
-  it('activates a named Idol on its own item while leaving its Rune conditional', () => {
+  it('keeps the Fox Idol itself and a Rune conditional under the Other Idols modifier', () => {
     const chest = [
       'Rarity: UNIQUE', 'Morior Invictus', 'Grand Regalia', 'Sockets: S S',
       'Rune: Fox Idol', 'Rune: Rune of Foundations', 'Implicits: 3',
       '{enchant}{rune}Bonded: +20 to maximum Life',
       '{enchant}{rune}Bonded: +5% to Quality of all Skills',
-      '{enchant}{rune}Idols socketed in this item gain the benefits of their Bonded modifiers',
+      '{enchant}{rune}Other Idols socketed in this item gain the benefits of their Bonded modifiers',
     ].join('\n')
     lua.global.set('__testBondedChest', chest)
     try {
@@ -174,8 +174,9 @@ describe('PoB Lua front-end runtime', () => {
           end
         end
         local item = new("Item"):Item(__testBondedChest)
-        local activeModList = item:GetActiveModListForSlotNum(1, false)
-        return qualityOf(activeModList)
+        assert(item.socketedIdolsUseBondedModifiers)
+        assert(not qualityOf(item:GetActiveModListForSlotNum(1, false)))
+        return qualityOf(item:GetActiveModListForSlotNum(1, true))
       `)).toBe(5)
       expect(lua.doStringSync(`
         local function lifeOf(mods)
@@ -295,6 +296,16 @@ describe('PoB Lua front-end runtime', () => {
       expect.objectContaining({ value: 3, recipient: 'player', wrapper: 'GemProperty' }),
       expect.objectContaining({ value: 2, recipient: 'minion', wrapper: 'GemProperty' }),
     ]))
+  }, 30000)
+
+  it('recovers skill groups after an unsupported tree in the same runtime', () => {
+    const xml = readFileSync(resolve(rootDir, 'scripts/spec/fixtures/stormweaver.xml'), 'utf8')
+    const failed = calculateWithLuaEngine(lua, xml.replace(/treeVersion="[^"]*"/, 'treeVersion="unsupported_test"'))
+    expect(failed.success).toBe(false)
+    expect(failed.error).toContain('unsupported_test')
+    const result = calculateWithLuaEngine(lua, xml)
+    expect(result.success, result.error).toBe(true)
+    expect(result.data?.SkillGroups?.groups.length).toBeGreaterThan(0)
   }, 30000)
 
   it.skipIf(!existsSync(fixturePath))('calculates the Stormweaver import-code fixture', () => {

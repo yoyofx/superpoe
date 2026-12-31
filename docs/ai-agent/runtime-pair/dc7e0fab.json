@@ -1,0 +1,563 @@
+{
+ "text": "找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。",
+ "answer": null,
+ "events": [
+  {
+   "loaded": [
+    "damage",
+    "supports"
+   ],
+   "available": [
+    "update_goal",
+    "design_build",
+    "probe_modifier",
+    "skill_explain_build",
+    "skill_check_build",
+    "compare_supports",
+    "resolve_damage_basis",
+    "evaluate_passive_path",
+    "plan_passives",
+    "plan_growth",
+    "plan_refunds",
+    "get_build_summary",
+    "get_skill_breakdown",
+    "get_damage_structure",
+    "inspect_build_health",
+    "compare_combat_scenarios",
+    "compare_affix_investment",
+    "find_build_passive",
+    "inspect_equipped_item",
+    "list_build_gems",
+    "evaluate_equipment_removal",
+    "prepare_trade_query",
+    "optimize_build"
+   ]
+  },
+  {
+   "checks": [
+    "resolve_damage_basis",
+    "get_skill_breakdown",
+    "compare_supports"
+   ],
+   "pending": [
+    "resolve_damage_basis",
+    "get_skill_breakdown",
+    "compare_supports"
+   ],
+   "requirements": [
+    "找出当前武器组里实测伤害最高的技能组",
+    "对比普通战斗和打首领时的输出",
+    "再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据"
+   ]
+  },
+  {
+   "status": "trial",
+   "basisHandle": "basis-1",
+   "autoBasis": {
+    "groupId": "xml:1:7",
+    "name": "Firestorm",
+    "source": "trial",
+    "dps": 11704.79,
+    "mode": "COMBAT",
+    "ranking": [
+     {
+      "groupId": "xml:1:7",
+      "name": "Firestorm",
+      "source": "trial",
+      "dps": 11704.79,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:10",
+      "name": "Spark",
+      "source": "trial",
+      "dps": 4838.7593266071,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:15",
+      "name": "Orb of Storms",
+      "source": "trial",
+      "dps": 3188.2873125,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:5",
+      "name": "Power Siphon",
+      "source": "trial",
+      "dps": 3013.8772857143,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:2",
+      "name": "Power Siphon",
+      "source": "trial",
+      "dps": 2471.0974107143,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:14",
+      "name": "Frost Bomb",
+      "source": "trial",
+      "dps": 1659.6439393939,
+      "mode": "COMBAT"
+     }
+    ],
+    "attempted": 17,
+    "total": 17
+   },
+   "groupId": "xml:1:7",
+   "mode": "COMBAT",
+   "weaponSet": 1,
+   "objective": "SkillDPS",
+   "parent": "base",
+   "choices": [
+    {
+     "id": "xml:1:1",
+     "label": "Elemental Storm",
+     "full": false
+    },
+    {
+     "id": "xml:1:2",
+     "label": "Power Siphon",
+     "full": false
+    },
+    {
+     "id": "xml:1:3",
+     "label": "Pinnacle of Power",
+     "full": false
+    },
+    {
+     "id": "xml:1:4",
+     "label": "Purity of Fire",
+     "full": false
+    },
+    {
+     "id": "xml:1:5",
+     "label": "Power Siphon",
+     "full": false
+    },
+    {
+     "id": "xml:1:6",
+     "label": "Pinnacle of Power",
+     "full": false
+    },
+    {
+     "id": "xml:1:7",
+     "label": "Firestorm",
+     "full": false
+    },
+    {
+     "id": "xml:1:8",
+     "label": "Cast on Elemental Ailment",
+     "full": false
+    },
+    {
+     "id": "xml:1:9",
+     "label": "Trinity",
+     "full": false
+    },
+    {
+     "id": "xml:1:10",
+     "label": "Spark",
+     "full": false
+    },
+    {
+     "id": "xml:1:11",
+     "label": "Cast on Critical",
+     "full": false
+    },
+    {
+     "id": "xml:1:12",
+     "label": "Charge Regulation",
+     "full": false
+    },
+    {
+     "id": "xml:1:13",
+     "label": "Siphon Elements",
+     "full": false
+    },
+    {
+     "id": "xml:1:14",
+     "label": "Frost Bomb",
+     "full": false
+    },
+    {
+     "id": "xml:1:15",
+     "label": "Orb of Storms",
+     "full": false
+    },
+    {
+     "id": "xml:1:16",
+     "label": "Mana Remnants",
+     "full": false
+    },
+    {
+     "id": "xml:1:17",
+     "label": "Elemental Storm",
+     "full": false
+    }
+   ],
+   "values": {
+    "TotalEHP": 5031.0363050521,
+    "Life": 1293,
+    "EnergyShield": 972,
+    "Mana": 1530,
+    "Armour": 873,
+    "Evasion": 1107,
+    "FireResist": 75,
+    "ColdResist": 75,
+    "LightningResist": 75,
+    "ChaosResist": 44,
+    "FullDPS": null,
+    "SkillDPS": 11704.79
+   },
+   "actor": "player",
+   "source": "skill",
+   "contributors": []
+  },
+  {
+   "source": "PoB2",
+   "fullDps": null,
+   "fullDpsAvailable": false,
+   "allDps": 20832.561819922,
+   "matchingCount": 14,
+   "skills": [
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 7608.1135,
+     "groupId": "xml:1:7",
+     "hidden": false,
+     "kind": "main",
+     "name": "Firestorm",
+     "parentSkillName": "Firestorm",
+     "runtimeGroupIndex": 7,
+     "skillId": "FirestormPlayer",
+     "skillType": "spell",
+     "displayName": "Firestorm",
+     "parentDisplayName": "Firestorm",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 3428.0829712768,
+     "groupId": "xml:1:10",
+     "hidden": false,
+     "kind": "main",
+     "name": "Spark",
+     "parentSkillName": "Spark",
+     "runtimeGroupIndex": 10,
+     "skillId": "SparkPlayer",
+     "skillType": "spell",
+     "displayName": "Spark",
+     "parentDisplayName": "Spark",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 2258.857959375,
+     "groupId": "xml:1:15",
+     "hidden": false,
+     "kind": "main",
+     "name": "Orb of Storms",
+     "parentSkillName": "Orb of Storms",
+     "runtimeGroupIndex": 15,
+     "skillId": "OrbOfStormsPlayer",
+     "skillType": "spell",
+     "displayName": "Orb of Storms",
+     "parentDisplayName": "Orb of Storms",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 1887.9950749071,
+     "groupId": "xml:1:5",
+     "hidden": false,
+     "kind": "main",
+     "name": "Power Siphon",
+     "parentSkillName": "Power Siphon",
+     "runtimeGroupIndex": 5,
+     "skillId": "PowerSiphonPlayer",
+     "skillType": "spell",
+     "displayName": "Power Siphon",
+     "parentDisplayName": "Power Siphon",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 4,
+     "count": 1,
+     "dps": 1638.6424107143,
+     "groupId": "xml:1:1",
+     "hidden": true,
+     "kind": "trigger",
+     "name": "Living Bolt (Spell)",
+     "parentSkillId": "SupportLivingLightningPlayerTwo",
+     "parentSkillName": "Living Lightning II",
+     "runtimeGroupIndex": 1,
+     "skillId": "LivingLightningZapSpellTwo",
+     "skillType": "spell",
+     "displayName": "Living Bolt (Spell)",
+     "parentDisplayName": "Living Lightning II",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 1478.9746830749,
+     "groupId": "xml:1:2",
+     "hidden": false,
+     "kind": "main",
+     "name": "Power Siphon",
+     "parentSkillName": "Power Siphon",
+     "runtimeGroupIndex": 2,
+     "skillId": "PowerSiphonPlayer",
+     "skillType": "spell",
+     "displayName": "Power Siphon",
+     "parentDisplayName": "Power Siphon",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 1078.7685606061,
+     "groupId": "xml:1:14",
+     "hidden": false,
+     "kind": "main",
+     "name": "Frost Bomb",
+     "parentSkillName": "Frost Bomb",
+     "runtimeGroupIndex": 14,
+     "skillId": "FrostBombPlayer",
+     "skillType": "spell",
+     "displayName": "Frost Bomb",
+     "parentDisplayName": "Frost Bomb",
+     "includedInFullDps": false
+    },
+    {
+     "count": 1,
+     "dps": 1041.6280909961,
+     "hidden": false,
+     "kind": "main",
+     "name": "Full Culling DPS",
+     "skillType": "other",
+     "displayName": "Full Culling DPS",
+     "includedInFullDps": false
+    },
+    {
+     "count": 1,
+     "dps": 333.49873803885,
+     "hidden": false,
+     "kind": "dot",
+     "name": "Best Ignite DPS",
+     "skillType": "other",
+     "displayName": "Best Ignite DPS",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 3,
+     "count": 1,
+     "dps": 56.93820658299,
+     "groupId": "xml:1:11",
+     "hidden": false,
+     "kind": "trigger",
+     "name": "Comet",
+     "parentSkillName": "Comet",
+     "runtimeGroupIndex": 11,
+     "skillId": "CometPlayer",
+     "skillType": "spell",
+     "trigger": "Cast on Critical",
+     "displayName": "Comet",
+     "parentDisplayName": "Comet",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 3,
+     "count": 1,
+     "dps": 14.074393392857,
+     "groupId": "xml:1:1",
+     "hidden": true,
+     "kind": "trigger",
+     "name": "Living Bolt (Attack)",
+     "parentSkillId": "SupportLivingLightningPlayerTwo",
+     "parentSkillName": "Living Lightning II",
+     "runtimeGroupIndex": 1,
+     "skillId": "LivingLightningZapAttackTwo",
+     "skillType": "attack",
+     "displayName": "Living Bolt (Attack)",
+     "parentDisplayName": "Living Lightning II",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 3,
+     "count": 1,
+     "dps": 3.8884788322459,
+     "groupId": "xml:1:8",
+     "hidden": false,
+     "kind": "trigger",
+     "name": "Arc",
+     "parentSkillName": "Arc",
+     "runtimeGroupIndex": 8,
+     "skillId": "ArcPlayer",
+     "skillType": "spell",
+     "trigger": "Cast on Elemental Ailment",
+     "displayName": "Arc",
+     "parentDisplayName": "Arc",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 4,
+     "count": 1,
+     "dps": 1.6452276299879,
+     "groupId": "xml:1:8",
+     "hidden": false,
+     "kind": "trigger",
+     "name": "Ice Nova",
+     "parentSkillName": "Ice Nova",
+     "runtimeGroupIndex": 8,
+     "skillId": "IceNovaPlayer",
+     "skillType": "spell",
+     "trigger": "Cast on Elemental Ailment",
+     "displayName": "Ice Nova",
+     "parentDisplayName": "Ice Nova",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 2,
+     "count": 1,
+     "dps": 1.4535244951031,
+     "groupId": "xml:1:11",
+     "hidden": false,
+     "kind": "trigger",
+     "name": "Living Bomb",
+     "parentSkillName": "Living Bomb",
+     "runtimeGroupIndex": 11,
+     "skillId": "LivingBombPlayer",
+     "skillType": "spell",
+     "trigger": "Cast on Critical",
+     "displayName": "Living Bomb",
+     "parentDisplayName": "Living Bomb",
+     "includedInFullDps": false
+    }
+   ]
+  },
+  {
+   "group": "xml:1:7",
+   "text": "Firestorm · xml:1:7 · 有效伤害模式 EFFECTIVE，仅切换 enemyIsBoss，沿用该组原连法。首领设置会改变敌方条件，未拆分各项因素。\n非首领 · DPS 15216.2（0.0%） · 每秒耗蓝 145.5 / 回复 74.7 · 净值 -70.8\n普通首领 · DPS 9949.1（-34.6%） · 每秒耗蓝 145.5 / 回复 74.7 · 净值 -70.8\n仅为该技能的持续使用估算，未计其他技能并发、受击和药剂，不能保证不断蓝。"
+  }
+ ],
+ "trace": {
+  "goals": [
+   {
+    "version": 1,
+    "requirements": [
+     "找出当前武器组里实测伤害最高的技能组",
+     "对比普通战斗和打首领时的输出",
+     "再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据"
+    ]
+   }
+  ],
+  "plan": [
+   "resolve_damage_basis",
+   "get_skill_breakdown",
+   "compare_supports"
+  ],
+  "attempts": [
+   {
+    "tool": "update_goal",
+    "ok": true
+   },
+   {
+    "tool": "resolve_damage_basis",
+    "ok": true
+   },
+   {
+    "tool": "get_skill_breakdown",
+    "ok": true
+   },
+   {
+    "tool": "compare_supports",
+    "ok": true
+   }
+  ],
+  "pending": [],
+  "revised": false
+ },
+ "reason": "timeout",
+ "status": "timeout",
+ "model": "gpt-6.2-sol",
+ "snapshot": "16ff9979beae3ddfe8ecdea2d4980c3f149b8ac809799c4537dcab65b8bb3ad9",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 100007,
+ "providerError": "TimeoutError",
+ "requests": [
+  {
+   "ms": 4,
+   "prompt": "4e6530acd45fc6e567b02487b91a30b047b8742249ebe9e0906d164850f53cd9",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "activate_skills",
+     "arguments": "{\"domains\":[\"damage\",\"supports\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 3981,
+   "prompt": "41ef77d90b8fed79db774b35e8d8e40af6779e26cb6efb0a9b414d0f96e098a6",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7",
+   "calls": [
+    {
+     "name": "update_goal",
+     "arguments": "{\"requirements\":[\"找出当前武器组里实测伤害最高的技能组\",\"对比普通战斗和打首领时的输出\",\"再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据\"],\"checks\":[\"resolve_damage_basis\",\"get_skill_breakdown\",\"compare_supports\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 7283,
+   "prompt": "7195e2bfe08b8e36e41758df1749935f9e0e4b203e050e897ba5d7c018c051b4",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7",
+   "calls": [
+    {
+     "name": "resolve_damage_basis",
+     "arguments": "{\"scope\": \"highest\"}"
+    },
+    {
+     "name": "get_skill_breakdown",
+     "arguments": "{}"
+    }
+   ]
+  },
+  {
+   "ms": 59589,
+   "prompt": "47fe514ec8752c2b55ee827700b0fa5d47b908ddddcf90d6c6e1849d9d9945bd",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7",
+   "calls": [
+    {
+     "name": "compare_supports",
+     "arguments": "{\"groupId\":\"xml:1:7\",\"experiment\":\"boss\"}"
+    }
+   ]
+  },
+  {
+   "ms": 74572,
+   "prompt": "f84cfba8c4f8254bd24af07279ad22a854003fe7d2a8542d96a4a28390b8eddc",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7"
+  }
+ ],
+ "assessment": {
+  "id": "dc7e0fab",
+  "sample": "control",
+  "engine": "host",
+  "round": 2,
+  "question": 4,
+  "status": "timeout",
+  "seconds": 100.01,
+  "requests": 5,
+  "score": "----",
+  "review": "TimeoutError",
+  "replay": false
+ }
+}

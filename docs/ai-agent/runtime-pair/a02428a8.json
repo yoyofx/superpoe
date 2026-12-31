@@ -1,0 +1,1054 @@
+{
+ "text": "找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。",
+ "answer": "当前武器组 1 的最高伤害技能组是 Firestorm。按伤害，最不能拆的是 Concentrated Area；按续航，最不能拆的是 Zarokh's Refrain。\n\nPoB2 在 COMBAT 模式下尝试了全部 17 个技能组，其中 6 组返回可排名的伤害。Firestorm 以 18,267.6 DPS 居首，领先 Spark（7,843.5）和第二套 Power Siphon（5,988.3）。技能列表里的 Firestorm 是 16,219.4 DPS，和逐组试算口径不同；以下都不是全构筑 DPS。\n\n打首领：保持原连法，在 EFFECTIVE 模式下只切换首领设置。非首领是 20,543.5 DPS，普通首领是 17,736.6 DPS，下降 13.7%。两种场景都是每秒耗蓝 87.3、回复 82.4，净亏 4.9。\n\n逐颗移除：每次从原连法独立测试，使用 COMBAT 模式。原连法为 18,267.6 DPS；各次回复均为 82.4 蓝/秒。\n\n- Concentrated Area：降到 14,050.4 DPS（−23.1%）；耗蓝 87.3/秒，净亏 4.9。保伤害就别拆。\n- Zarokh's Refrain：DPS 不变；耗蓝升到 302.4/秒，净亏 220.0。保续航就别拆。\n- Morgana's Tempest：DPS 不变；耗蓝 87.3/秒，净亏 4.9。单拆没有测到省蓝。\n- Rising Tempest：DPS 不变；耗蓝降到 72.8/秒，净回 9.6。\n- Prolonged Duration II：DPS 不变；耗蓝降到 72.8/秒，净回 9.6。\n\n如果只想缓解缺蓝，优先从后两颗里选一颗试拆。这个结果只估算 Firestorm 的持续耗蓝，没计入其他技能、受击或药剂；也不代表范围、持续时间等实战表现不变。",
+ "events": [
+  {
+   "loaded": [
+    "damage",
+    "supports"
+   ],
+   "available": [
+    "update_goal",
+    "design_build",
+    "probe_modifier",
+    "skill_explain_build",
+    "skill_check_build",
+    "compare_supports",
+    "resolve_damage_basis",
+    "evaluate_passive_path",
+    "plan_passives",
+    "plan_growth",
+    "plan_refunds",
+    "get_build_summary",
+    "get_skill_breakdown",
+    "get_damage_structure",
+    "inspect_build_health",
+    "compare_combat_scenarios",
+    "compare_affix_investment",
+    "find_build_passive",
+    "inspect_equipped_item",
+    "list_build_gems",
+    "evaluate_equipment_removal",
+    "prepare_trade_query",
+    "optimize_build"
+   ]
+  },
+  {
+   "checks": [
+    "resolve_damage_basis",
+    "compare_supports"
+   ],
+   "pending": [
+    "resolve_damage_basis",
+    "compare_supports"
+   ],
+   "requirements": [
+    "当前武器组里实测伤害最高的技能组",
+    "对比普通战斗和打首领时的输出",
+    "逐颗移除辅助",
+    "给出伤害和耗蓝依据"
+   ]
+  },
+  {
+   "status": "trial",
+   "basisHandle": "basis-1",
+   "autoBasis": {
+    "groupId": "xml:1:7",
+    "name": "Firestorm",
+    "source": "trial",
+    "dps": 18267.645,
+    "mode": "COMBAT",
+    "ranking": [
+     {
+      "groupId": "xml:1:7",
+      "name": "Firestorm",
+      "source": "trial",
+      "dps": 18267.645,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:10",
+      "name": "Spark",
+      "source": "trial",
+      "dps": 7843.4831854286,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:5",
+      "name": "Power Siphon",
+      "source": "trial",
+      "dps": 5988.2742,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:15",
+      "name": "Orb of Storms",
+      "source": "trial",
+      "dps": 5574.17581875,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:2",
+      "name": "Power Siphon",
+      "source": "trial",
+      "dps": 4617.808875,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:14",
+      "name": "Frost Bomb",
+      "source": "trial",
+      "dps": 2677.5929487179,
+      "mode": "COMBAT"
+     }
+    ],
+    "attempted": 17,
+    "total": 17
+   },
+   "groupId": "xml:1:7",
+   "mode": "COMBAT",
+   "weaponSet": 1,
+   "objective": "SkillDPS",
+   "parent": "base",
+   "choices": [
+    {
+     "id": "xml:1:1",
+     "label": "Elemental Storm",
+     "full": false
+    },
+    {
+     "id": "xml:1:2",
+     "label": "Power Siphon",
+     "full": false
+    },
+    {
+     "id": "xml:1:3",
+     "label": "Pinnacle of Power",
+     "full": false
+    },
+    {
+     "id": "xml:1:4",
+     "label": "Purity of Fire",
+     "full": false
+    },
+    {
+     "id": "xml:1:5",
+     "label": "Power Siphon",
+     "full": false
+    },
+    {
+     "id": "xml:1:6",
+     "label": "Pinnacle of Power",
+     "full": false
+    },
+    {
+     "id": "xml:1:7",
+     "label": "Firestorm",
+     "full": false
+    },
+    {
+     "id": "xml:1:8",
+     "label": "Cast on Elemental Ailment",
+     "full": false
+    },
+    {
+     "id": "xml:1:9",
+     "label": "Trinity",
+     "full": false
+    },
+    {
+     "id": "xml:1:10",
+     "label": "Spark",
+     "full": false
+    },
+    {
+     "id": "xml:1:11",
+     "label": "Cast on Critical",
+     "full": false
+    },
+    {
+     "id": "xml:1:12",
+     "label": "Charge Regulation",
+     "full": false
+    },
+    {
+     "id": "xml:1:13",
+     "label": "Siphon Elements",
+     "full": false
+    },
+    {
+     "id": "xml:1:14",
+     "label": "Frost Bomb",
+     "full": false
+    },
+    {
+     "id": "xml:1:15",
+     "label": "Orb of Storms",
+     "full": false
+    },
+    {
+     "id": "xml:1:16",
+     "label": "Mana Remnants",
+     "full": false
+    },
+    {
+     "id": "xml:1:17",
+     "label": "Elemental Storm",
+     "full": false
+    }
+   ],
+   "values": {
+    "TotalEHP": 17657.741450834,
+    "Life": 1389,
+    "EnergyShield": 3968,
+    "Mana": 2240,
+    "Armour": 873,
+    "Evasion": 1107,
+    "FireResist": 75,
+    "ColdResist": 75,
+    "LightningResist": 75,
+    "ChaosResist": 44,
+    "FullDPS": null,
+    "SkillDPS": 18267.645
+   },
+   "actor": "player",
+   "source": "skill",
+   "contributors": []
+  },
+  {
+   "source": "PoB2",
+   "fullDps": null,
+   "fullDpsAvailable": false,
+   "allDps": 42754.451330774,
+   "matchingCount": 14,
+   "skills": [
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 16219.41808125,
+     "groupId": "xml:1:7",
+     "hidden": false,
+     "kind": "main",
+     "name": "Firestorm",
+     "parentSkillName": "Firestorm",
+     "runtimeGroupIndex": 7,
+     "skillId": "FirestormPlayer",
+     "skillType": "spell",
+     "displayName": "Firestorm",
+     "parentDisplayName": "Firestorm",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 6184.4328129343,
+     "groupId": "xml:1:10",
+     "hidden": false,
+     "kind": "main",
+     "name": "Spark",
+     "parentSkillName": "Spark",
+     "runtimeGroupIndex": 10,
+     "skillId": "SparkPlayer",
+     "skillType": "spell",
+     "displayName": "Spark",
+     "parentDisplayName": "Spark",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 4395.153175875,
+     "groupId": "xml:1:15",
+     "hidden": false,
+     "kind": "main",
+     "name": "Orb of Storms",
+     "parentSkillName": "Orb of Storms",
+     "runtimeGroupIndex": 15,
+     "skillId": "OrbOfStormsPlayer",
+     "skillType": "spell",
+     "displayName": "Orb of Storms",
+     "parentDisplayName": "Orb of Storms",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 4356.7642192093,
+     "groupId": "xml:1:5",
+     "hidden": false,
+     "kind": "main",
+     "name": "Power Siphon",
+     "parentSkillName": "Power Siphon",
+     "runtimeGroupIndex": 5,
+     "skillId": "PowerSiphonPlayer",
+     "skillType": "spell",
+     "displayName": "Power Siphon",
+     "parentDisplayName": "Power Siphon",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 3236.249549211,
+     "groupId": "xml:1:2",
+     "hidden": false,
+     "kind": "main",
+     "name": "Power Siphon",
+     "parentSkillName": "Power Siphon",
+     "runtimeGroupIndex": 2,
+     "skillId": "PowerSiphonPlayer",
+     "skillType": "spell",
+     "displayName": "Power Siphon",
+     "parentDisplayName": "Power Siphon",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 4,
+     "count": 1,
+     "dps": 2922.920875,
+     "groupId": "xml:1:1",
+     "hidden": true,
+     "kind": "trigger",
+     "name": "Living Bolt (Spell)",
+     "parentSkillId": "SupportLivingLightningPlayerTwo",
+     "parentSkillName": "Living Lightning II",
+     "runtimeGroupIndex": 1,
+     "skillId": "LivingLightningZapSpellTwo",
+     "skillType": "spell",
+     "displayName": "Living Bolt (Spell)",
+     "parentDisplayName": "Living Lightning II",
+     "includedInFullDps": false
+    },
+    {
+     "count": 1,
+     "dps": 2137.7225665387,
+     "hidden": false,
+     "kind": "main",
+     "name": "Full Culling DPS",
+     "skillType": "other",
+     "displayName": "Full Culling DPS",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 1,
+     "count": 1,
+     "dps": 1954.6428525641,
+     "groupId": "xml:1:14",
+     "hidden": false,
+     "kind": "main",
+     "name": "Frost Bomb",
+     "parentSkillName": "Frost Bomb",
+     "runtimeGroupIndex": 14,
+     "skillId": "FrostBombPlayer",
+     "skillType": "spell",
+     "displayName": "Frost Bomb",
+     "parentDisplayName": "Frost Bomb",
+     "includedInFullDps": false
+    },
+    {
+     "count": 1,
+     "dps": 754.7654396423,
+     "hidden": false,
+     "kind": "dot",
+     "name": "Best Ignite DPS",
+     "skillType": "other",
+     "displayName": "Best Ignite DPS",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 3,
+     "count": 1,
+     "dps": 522.6348276,
+     "groupId": "xml:1:11",
+     "hidden": false,
+     "kind": "trigger",
+     "name": "Comet",
+     "parentSkillName": "Comet",
+     "runtimeGroupIndex": 11,
+     "skillId": "CometPlayer",
+     "skillType": "spell",
+     "trigger": "Cast on Critical",
+     "displayName": "Comet",
+     "parentDisplayName": "Comet",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 3,
+     "count": 1,
+     "dps": 25.727437499491,
+     "groupId": "xml:1:8",
+     "hidden": false,
+     "kind": "trigger",
+     "name": "Arc",
+     "parentSkillName": "Arc",
+     "runtimeGroupIndex": 8,
+     "skillId": "ArcPlayer",
+     "skillType": "spell",
+     "trigger": "Cast on Elemental Ailment",
+     "displayName": "Arc",
+     "parentDisplayName": "Arc",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 3,
+     "count": 1,
+     "dps": 17.140467767857,
+     "groupId": "xml:1:1",
+     "hidden": true,
+     "kind": "trigger",
+     "name": "Living Bolt (Attack)",
+     "parentSkillId": "SupportLivingLightningPlayerTwo",
+     "parentSkillName": "Living Lightning II",
+     "runtimeGroupIndex": 1,
+     "skillId": "LivingLightningZapAttackTwo",
+     "skillType": "attack",
+     "displayName": "Living Bolt (Attack)",
+     "parentDisplayName": "Living Lightning II",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 2,
+     "count": 1,
+     "dps": 16.37952219,
+     "groupId": "xml:1:11",
+     "hidden": false,
+     "kind": "trigger",
+     "name": "Living Bomb",
+     "parentSkillName": "Living Bomb",
+     "runtimeGroupIndex": 11,
+     "skillId": "LivingBombPlayer",
+     "skillType": "spell",
+     "trigger": "Cast on Critical",
+     "displayName": "Living Bomb",
+     "parentDisplayName": "Living Bomb",
+     "includedInFullDps": false
+    },
+    {
+     "activeSkillIndex": 4,
+     "count": 1,
+     "dps": 10.49950349222,
+     "groupId": "xml:1:8",
+     "hidden": false,
+     "kind": "trigger",
+     "name": "Ice Nova",
+     "parentSkillName": "Ice Nova",
+     "runtimeGroupIndex": 8,
+     "skillId": "IceNovaPlayer",
+     "skillType": "spell",
+     "trigger": "Cast on Elemental Ailment",
+     "displayName": "Ice Nova",
+     "parentDisplayName": "Ice Nova",
+     "includedInFullDps": false
+    }
+   ]
+  },
+  {
+   "activeSkillSetId": "1",
+   "groups": [
+    {
+     "groupId": "xml:1:1",
+     "gems": [
+      {
+       "name": "Elemental Storm",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Living Lightning II",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Electromagnetism",
+       "enabled": true,
+       "gemIndex": 3
+      },
+      {
+       "name": "Magnified Area II",
+       "enabled": true,
+       "gemIndex": 4
+      },
+      {
+       "name": "Cooldown Recovery II",
+       "enabled": true,
+       "gemIndex": 5
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:2",
+     "gems": [
+      {
+       "name": "Power Siphon",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Charge Profusion II",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Rising Tempest",
+       "enabled": true,
+       "gemIndex": 3
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:3",
+     "gems": [
+      {
+       "name": "Pinnacle of Power",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Prolonged Duration II",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Heightened Charges",
+       "enabled": true,
+       "gemIndex": 3
+      },
+      {
+       "name": "Cooldown Recovery II",
+       "enabled": true,
+       "gemIndex": 4
+      },
+      {
+       "name": "Cold Mastery",
+       "enabled": true,
+       "gemIndex": 5
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:4",
+     "gems": [
+      {
+       "name": "Purity of Fire",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Vitality II",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Warm Blooded",
+       "enabled": true,
+       "gemIndex": 3
+      },
+      {
+       "name": "Cool Headed",
+       "enabled": true,
+       "gemIndex": 4
+      },
+      {
+       "name": "Mysticism II",
+       "enabled": true,
+       "gemIndex": 5
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:5",
+     "gems": [
+      {
+       "name": "Power Siphon",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Pinpoint Critical",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Zenith II",
+       "enabled": true,
+       "gemIndex": 3
+      },
+      {
+       "name": "Rakiata's Flow",
+       "enabled": true,
+       "gemIndex": 4
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:6",
+     "gems": [
+      {
+       "name": "Pinnacle of Power",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Cold Mastery",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Compressed Duration II",
+       "enabled": true,
+       "gemIndex": 3
+      },
+      {
+       "name": "Considered Casting",
+       "enabled": true,
+       "gemIndex": 4
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:7",
+     "gems": [
+      {
+       "name": "Firestorm",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Zarokh's Refrain",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Morgana's Tempest",
+       "enabled": true,
+       "gemIndex": 3
+      },
+      {
+       "name": "Rising Tempest",
+       "enabled": true,
+       "gemIndex": 4
+      },
+      {
+       "name": "Concentrated Area",
+       "enabled": true,
+       "gemIndex": 5
+      },
+      {
+       "name": "Prolonged Duration II",
+       "enabled": true,
+       "gemIndex": 6
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:8",
+     "gems": [
+      {
+       "name": "Cast on Elemental Ailment",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Enfeeble",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Abiding Hex",
+       "enabled": true,
+       "gemIndex": 3
+      },
+      {
+       "name": "Arc",
+       "enabled": true,
+       "gemIndex": 4
+      },
+      {
+       "name": "Ice Nova",
+       "enabled": true,
+       "gemIndex": 5
+      },
+      {
+       "name": "Efficiency II",
+       "enabled": true,
+       "gemIndex": 6
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:9",
+     "gems": [
+      {
+       "name": "Trinity",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Dialla's Desire",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Uhtred's Omen",
+       "enabled": true,
+       "gemIndex": 3
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:10",
+     "gems": [
+      {
+       "name": "Spark",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Pierce III",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Projectile Acceleration III",
+       "enabled": true,
+       "gemIndex": 3
+      },
+      {
+       "name": "Pinpoint Critical",
+       "enabled": true,
+       "gemIndex": 4
+      },
+      {
+       "name": "Rapid Casting II",
+       "enabled": true,
+       "gemIndex": 5
+      },
+      {
+       "name": "Unleash",
+       "enabled": true,
+       "gemIndex": 6
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:11",
+     "gems": [
+      {
+       "name": "Cast on Critical",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Living Bomb",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Comet",
+       "enabled": true,
+       "gemIndex": 3
+      },
+      {
+       "name": "Spell Cascade",
+       "enabled": true,
+       "gemIndex": 4
+      },
+      {
+       "name": "Rising Tempest",
+       "enabled": true,
+       "gemIndex": 5
+      },
+      {
+       "name": "Uhtred's Augury",
+       "enabled": true,
+       "gemIndex": 6
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:12",
+     "gems": [
+      {
+       "name": "Charge Regulation",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Uhtred's Exodus",
+       "enabled": true,
+       "gemIndex": 2
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:13",
+     "gems": [
+      {
+       "name": "Siphon Elements",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Harmonic Remnants II",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Remnant Potency III",
+       "enabled": true,
+       "gemIndex": 3
+      },
+      {
+       "name": "Fire Mastery",
+       "enabled": true,
+       "gemIndex": 4
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:14",
+     "gems": [
+      {
+       "name": "Frost Bomb",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Spell Echo",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Overabundance I",
+       "enabled": true,
+       "gemIndex": 3
+      },
+      {
+       "name": "Short Fuse II",
+       "enabled": true,
+       "gemIndex": 4
+      },
+      {
+       "name": "Harmonic Remnants II",
+       "enabled": true,
+       "gemIndex": 5
+      },
+      {
+       "name": "Cooldown Recovery II",
+       "enabled": true,
+       "gemIndex": 6
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:15",
+     "gems": [
+      {
+       "name": "Orb of Storms",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Arbiter's Ignition",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Zenith II",
+       "enabled": true,
+       "gemIndex": 3
+      },
+      {
+       "name": "Overabundance II",
+       "enabled": true,
+       "gemIndex": 4
+      },
+      {
+       "name": "Unleash",
+       "enabled": true,
+       "gemIndex": 5
+      },
+      {
+       "name": "Overcharge",
+       "enabled": true,
+       "gemIndex": 6
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:16",
+     "gems": [
+      {
+       "name": "Mana Remnants",
+       "enabled": true,
+       "gemIndex": 1
+      },
+      {
+       "name": "Harmonic Remnants II",
+       "enabled": true,
+       "gemIndex": 2
+      },
+      {
+       "name": "Remnant Potency I",
+       "enabled": true,
+       "gemIndex": 3
+      }
+     ]
+    },
+    {
+     "groupId": "xml:1:17",
+     "gems": [
+      {
+       "name": "Elemental Storm",
+       "enabled": true,
+       "gemIndex": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "group": "xml:1:7",
+   "text": "Firestorm · xml:1:7 · 有效伤害模式 EFFECTIVE，仅切换 enemyIsBoss，沿用该组原连法。首领设置会改变敌方条件，未拆分各项因素。\n非首领 · DPS 20543.5（0.0%） · 每秒耗蓝 87.3 / 回复 82.4 · 净值 -4.9\n普通首领 · DPS 17736.6（-13.7%） · 每秒耗蓝 87.3 / 回复 82.4 · 净值 -4.9\n仅为该技能的持续使用估算，未计其他技能并发、受击和药剂，不能保证不断蓝。"
+  },
+  {
+   "group": "xml:1:7",
+   "text": "Firestorm · xml:1:7 · 战斗模式 COMBAT，逐个移除已装辅助并复算，保留原构筑。\n当前连法 · DPS 18267.6（0.0%） · 每秒耗蓝 87.3 / 回复 82.4 · 净值 -4.9\n去掉 Zarokh's Refrain · DPS 18267.6（0.0%） · 每秒耗蓝 302.4 / 回复 82.4 · 净值 -220.0\n去掉 Morgana's Tempest · DPS 18267.6（0.0%） · 每秒耗蓝 87.3 / 回复 82.4 · 净值 -4.9\n去掉 Rising Tempest · DPS 18267.6（0.0%） · 每秒耗蓝 72.8 / 回复 82.4 · 净值 9.6\n去掉 Concentrated Area · DPS 14050.4（-23.1%） · 每秒耗蓝 87.3 / 回复 82.4 · 净值 -4.9\n去掉 Prolonged Duration II · DPS 18267.6（0.0%） · 每秒耗蓝 72.8 / 回复 82.4 · 净值 9.6\n仅为该技能的持续使用估算，未计其他技能并发、受击和药剂，不能保证不断蓝。"
+  }
+ ],
+ "trace": {
+  "goals": [
+   {
+    "version": 1,
+    "requirements": [
+     "当前武器组里实测伤害最高的技能组",
+     "对比普通战斗和打首领时的输出",
+     "逐颗移除辅助",
+     "给出伤害和耗蓝依据"
+    ]
+   }
+  ],
+  "plan": [
+   "resolve_damage_basis",
+   "compare_supports"
+  ],
+  "attempts": [
+   {
+    "tool": "update_goal",
+    "ok": true
+   },
+   {
+    "tool": "resolve_damage_basis",
+    "ok": true
+   },
+   {
+    "tool": "get_skill_breakdown",
+    "ok": true
+   },
+   {
+    "tool": "list_build_gems",
+    "ok": true
+   },
+   {
+    "tool": "compare_supports",
+    "ok": true
+   },
+   {
+    "tool": "compare_supports",
+    "ok": true
+   }
+  ],
+  "pending": [],
+  "revised": false
+ },
+ "reason": null,
+ "status": "answered",
+ "model": "gpt-6.2-sol",
+ "snapshot": "172ef6c606311fd1c549b24da36dac2c62c4ba0b4feb00e42c50488e26306cf2",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 84661,
+ "providerError": null,
+ "requests": [
+  {
+   "ms": 11,
+   "prompt": "4ba453f5f92a1944b32f2cf3f0cee1287f3e961bf7f0ef8b3bd58badadd42522",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "activate_skills",
+     "arguments": "{\"domains\":[\"damage\",\"supports\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 3415,
+   "prompt": "89c14b264ce9a8daf128d8d3379d4d14bc08330656ff9a60e8510e9c194f3192",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7",
+   "calls": [
+    {
+     "name": "update_goal",
+     "arguments": "{\"checks\":[\"resolve_damage_basis\",\"compare_supports\"],\"requirements\":[\"当前武器组里实测伤害最高的技能组\",\"对比普通战斗和打首领时的输出\",\"逐颗移除辅助\",\"给出伤害和耗蓝依据\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 6565,
+   "prompt": "d806d12a2aecac04223f2416b142a4779dc97c0d35b3fa7773bf220f86e22cd6",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7",
+   "calls": [
+    {
+     "name": "resolve_damage_basis",
+     "arguments": "{\"scope\": \"highest\"}"
+    },
+    {
+     "name": "get_skill_breakdown",
+     "arguments": "{}"
+    }
+   ]
+  },
+  {
+   "ms": 50819,
+   "prompt": "3d5f48f183c07cfb708294017df9aa0db78328c5bed16e8ae689f1899db43a60",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7",
+   "calls": [
+    {
+     "name": "list_build_gems",
+     "arguments": "{}"
+    }
+   ]
+  },
+  {
+   "ms": 53382,
+   "prompt": "d8e78a6bb9fc2cd2fbeb6ce33ae2357f28223da284f243e17595157c7a91c7fa",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7",
+   "calls": [
+    {
+     "name": "compare_supports",
+     "arguments": "{\"experiment\": \"boss\", \"groupId\": \"xml:1:7\"}"
+    },
+    {
+     "name": "compare_supports",
+     "arguments": "{\"experiment\": \"remove_each\", \"groupId\": \"xml:1:7\"}"
+    }
+   ]
+  },
+  {
+   "ms": 71041,
+   "prompt": "3479c8a26932384e31716e2883b18a7b2360e2efb6c50b2897febcebbb6de89b",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7"
+  }
+ ],
+ "assessment": {
+  "id": "a02428a8",
+  "sample": "original",
+  "engine": "pi",
+  "round": 3,
+  "question": 4,
+  "status": "answered",
+  "seconds": 84.66,
+  "requests": 6,
+  "score": "1011",
+  "review": "未报告第 17 组未载入，其余首领和辅助结论有据",
+  "replay": false
+ }
+}

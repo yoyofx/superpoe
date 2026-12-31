@@ -1,4 +1,4 @@
-import type { TreeData } from '@/types/tree'
+import type { TreeData } from '../types/tree.js'
 
 type TreeClass = TreeData['constants']['classes'][string]
 

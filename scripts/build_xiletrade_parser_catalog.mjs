@@ -25,10 +25,15 @@ const parseJson = (source, file) => {
   }
 }
 
+const statRulesFile = path.join(dataRoot, 'StatRulesTwo.json')
+const statRules = readFileSync(statRulesFile)
+parseJson(statRules, statRulesFile)
+
 rmSync(outputRoot, { recursive: true, force: true })
 mkdirSync(outputRoot, { recursive: true })
 
-const manifest = { schemaVersion: 2, upstreamCommit: commit, languages: {} }
+cpSync(statRulesFile, path.join(outputRoot, 'StatRulesTwo.json'))
+const manifest = { schemaVersion: 2, upstreamCommit: commit, languages: {}, statRulesSha256: sha256(statRules) }
 for (const language of languages) {
   const languageOutput = path.join(outputRoot, language)
   mkdirSync(languageOutput, { recursive: true })

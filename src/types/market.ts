@@ -125,6 +125,8 @@ export interface TradeStatResolutionSnapshot {
   baseStatId?: string
   optionId?: string
   candidateStatIds: string[]
+  /** All candidates are interchangeable for this modifier in the target catalog. */
+  matchAnyCandidate?: boolean
   source: LibraryModifierSource
   catalogTemplate?: string
   valueMode: 'numeric' | 'presence' | 'fixed-option'
@@ -205,10 +207,13 @@ export interface CanonicalEquipmentItem {
 
 export interface ParsedItemModifierEvidence {
   displayOrder: number
+  affixKind?: 'prefix' | 'suffix'
   group: LibraryModifierGroup
   sourceTags: LibraryModifierTag[]
   original: LibraryLocalizedText & { locale: LibraryTextLocale }
   canonicalText?: string
+  /** Numeric query value after excluding fixed literals and combining paired rolls. Null means no numeric filter. */
+  tradeValue?: number | null
   currentValues: number[]
   tierRanges: Array<{ min: number; max: number }>
   queryStatId?: string
@@ -694,6 +699,7 @@ export interface TradePriceCheckModifier {
   lines: string[]
   localizedLines?: string[]
   searchable: boolean
+  alternativeCount?: number
   valueMode: 'numeric' | 'presence' | 'fixed-option'
   currentValue?: number
 }
@@ -826,6 +832,8 @@ export interface TradePriceCheckCriteria {
 export interface TradePriceCheckSearchRequest extends TradePriceCheckPrepareRequest {
   leagueId: string
   criteria: TradePriceCheckCriteria
+  openInTradeCenter?: boolean
+  previewListings?: boolean
 }
 
 export interface TradeLeague {
@@ -833,7 +841,27 @@ export interface TradeLeague {
   text: string
 }
 
+export interface TradeListingPreview {
+  id: string
+  name: string
+  baseType: string
+  price: MarketPriceSnapshot | null
+  rarity?: MarketPageListingRarity
+  iconUrl?: string
+  weaponStats?: MarketPageWeaponStats
+  defenseStats?: MarketPageDefenseStats
+  summaryStats?: string[]
+  detailLines?: string[]
+  affixGroups?: MarketPageAffixGroup[]
+  /** True when the official listing contains a short-lived hideout whisper token. */
+  hideoutAvailable: boolean
+}
+
 export interface TradeSearchResult {
+  /** Present when the listing preview was fetched successfully. */
+  preview?: TradeListingPreview[]
+  /** Main-process context used to request a hideout whisper for a preview listing. */
+  priceCheckContextId?: string
   searchId: string
   url: string
   total: number
@@ -917,6 +945,7 @@ export type PriceCheckCaptureErrorCode =
   | 'copy-timeout'
 
 export interface PriceCheckContextState {
+  listingsFetchedAt?: number
   generation: number
   realm: MarketRealm
   language: 'en' | 'zh-rCN' | 'zh-rTW' | 'ko-KR'

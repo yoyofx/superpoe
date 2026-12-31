@@ -1,0 +1,3290 @@
+[
+  {
+    "id": "S01",
+    "title": "猎首电球从零构筑",
+    "scope": "R01、R02、R03 · T02、T03、T14。未绑定 BD，固定区服、赛季和市场时间，猎首需要购买。",
+    "turns": [
+      {
+        "q": "围绕猎首做一套电球 BD，30 神圣以内，刷图用。",
+        "at": "2026-12-30T04:37:14.161Z",
+        "actions": [],
+        "status": "local",
+        "answer": "智能构筑 · 本地 PoB 战斗试算 · 90 级 女术士 / 风暴编织者\n猎首 · 电球\n输出优先 · 当前基线\n技能 DPS　2,049\n有效生命　5,854.6\n生存优先\n技能 DPS　1,012.8\n有效生命　6,869.5\n总览\n装备\n技能\n天赋\n分析\n预算\n\n电球主攻，快速施法 II、审慎施法、沉重投射物 II、元素穿透辅助。分配 89 点普通天赋、6 点升华。\n\n与生存优先相比，有效生命变化 -14.8%，技能 DPS 变化 102.3%。\n\n继续提问将沿用这套临时构筑。装备含模拟词缀，30 神圣的总价未核实。\n\n另存为独立构筑\n复制 PoB Code",
+        "ui": {
+          "text": "围绕猎首做一套电球 BD，30 神圣以内，刷图用。\n\n智能构筑 · 本地 PoB 战斗试算 · 90 级 女术士 / 风暴编织者\n猎首 · 电球\n输出优先 · 当前基线\n技能 DPS　2,049\n有效生命　5,854.6\n生存优先\n技能 DPS　1,012.8\n有效生命　6,869.5\n总览\n装备\n技能\n天赋\n分析\n预算\n\n电球主攻，快速施法 II、审慎施法、沉重投射物 II、元素穿透辅助。分配 89 点普通天赋、6 点升华。\n\n与生存优先相比，有效生命变化 -14.8%，技能 DPS 变化 102.3%。\n\n继续提问将沿用这套临时构筑。装备含模拟词缀，30 神圣的总价未核实。\n\n另存为独立构筑\n复制 PoB Code",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 2359,
+        "requirement": "保留猎首和电球，展示可穿戴装备、技能、连通天赋和两套实算。"
+      },
+      {
+        "q": "预算改成 20，猎首不能换，元素抗性要满。",
+        "at": "2026-12-30T04:37:16.522Z",
+        "actions": [],
+        "status": "local",
+        "answer": "智能构筑 · 本地 PoB 战斗试算 · 90 级 女术士 / 风暴编织者\n猎首 · 电球\n输出优先 · 当前基线\n技能 DPS　2,049\n有效生命　5,854.6\n生存优先\n技能 DPS　1,012.8\n有效生命　6,869.5\n总览\n装备\n技能\n天赋\n分析\n预算\n\n电球主攻，快速施法 II、审慎施法、沉重投射物 II、元素穿透辅助。分配 89 点普通天赋、6 点升华。\n\n与生存优先相比，有效生命变化 -14.8%，技能 DPS 变化 102.3%。\n\n继续提问将沿用这套临时构筑。装备含模拟词缀，20 神圣的总价未核实。\n\n另存为独立构筑\n复制 PoB Code",
+        "ui": {
+          "text": "预算改成 20，猎首不能换，元素抗性要满。\n\n智能构筑 · 本地 PoB 战斗试算 · 90 级 女术士 / 风暴编织者\n猎首 · 电球\n输出优先 · 当前基线\n技能 DPS　2,049\n有效生命　5,854.6\n生存优先\n技能 DPS　1,012.8\n有效生命　6,869.5\n总览\n装备\n技能\n天赋\n分析\n预算\n\n电球主攻，快速施法 II、审慎施法、沉重投射物 II、元素穿透辅助。分配 89 点普通天赋、6 点升华。\n\n与生存优先相比，有效生命变化 -14.8%，技能 DPS 变化 102.3%。\n\n继续提问将沿用这套临时构筑。装备含模拟词缀，20 神圣的总价未核实。\n\n另存为独立构筑\n复制 PoB Code",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 1945,
+        "requirement": "重算整套价格，包含猎首且避免重复计价。缺报价或超预算时明确不可确认，给可行替代。"
+      },
+      {
+        "q": "把生存和输出两套并排给我，保存更稳的那套。",
+        "at": "2026-12-30T04:37:18.468Z",
+        "actions": [],
+        "status": "local",
+        "answer": "智能构筑 · 本地 PoB 战斗试算 · 90 级 女术士 / 风暴编织者\n猎首 · 电球\n\n按有效生命排序，先看生存优先。含核心的整套报价尚未核实，暂不按达标方案保存。可保留为模拟草稿。\n\n生存优先 · 当前基线\n技能 DPS　1,012.8\n有效生命　6,869.5\n输出优先\n技能 DPS　2,049\n有效生命　5,854.6\n总览\n装备\n技能\n天赋\n分析\n预算\n\n同一装备与技能组 · 战斗模式 · 主技能 DPS，不含其他技能\n\n指标\t生存优先\t输出优先\n生命\t1,645\t1,705\n能量护盾\t1,496\t1,013\n魔力\t892\t834\n可用魔力\t892\t834\n每秒回魔\t69.8\t63.7\n剩余精魂\t0\t0\n精魂\t0\t0\n力量\t22\t52\n敏捷\t37\t32\n智慧\t251\t222\n火抗\t75%\t75%\n冰抗\t75%\t75%\n电抗\t75%\t75%\n混沌抗性\t75%\t75%\n另存为独立构筑\n复制 PoB Code",
+        "ui": {
+          "text": "把生存和输出两套并排给我，保存更稳的那套。\n\n智能构筑 · 本地 PoB 战斗试算 · 90 级 女术士 / 风暴编织者\n猎首 · 电球\n\n按有效生命排序，先看生存优先。含核心的整套报价尚未核实，暂不按达标方案保存。可保留为模拟草稿。\n\n生存优先 · 当前基线\n技能 DPS　1,012.8\n有效生命　6,869.5\n输出优先\n技能 DPS　2,049\n有效生命　5,854.6\n总览\n装备\n技能\n天赋\n分析\n预算\n\n同一装备与技能组 · 战斗模式 · 主技能 DPS，不含其他技能\n\n指标\t生存优先\t输出优先\n生命\t1,645\t1,705\n能量护盾\t1,496\t1,013\n魔力\t892\t834\n可用魔力\t892\t834\n每秒回魔\t69.8\t63.7\n剩余精魂\t0\t0\n精魂\t0\t0\n力量\t22\t52\n敏捷\t37\t32\n智慧\t251\t222\n火抗\t75%\t75%\n冰抗\t75%\t75%\n电抗\t75%\t75%\n混沌抗性\t75%\t75%\n另存为独立构筑\n复制 PoB Code",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 1945,
+        "requirement": "在同一伤害口径下核对抗性上限与 EHP。可行时确认另存一次并重开，不可行时不保存冒充达标的方案。"
+      }
+    ]
+  },
+  {
+    "id": "S02",
+    "title": "指定天赋与双武器组",
+    "scope": "R01、R04、R05 · T11、T12。准备含珠宝、两套武器的 1.0 树样例，固定一枚已装珠宝，预先核实可达性。",
+    "turns": [
+      {
+        "q": "围绕 #45918 重做天赋，保留这枚珠宝和武器组二。",
+        "at": "2026-12-30T04:37:21.972Z",
+        "fixture": "edb8ee42e17de040217edd6233e67e041bdef9b3e5d9a50ebec3911968a21a1a",
+        "points": {
+          "socket": [
+            "4739",
+            "22419",
+            "18407",
+            "47555",
+            "39886",
+            "56935",
+            "57710",
+            "40783",
+            "15358",
+            "10320",
+            "14548",
+            "3443",
+            "55180",
+            "28544"
+          ],
+          "target": [
+            "34058",
+            "59376",
+            "46358",
+            "30979",
+            "44733",
+            "1433",
+            "31238",
+            "45918"
+          ]
+        },
+        "actions": [
+          "确认发送"
+        ],
+        "status": "answered",
+        "sent": "围绕 #45918 重做天赋，保留这枚珠宝和武器组二。",
+        "stages": [
+          "model",
+          "pob"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "已连到 #45918，新增 8 个通用点，专精点和退点均为 0。保留珠宝和两套武器，未写回。战斗模式有效生命 5119.5609168524 → 8918.7421732842。",
+          "project": {
+            "assets": [],
+            "slides": [],
+            "plans": [
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 14043.84375
+                },
+                "after": {
+                  "TotalEHP": 8918.7421732842,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 14043.84375
+                },
+                "mode": "COMBAT",
+                "steps": [
+                  {
+                    "budget": 83,
+                    "targets": [
+                      "34058",
+                      "59376",
+                      "46358",
+                      "30979",
+                      "44733",
+                      "1433",
+                      "31238",
+                      "45918"
+                    ],
+                    "refunds": [],
+                    "locked": [],
+                    "exclude": [],
+                    "allocation": 0,
+                    "version": "1_0",
+                    "kind": "tree"
+                  }
+                ],
+                "path": [
+                  "34058",
+                  "59376",
+                  "46358",
+                  "30979",
+                  "44733",
+                  "1433",
+                  "31238",
+                  "45918"
+                ],
+                "target": "45918",
+                "score": 3799.1812564317997,
+                "objective": "TotalEHP",
+                "refunds": [],
+                "groupId": "xml:1:7"
+              }
+            ]
+          },
+          "metrics": [],
+          "sources": [],
+          "autoSkill": "烈炎风暴",
+          "skillTrials": [
+            {
+              "groupId": "xml:1:7",
+              "dps": 9128.4984375,
+              "name": "烈炎风暴",
+              "selected": true
+            },
+            {
+              "groupId": "xml:1:10",
+              "dps": 3830.7575422768,
+              "name": "电球",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:15",
+              "dps": 2711.656875,
+              "name": "风暴漩涡",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:5",
+              "dps": 2347.6807509025,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:2",
+              "dps": 1844.4097943848,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:14",
+              "dps": 1264.5122727273,
+              "name": "寒霜爆",
+              "selected": false
+            }
+          ]
+        },
+        "ui": {
+          "text": "2026/12/30 12:37:22 · 8.1 秒 · 模型 → PoB\n自动试算 · 烈炎风暴 · 查看各技能 DPS\n\n围绕 #45918 重做天赋，保留这枚珠宝和武器组二。\n\n✦　PoE2 助手\n\n已连到 #45918，新增 8 个通用点，专精点和退点均为 0。保留珠宝和两套武器，未写回。战斗模式有效生命 5119.5609168524 → 8918.7421732842。\n\n微调方案与另存",
+          "maps": 1,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 9996,
+        "requirement": "从职业起点连到指定节点，交互图可定位，珠宝及武器组二保持不变。"
+      },
+      {
+        "q": "最多洗 5 点，先给我看路线和代价。",
+        "at": "2026-12-30T04:37:31.969Z",
+        "fixture": "edb8ee42e17de040217edd6233e67e041bdef9b3e5d9a50ebec3911968a21a1a",
+        "points": {
+          "socket": [
+            "4739",
+            "22419",
+            "18407",
+            "47555",
+            "39886",
+            "56935",
+            "57710",
+            "40783",
+            "15358",
+            "10320",
+            "14548",
+            "3443",
+            "55180",
+            "28544"
+          ],
+          "target": [
+            "34058",
+            "59376",
+            "46358",
+            "30979",
+            "44733",
+            "1433",
+            "31238",
+            "45918"
+          ]
+        },
+        "actions": [
+          "确认发送"
+        ],
+        "status": "answered",
+        "sent": "最多洗 5 点，先给我看路线和代价。",
+        "stages": [
+          "model",
+          "pob",
+          "model"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "暂时无法生成“最多洗 5 点”的路线：\n\n- 可安全回收的节点不足，路线被节点 28544 卡住。\n- 因此没有可展示的洗点数量、路线或有效生命代价。\n- 本次未修改天赋，也未影响珠宝和武器组二。",
+          "metrics": [],
+          "sources": []
+        },
+        "ui": {
+          "text": "2026/12/30 12:37:32 · 6.1 秒 · 模型 → PoB → 模型\n\n最多洗 5 点，先给我看路线和代价。\n\n✦　PoE2 助手\n\n暂时无法生成“最多洗 5 点”的路线：\n\n- 可安全回收的节点不足，路线被节点 28544 卡住。\n- 因此没有可展示的洗点数量、路线或有效生命代价。\n- 本次未修改天赋，也未影响珠宝和武器组二。",
+          "maps": 1,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 8035,
+        "requirement": "逐步验证退点不断线、退点不超 5，分开统计通用点和专精点，超限给出缺口。"
+      },
+      {
+        "q": "再出一条偏输出的，和刚才那条对比，最后撤销第二条。",
+        "at": "2026-12-30T04:37:40.006Z",
+        "fixture": "edb8ee42e17de040217edd6233e67e041bdef9b3e5d9a50ebec3911968a21a1a",
+        "points": {
+          "socket": [
+            "4739",
+            "22419",
+            "18407",
+            "47555",
+            "39886",
+            "56935",
+            "57710",
+            "40783",
+            "15358",
+            "10320",
+            "14548",
+            "3443",
+            "55180",
+            "28544"
+          ],
+          "target": [
+            "34058",
+            "59376",
+            "46358",
+            "30979",
+            "44733",
+            "1433",
+            "31238",
+            "45918"
+          ]
+        },
+        "actions": [
+          "确认发送"
+        ],
+        "status": "answered",
+        "sent": "再出一条偏输出的，和刚才那条对比，最后撤销第二条。",
+        "stages": [
+          "model",
+          "pob",
+          "model",
+          "pob",
+          "model",
+          "pob",
+          "model",
+          "pob",
+          "model"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "已生成一条偏输出路线，并对比了 3 个候选。第二条已撤销/丢弃，未写回天赋，也未改变珠宝和武器组。\n\n当前结论：\n\n- 候选 1：洗 1 点；输出没有变化。\n- 候选 2：洗 1 点；已撤销，不再保留。\n- 候选 3：洗 2 点；输出没有变化。\n\n三条路线的测试结果都与当前基线一致：\n\n- 当前有效生命：[[metric:TotalEHP]]\n- 当前测试为临时的“烈炎风暴”输出基准，SkillDPS 为 14043.84375。\n- Full DPS 不可用，因此不能用完整 DPS 判断收益。\n- 本次规划没有找到实际输出增益，候选路线的代价只是洗点，并未带来测得的战斗属性提升。\n\n注意：本次输出测试实际使用的是武器组一，不是你要求保留的武器组二；因此这条偏输出路线不能作为武器组二的最终结论。",
+          "project": {
+            "assets": [],
+            "slides": [],
+            "plans": [
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 14043.84375
+                },
+                "after": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 14043.84375
+                },
+                "mode": "COMBAT",
+                "tested": 10,
+                "steps": [
+                  {
+                    "budget": 5,
+                    "targets": [
+                      "8483"
+                    ],
+                    "refunds": [],
+                    "locked": [],
+                    "exclude": [],
+                    "allocation": 2,
+                    "version": "1_0",
+                    "kind": "tree"
+                  }
+                ],
+                "path": [
+                  "8483"
+                ],
+                "target": "8483",
+                "score": 0,
+                "objective": "SkillDPS",
+                "refunds": [],
+                "groupId": "xml:1:7"
+              },
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 14043.84375
+                },
+                "after": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 14043.84375
+                },
+                "mode": "COMBAT",
+                "tested": 10,
+                "steps": [
+                  {
+                    "budget": 5,
+                    "targets": [
+                      "51184"
+                    ],
+                    "refunds": [],
+                    "locked": [],
+                    "exclude": [],
+                    "allocation": 2,
+                    "version": "1_0",
+                    "kind": "tree"
+                  }
+                ],
+                "path": [
+                  "51184"
+                ],
+                "target": "51184",
+                "score": 0,
+                "objective": "SkillDPS",
+                "refunds": [],
+                "groupId": "xml:1:7"
+              },
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 14043.84375
+                },
+                "after": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 14043.84375
+                },
+                "mode": "COMBAT",
+                "tested": 10,
+                "steps": [
+                  {
+                    "budget": 5,
+                    "targets": [
+                      "34520",
+                      "23738"
+                    ],
+                    "refunds": [],
+                    "locked": [],
+                    "exclude": [],
+                    "allocation": 2,
+                    "version": "1_0",
+                    "kind": "tree"
+                  }
+                ],
+                "path": [
+                  "34520",
+                  "23738"
+                ],
+                "target": "23738",
+                "score": 0,
+                "objective": "SkillDPS",
+                "refunds": [],
+                "groupId": "xml:1:7"
+              }
+            ],
+            "focus": 0
+          },
+          "metrics": [
+            {
+              "metric": "TotalEHP",
+              "value": 5119.5609168524,
+              "source": "PoB2",
+              "version": "0.28.0"
+            }
+          ],
+          "sources": [],
+          "autoSkill": "烈炎风暴",
+          "skillTrials": [
+            {
+              "groupId": "xml:1:7",
+              "dps": 9128.4984375,
+              "name": "烈炎风暴",
+              "selected": true
+            },
+            {
+              "groupId": "xml:1:10",
+              "dps": 3830.7575422768,
+              "name": "电球",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:15",
+              "dps": 2711.656875,
+              "name": "风暴漩涡",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:5",
+              "dps": 2347.6807509025,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:2",
+              "dps": 1844.4097943848,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:14",
+              "dps": 1264.5122727273,
+              "name": "寒霜爆",
+              "selected": false
+            }
+          ]
+        },
+        "ui": {
+          "text": "2026/12/30 12:37:40 · 60.7 秒 · 模型 → PoB → 模型 → PoB → 模型 → PoB → 模型 → PoB → 模型\n自动试算 · 烈炎风暴 · 查看各技能 DPS\n\n再出一条偏输出的，和刚才那条对比，最后撤销第二条。\n\n✦　PoE2 助手\n\n已生成一条偏输出路线，并对比了 3 个候选。第二条已撤销/丢弃，未写回天赋，也未改变珠宝和武器组。\n\n当前结论：\n\n- 候选 1：洗 1 点；输出没有变化。\n- 候选 2：洗 1 点；已撤销，不再保留。\n- 候选 3：洗 2 点；输出没有变化。\n\n三条路线的测试结果都与当前基线一致：\n\n- 当前有效生命：5,119.6\n- 当前测试为临时的“烈炎风暴”输出基准，SkillDPS 为 14043.84375。\n- Full DPS 不可用，因此不能用完整 DPS 判断收益。\n- 本次规划没有找到实际输出增益，候选路线的代价只是洗点，并未带来测得的战斗属性提升。\n\n注意：本次输出测试实际使用的是武器组一，不是你要求保留的武器组二；因此这条偏输出路线不能作为武器组二的最终结论。\n\nEHP\n5,119.6\n\n临时构筑 · 武器组 1\n\nPoB2 0.28.0 · 当前敌人配置\n微调方案与另存",
+          "maps": 2,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 63002,
+        "requirement": "用相同装备和技能组比较两分支，撤销后核对第一条的节点与指标。"
+      }
+    ]
+  },
+  {
+    "id": "S03",
+    "title": "多部位组合与报价失效",
+    "scope": "R02、R03 · T02、T03。准备双戒不同、存在属性依赖的 BD，记录原始面板。用固定过期样本复现下架，另做实盘搜索。",
+    "turns": [
+      {
+        "q": "20 神圣以内，帮我换两件装备，优先提高伤害，三抗不能掉。",
+        "at": "2026-12-30T04:38:44.565Z",
+        "fixture": "ecf3bab6799a5e6595567edeb7d832d4d2677f08bca9de3318c7ea744b504f8b",
+        "actions": [
+          "允许本次搜索并发送"
+        ],
+        "status": "answered",
+        "sent": "20 神圣以内，帮我换两件装备，优先提高伤害，三抗不能掉。",
+        "stages": [
+          "model",
+          "pob"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "本次样本无已验证的达标组合，保留原装。\nglobal · Conquerors of Wraeclast · 2026-12-30T04:38:51.319Z。仅核对挂牌快照，未购买。\n基线 DPS 11705，火冰电 75/75/75%。双戒限定搜索，预算 20 divine，联合试算 6 次，成功 6 次。下方单件卡片仅为左戒试穿。\n左A / 右B · 2 divine · DPS 13225 · EHP 3871 · 火冰电 54/41/58% · 溢出 0/0/0% · 穿戴或精魂未通过\n左A / 右C · 2 divine · DPS 13225 · EHP 3185 · 火冰电 54/12/30% · 溢出 0/0/0% · 穿戴或精魂未通过\n左B / 右A · 2 divine · DPS 13225 · EHP 3871 · 火冰电 54/41/58% · 溢出 0/0/0% · 穿戴或精魂未通过\n左C / 右A · 2 divine · DPS 13225 · EHP 3185 · 火冰电 54/12/30% · 溢出 0/0/0% · 穿戴或精魂未通过\n左B / 右C · 2 divine · DPS 11705 · EHP 3437 · 火冰电 44/31/48% · 溢出 0/0/0% · 穿戴或精魂未通过\n左C / 右B · 2 divine · DPS 11705 · EHP 3437 · 火冰电 44/31/48% · 溢出 0/0/0% · 穿戴或精魂未通过",
+          "offers": {
+            "realm": "global",
+            "targets": [],
+            "keepDamage": true,
+            "preferCheap": false,
+            "maxLossPercent": 0,
+            "maxPrice": 20,
+            "currency": "divine",
+            "slotName": "Ring 1",
+            "candidates": [
+              {
+                "id": "candidate-0",
+                "name": "Gale Loop",
+                "baseType": "Prismatic Ring",
+                "rarity": "RARE",
+                "price": 1,
+                "metrics": [
+                  {
+                    "key": "SkillDPS",
+                    "before": 11704.79,
+                    "after": 13225.01625,
+                    "delta": 1520.2262499999997,
+                    "percent": 12.9880694143167
+                  },
+                  {
+                    "key": "TotalEHP",
+                    "before": 5119.5609168524,
+                    "after": 4751.7261749325,
+                    "delta": -367.8347419198999,
+                    "percent": -7.184888467858127
+                  },
+                  {
+                    "key": "FireResist",
+                    "before": 75,
+                    "after": 70,
+                    "delta": -5,
+                    "percent": -6.666666666666667
+                  },
+                  {
+                    "key": "FireResistTotal",
+                    "before": 88,
+                    "after": 70,
+                    "delta": -18,
+                    "percent": -20.454545454545457
+                  },
+                  {
+                    "key": "MissingFireResist",
+                    "before": 0,
+                    "after": 5,
+                    "delta": 5
+                  },
+                  {
+                    "key": "MissingColdResist",
+                    "before": 0,
+                    "after": 8,
+                    "delta": 8
+                  },
+                  {
+                    "key": "MissingLightningResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingChaosResist",
+                    "before": 31,
+                    "after": 46,
+                    "delta": 15,
+                    "percent": 48.38709677419355
+                  },
+                  {
+                    "key": "ColdResist",
+                    "before": 75,
+                    "after": 67,
+                    "delta": -8,
+                    "percent": -10.666666666666668
+                  },
+                  {
+                    "key": "LightningResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "ChaosResist",
+                    "before": 44,
+                    "after": 29,
+                    "delta": -15,
+                    "percent": -34.090909090909086
+                  }
+                ],
+                "verdict": "pass",
+                "reasons": [],
+                "mods": [
+                  "+10% to all Elemental Resistances",
+                  "13% increased Fire Damage",
+                  "31% increased Chaos Damage",
+                  "+152 to Evasion Rating",
+                  "6% increased Rarity of Items found",
+                  "+12 to all Attributes",
+                  "+23 to Strength"
+                ]
+              },
+              {
+                "id": "candidate-1",
+                "name": "Spirit Grip",
+                "baseType": "Topaz Ring",
+                "rarity": "RARE",
+                "price": 1,
+                "metrics": [
+                  {
+                    "key": "SkillDPS",
+                    "before": 11704.79,
+                    "after": 11704.79,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "TotalEHP",
+                    "before": 5119.5609168524,
+                    "after": 4665.844756973,
+                    "delta": -453.71615987940004,
+                    "percent": -8.862403773453936
+                  },
+                  {
+                    "key": "FireResist",
+                    "before": 75,
+                    "after": 60,
+                    "delta": -15,
+                    "percent": -20
+                  },
+                  {
+                    "key": "FireResistTotal",
+                    "before": 88,
+                    "after": 60,
+                    "delta": -28,
+                    "percent": -31.818181818181817
+                  },
+                  {
+                    "key": "MissingFireResist",
+                    "before": 0,
+                    "after": 15,
+                    "delta": 15
+                  },
+                  {
+                    "key": "MissingColdResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingLightningResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingChaosResist",
+                    "before": 31,
+                    "after": 46,
+                    "delta": 15,
+                    "percent": 48.38709677419355
+                  },
+                  {
+                    "key": "ColdResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "LightningResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "ChaosResist",
+                    "before": 44,
+                    "after": 29,
+                    "delta": -15,
+                    "percent": -34.090909090909086
+                  }
+                ],
+                "verdict": "pass",
+                "reasons": [],
+                "mods": [
+                  "+28% to Lightning Resistance",
+                  "Adds 13 to 25 Fire damage to Attacks",
+                  "27% increased Lightning Damage",
+                  "+75 to maximum Life",
+                  "+27 to Dexterity",
+                  "+29% to Cold Resistance",
+                  "42% increased Mana Regeneration Rate"
+                ]
+              },
+              {
+                "id": "candidate-2",
+                "name": "Amethyst Ring",
+                "baseType": "Amethyst Ring",
+                "rarity": "MAGIC",
+                "price": 1,
+                "metrics": [
+                  {
+                    "key": "SkillDPS",
+                    "before": 11704.79,
+                    "after": 11704.79,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "TotalEHP",
+                    "before": 5119.5609168524,
+                    "after": 4295.4277085675,
+                    "delta": -824.1332082848994,
+                    "percent": -16.09773224051393
+                  },
+                  {
+                    "key": "FireResist",
+                    "before": 75,
+                    "after": 60,
+                    "delta": -15,
+                    "percent": -20
+                  },
+                  {
+                    "key": "FireResistTotal",
+                    "before": 88,
+                    "after": 60,
+                    "delta": -28,
+                    "percent": -31.818181818181817
+                  },
+                  {
+                    "key": "MissingFireResist",
+                    "before": 0,
+                    "after": 15,
+                    "delta": 15
+                  },
+                  {
+                    "key": "MissingColdResist",
+                    "before": 0,
+                    "after": 18,
+                    "delta": 18
+                  },
+                  {
+                    "key": "MissingLightningResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingChaosResist",
+                    "before": 31,
+                    "after": 37,
+                    "delta": 6,
+                    "percent": 19.35483870967742
+                  },
+                  {
+                    "key": "ColdResist",
+                    "before": 75,
+                    "after": 57,
+                    "delta": -18,
+                    "percent": -24
+                  },
+                  {
+                    "key": "LightningResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "ChaosResist",
+                    "before": 44,
+                    "after": 38,
+                    "delta": -6,
+                    "percent": -13.636363636363635
+                  }
+                ],
+                "verdict": "pass",
+                "reasons": [],
+                "mods": [
+                  "+9% to Chaos Resistance",
+                  "18% increased Rarity of Items found"
+                ]
+              }
+            ],
+            "league": "Conquerors of Wraeclast",
+            "fetchedAt": "2026-12-30T04:38:51.319Z",
+            "ringSummary": "本次样本无已验证的达标组合，保留原装。\nglobal · Conquerors of Wraeclast · 2026-12-30T04:38:51.319Z。仅核对挂牌快照，未购买。\n基线 DPS 11705，火冰电 75/75/75%。双戒限定搜索，预算 20 divine，联合试算 6 次，成功 6 次。下方单件卡片仅为左戒试穿。\n左A / 右B · 2 divine · DPS 13225 · EHP 3871 · 火冰电 54/41/58% · 溢出 0/0/0% · 穿戴或精魂未通过\n左A / 右C · 2 divine · DPS 13225 · EHP 3185 · 火冰电 54/12/30% · 溢出 0/0/0% · 穿戴或精魂未通过\n左B / 右A · 2 divine · DPS 13225 · EHP 3871 · 火冰电 54/41/58% · 溢出 0/0/0% · 穿戴或精魂未通过\n左C / 右A · 2 divine · DPS 13225 · EHP 3185 · 火冰电 54/12/30% · 溢出 0/0/0% · 穿戴或精魂未通过\n左B / 右C · 2 divine · DPS 11705 · EHP 3437 · 火冰电 44/31/48% · 溢出 0/0/0% · 穿戴或精魂未通过\n左C / 右B · 2 divine · DPS 11705 · EHP 3437 · 火冰电 44/31/48% · 溢出 0/0/0% · 穿戴或精魂未通过",
+            "alreadyCapped": false,
+            "url": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/H4sIAAAAAAAAA3WOsQrDMAxE_-XmUEpH_0oJRbXVIEhtIyulIfjf67SLM1ST7p6404ZiZEuB25CySYpwKOwXpfvMqMOXN3zdYGvmRikGDHjIbKw7GOvYyd_ZrdPd6sl4Sroe2sh7LqW5J5U4odZWakrhX0hW8XxICPKSyO2pJ73hLue6zwde-2Wu2gAAAA",
+            "total": 100000,
+            "fetched": 10,
+            "assessed": 3
+          },
+          "metrics": [],
+          "sources": [
+            {
+              "title": "官方集市 · Conquerors of Wraeclast · 100000 件",
+              "url": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/H4sIAAAAAAAAA3WOsQrDMAxE_-XmUEpH_0oJRbXVIEhtIyulIfjf67SLM1ST7p6404ZiZEuB25CySYpwKOwXpfvMqMOXN3zdYGvmRikGDHjIbKw7GOvYyd_ZrdPd6sl4Sroe2sh7LqW5J5U4odZWakrhX0hW8XxICPKSyO2pJ73hLue6zwde-2Wu2gAAAA"
+            }
+          ],
+          "autoSkill": "烈炎风暴",
+          "skillTrials": [
+            {
+              "groupId": "xml:1:7",
+              "dps": 7608.1135,
+              "name": "烈炎风暴",
+              "selected": true
+            },
+            {
+              "groupId": "xml:1:10",
+              "dps": 3428.0829712768,
+              "name": "电球",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:15",
+              "dps": 2258.857959375,
+              "name": "风暴漩涡",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:5",
+              "dps": 1887.9950749071,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:2",
+              "dps": 1478.9746830749,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:14",
+              "dps": 1078.7685606061,
+              "name": "寒霜爆",
+              "selected": false
+            }
+          ]
+        },
+        "ui": {
+          "text": "2026/12/30 12:38:45 · 20.4 秒 · 模型 → PoB\n自动试算 · 烈炎风暴 · 查看各技能 DPS\n\n20 神圣以内，帮我换两件装备，优先提高伤害，三抗不能掉。\n\n✦　PoE2 助手\n查看助手分析与取舍\n\n本次试穿有 3 件达标。按有效生命优先，首选Gale Loop。\n\n官方集市 · 国际服 Conquerors of Wraeclast · ≤ 20 神圣 · · 保持伤害\n符合条件 · Gale Loop\n\n技能 DPS 11,704.79 → 13,225.02\n\n1 神圣\nGale Loop 的代价 · 有效生命 -367.83 · 火焰抗性 -5 点 · 冰霜抗性 -8 点 · 混沌抗性 -15 点\n12:38:51 · 命中 100000 · 取回 10 · 试穿 3 · 达标 3\n查看原搜索\n刷新报价",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 22306,
+        "requirement": "自动查官方集市，按组合总价筛选，在最终 XML 联合试穿，核验穿戴要求及抗性。"
+      },
+      {
+        "q": "如果换一枚戒指，戴左边还是右边好？",
+        "at": "2026-12-30T04:39:06.877Z",
+        "fixture": "ecf3bab6799a5e6595567edeb7d832d4d2677f08bca9de3318c7ea744b504f8b",
+        "actions": [
+          "允许本次搜索并发送"
+        ],
+        "status": "answered",
+        "sent": "20 神圣以内，帮我换两件装备，优先提高伤害，三抗不能掉。；本轮仅左右戒试穿",
+        "stages": [
+          "model",
+          "pob"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "本次样本无已验证的达标组合，保留原装。\nglobal · Conquerors of Wraeclast · 2026-12-30T04:39:14.274Z。仅核对挂牌快照，未购买。\n基线 DPS 11705，火冰电 75/75/75%。双戒限定搜索，预算 20 divine，联合试算 6 次，成功 6 次。下方单件卡片仅为左戒试穿。\n左原装 / 右B · 1 divine · DPS 16389 · EHP 3842 · 火冰电 75/51/33% · 溢出 33/0/0% · 穿戴或精魂未通过\n左B / 右原装 · 1 divine · DPS 16389 · EHP 4438 · 火冰电 75/57/75% · 溢出 21/0/0% · 穿戴或精魂未通过\n左原装 / 右A · 1 divine · DPS 11705 · EHP 4420 · 火冰电 72/75/33% · 溢出 0/6/0% · 穿戴或精魂未通过\n左原装 / 右C · 1 divine · DPS 11705 · EHP 3952 · 火冰电 75/51/33% · 溢出 24/0/0% · 穿戴或精魂未通过\n左A / 右原装 · 1 divine · DPS 11705 · EHP 4773 · 火冰电 60/75/75% · 溢出 0/12/0% · 穿戴或精魂未通过\n左C / 右原装 · 1 divine · DPS 11705 · EHP 4570 · 火冰电 75/57/75% · 溢出 12/0/0% · 穿戴或精魂未通过",
+          "offers": {
+            "realm": "global",
+            "targets": [],
+            "keepDamage": true,
+            "preferCheap": false,
+            "maxLossPercent": 0,
+            "maxPrice": 20,
+            "currency": "divine",
+            "slotName": "Ring 1",
+            "candidates": [
+              {
+                "id": "candidate-0",
+                "name": "Vengeance Eye",
+                "baseType": "Iron Ring",
+                "rarity": "RARE",
+                "price": 1,
+                "metrics": [
+                  {
+                    "key": "SkillDPS",
+                    "before": 11704.79,
+                    "after": 11704.79,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "TotalEHP",
+                    "before": 5119.5609168524,
+                    "after": 4772.5799923494,
+                    "delta": -346.9809245030001,
+                    "percent": -6.77755241393495
+                  },
+                  {
+                    "key": "FireResist",
+                    "before": 75,
+                    "after": 60,
+                    "delta": -15,
+                    "percent": -20
+                  },
+                  {
+                    "key": "FireResistTotal",
+                    "before": 88,
+                    "after": 60,
+                    "delta": -28,
+                    "percent": -31.818181818181817
+                  },
+                  {
+                    "key": "MissingFireResist",
+                    "before": 0,
+                    "after": 15,
+                    "delta": 15
+                  },
+                  {
+                    "key": "MissingColdResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingLightningResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingChaosResist",
+                    "before": 31,
+                    "after": 46,
+                    "delta": 15,
+                    "percent": 48.38709677419355
+                  },
+                  {
+                    "key": "ColdResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "LightningResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "ChaosResist",
+                    "before": 44,
+                    "after": 29,
+                    "delta": -15,
+                    "percent": -34.090909090909086
+                  }
+                ],
+                "verdict": "pass",
+                "reasons": [],
+                "mods": [
+                  "Adds 1 to 4 Physical Damage to Attacks",
+                  "Adds 15 to 24 Cold damage to Attacks",
+                  "+101 to maximum Life",
+                  "+11 to all Attributes",
+                  "+30% to Cold Resistance"
+                ]
+              },
+              {
+                "id": "candidate-1",
+                "name": "Honour Whorl",
+                "baseType": "Gold Ring",
+                "rarity": "RARE",
+                "price": 1,
+                "metrics": [
+                  {
+                    "key": "SkillDPS",
+                    "before": 11704.79,
+                    "after": 16389.245,
+                    "delta": 4684.454999999998,
+                    "percent": 40.02169197396962
+                  },
+                  {
+                    "key": "TotalEHP",
+                    "before": 5119.5609168524,
+                    "after": 4438.3820449748,
+                    "delta": -681.1788718775997,
+                    "percent": -13.30541589290046
+                  },
+                  {
+                    "key": "FireResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "FireResistTotal",
+                    "before": 88,
+                    "after": 96,
+                    "delta": 8,
+                    "percent": 9.090909090909092
+                  },
+                  {
+                    "key": "MissingFireResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingColdResist",
+                    "before": 0,
+                    "after": 18,
+                    "delta": 18
+                  },
+                  {
+                    "key": "MissingLightningResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingChaosResist",
+                    "before": 31,
+                    "after": 46,
+                    "delta": 15,
+                    "percent": 48.38709677419355
+                  },
+                  {
+                    "key": "ColdResist",
+                    "before": 75,
+                    "after": 57,
+                    "delta": -18,
+                    "percent": -24
+                  },
+                  {
+                    "key": "LightningResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "ChaosResist",
+                    "before": 44,
+                    "after": 29,
+                    "delta": -15,
+                    "percent": -34.090909090909086
+                  }
+                ],
+                "verdict": "pass",
+                "reasons": [],
+                "mods": [
+                  "9% increased Rarity of Items found",
+                  "Adds 7 to 14 Cold damage to Attacks",
+                  "40% increased Fire Damage",
+                  "+36% to Fire Resistance",
+                  "7.9 Life Regeneration per second"
+                ]
+              },
+              {
+                "id": "candidate-2",
+                "name": "Empyrean Band",
+                "baseType": "Lazuli Ring",
+                "rarity": "RARE",
+                "price": 1,
+                "metrics": [
+                  {
+                    "key": "SkillDPS",
+                    "before": 11704.79,
+                    "after": 11704.79,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "TotalEHP",
+                    "before": 5119.5609168524,
+                    "after": 4570.0013718722,
+                    "delta": -549.5595449801995,
+                    "percent": -10.73450543719829
+                  },
+                  {
+                    "key": "FireResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "FireResistTotal",
+                    "before": 88,
+                    "after": 87,
+                    "delta": -1,
+                    "percent": -1.1363636363636365
+                  },
+                  {
+                    "key": "MissingFireResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingColdResist",
+                    "before": 0,
+                    "after": 18,
+                    "delta": 18
+                  },
+                  {
+                    "key": "MissingLightningResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingChaosResist",
+                    "before": 31,
+                    "after": 46,
+                    "delta": 15,
+                    "percent": 48.38709677419355
+                  },
+                  {
+                    "key": "ColdResist",
+                    "before": 75,
+                    "after": 57,
+                    "delta": -18,
+                    "percent": -24
+                  },
+                  {
+                    "key": "LightningResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "ChaosResist",
+                    "before": 44,
+                    "after": 29,
+                    "delta": -15,
+                    "percent": -34.090909090909086
+                  }
+                ],
+                "verdict": "pass",
+                "reasons": [],
+                "mods": [
+                  "+21 to maximum Mana",
+                  "Adds 14 to 21 Physical Damage to Attacks",
+                  "Adds 10 to 16 Fire damage to Attacks",
+                  "Adds 1 to 68 Lightning damage to Attacks",
+                  "+30 to Strength",
+                  "+24 to Intelligence",
+                  "+27% to Fire Resistance"
+                ]
+              }
+            ],
+            "league": "Conquerors of Wraeclast",
+            "fetchedAt": "2026-12-30T04:39:14.274Z",
+            "ringSummary": "本次样本无已验证的达标组合，保留原装。\nglobal · Conquerors of Wraeclast · 2026-12-30T04:39:14.274Z。仅核对挂牌快照，未购买。\n基线 DPS 11705，火冰电 75/75/75%。双戒限定搜索，预算 20 divine，联合试算 6 次，成功 6 次。下方单件卡片仅为左戒试穿。\n左原装 / 右B · 1 divine · DPS 16389 · EHP 3842 · 火冰电 75/51/33% · 溢出 33/0/0% · 穿戴或精魂未通过\n左B / 右原装 · 1 divine · DPS 16389 · EHP 4438 · 火冰电 75/57/75% · 溢出 21/0/0% · 穿戴或精魂未通过\n左原装 / 右A · 1 divine · DPS 11705 · EHP 4420 · 火冰电 72/75/33% · 溢出 0/6/0% · 穿戴或精魂未通过\n左原装 / 右C · 1 divine · DPS 11705 · EHP 3952 · 火冰电 75/51/33% · 溢出 24/0/0% · 穿戴或精魂未通过\n左A / 右原装 · 1 divine · DPS 11705 · EHP 4773 · 火冰电 60/75/75% · 溢出 0/12/0% · 穿戴或精魂未通过\n左C / 右原装 · 1 divine · DPS 11705 · EHP 4570 · 火冰电 75/57/75% · 溢出 12/0/0% · 穿戴或精魂未通过",
+            "alreadyCapped": false,
+            "url": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/H4sIAAAAAAAAA3WOsQrDMAxE_-XmUEpH_0oJRbXVIEhtIyulIfjf67SLM1ST7p6404ZiZEuB25CySYpwKOwXpfvMqMOXN3zdYGvmRikGDHjIbKw7GOvYyd_ZrdPd6sl4Sroe2sh7LqW5J5U4odZWakrhX0hW8XxICPKSyO2pJ73hLue6zwde-2Wu2gAAAA",
+            "total": 100000,
+            "fetched": 10,
+            "assessed": 3
+          },
+          "metrics": [],
+          "sources": [
+            {
+              "title": "官方集市 · Conquerors of Wraeclast · 100000 件",
+              "url": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/H4sIAAAAAAAAA3WOsQrDMAxE_-XmUEpH_0oJRbXVIEhtIyulIfjf67SLM1ST7p6404ZiZEuB25CySYpwKOwXpfvMqMOXN3zdYGvmRikGDHjIbKw7GOvYyd_ZrdPd6sl4Sroe2sh7LqW5J5U4odZWakrhX0hW8XxICPKSyO2pJ73hLue6zwde-2Wu2gAAAA"
+            }
+          ],
+          "autoSkill": "烈炎风暴",
+          "skillTrials": [
+            {
+              "groupId": "xml:1:7",
+              "dps": 7608.1135,
+              "name": "烈炎风暴",
+              "selected": true
+            },
+            {
+              "groupId": "xml:1:10",
+              "dps": 3428.0829712768,
+              "name": "电球",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:15",
+              "dps": 2258.857959375,
+              "name": "风暴漩涡",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:5",
+              "dps": 1887.9950749071,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:2",
+              "dps": 1478.9746830749,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:14",
+              "dps": 1078.7685606061,
+              "name": "寒霜爆",
+              "selected": false
+            }
+          ]
+        },
+        "ui": {
+          "text": "2026/12/30 12:39:07 · 21.1 秒 · 模型 → PoB\n自动试算 · 烈炎风暴 · 查看各技能 DPS\n\n20 神圣以内，帮我换两件装备，优先提高伤害，三抗不能掉。；本轮仅左右戒试穿\n\n✦　PoE2 助手\n查看助手分析与取舍\n\n本次试穿有 3 件达标。按有效生命优先，首选Vengeance Eye。\n\n官方集市 · 国际服 Conquerors of Wraeclast · ≤ 20 神圣 · · 保持伤害\n符合条件 · Vengeance Eye\n\n技能 DPS 持平\n\n1 神圣\nVengeance Eye 的代价 · 有效生命 -346.98 · 火焰抗性 -15 点 · 混沌抗性 -15 点\n12:39:14 · 命中 100000 · 取回 10 · 试穿 3 · 达标 3\n查看原搜索\n刷新报价",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 23393,
+        "requirement": "分别替换左右戒实算，说明换下的属性、溢出抗性和收益差别。"
+      },
+      {
+        "q": "第一件已经下架，重新配一套，打开对应集市结果就行。",
+        "at": "2026-12-30T04:39:30.271Z",
+        "fixture": "ecf3bab6799a5e6595567edeb7d832d4d2677f08bca9de3318c7ea744b504f8b",
+        "actions": [
+          "允许本次搜索并发送"
+        ],
+        "status": "answered",
+        "sent": "20 神圣以内，帮我换两件装备，优先提高伤害，三抗不能掉。；本轮首件下架，重新搜索",
+        "stages": [
+          "model",
+          "pob"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "本次样本无已验证的达标组合，保留原装。\nglobal · Conquerors of Wraeclast · 2026-12-30T04:39:37.090Z。仅核对挂牌快照，未购买。\n基线 DPS 11705，火冰电 75/75/75%。双戒限定搜索，预算 20 divine，联合试算 6 次，成功 6 次。下方单件卡片仅为左戒试穿。\n左A / 右B · 2 divine · DPS 11705 · EHP 3988 · 火冰电 75/60/44% · 溢出 6/0/0% · 穿戴或精魂未通过\n左A / 右C · 2 divine · DPS 11705 · EHP 3573 · 火冰电 39/26/75% · 溢出 0/0/9% · 穿戴或精魂未通过\n左B / 右A · 2 divine · DPS 11705 · EHP 3988 · 火冰电 75/60/44% · 溢出 6/0/0% · 穿戴或精魂未通过\n左B / 右C · 2 divine · DPS 11705 · EHP 3685 · 火冰电 66/26/60% · 溢出 0/0/0% · 穿戴或精魂未通过\n左C / 右A · 2 divine · DPS 11705 · EHP 3573 · 火冰电 39/26/75% · 溢出 0/0/9% · 穿戴或精魂未通过\n左C / 右B · 2 divine · DPS 11705 · EHP 3685 · 火冰电 66/26/60% · 溢出 0/0/0% · 穿戴或精魂未通过",
+          "offers": {
+            "realm": "global",
+            "targets": [],
+            "keepDamage": true,
+            "preferCheap": false,
+            "maxLossPercent": 0,
+            "maxPrice": 20,
+            "currency": "divine",
+            "slotName": "Ring 1",
+            "candidates": [
+              {
+                "id": "candidate-0",
+                "name": "Vortex Eye",
+                "baseType": "Sapphire Ring",
+                "rarity": "RARE",
+                "price": 1,
+                "metrics": [
+                  {
+                    "key": "SkillDPS",
+                    "before": 11704.79,
+                    "after": 11704.79,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "TotalEHP",
+                    "before": 5119.5609168524,
+                    "after": 4657.0953893678,
+                    "delta": -462.4655274846,
+                    "percent": -9.033304515671869
+                  },
+                  {
+                    "key": "FireResist",
+                    "before": 75,
+                    "after": 65,
+                    "delta": -10,
+                    "percent": -13.333333333333334
+                  },
+                  {
+                    "key": "FireResistTotal",
+                    "before": 88,
+                    "after": 65,
+                    "delta": -23,
+                    "percent": -26.136363636363637
+                  },
+                  {
+                    "key": "MissingFireResist",
+                    "before": 0,
+                    "after": 10,
+                    "delta": 10
+                  },
+                  {
+                    "key": "MissingColdResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingLightningResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingChaosResist",
+                    "before": 31,
+                    "after": 46,
+                    "delta": 15,
+                    "percent": 48.38709677419355
+                  },
+                  {
+                    "key": "ColdResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "LightningResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "ChaosResist",
+                    "before": 44,
+                    "after": 29,
+                    "delta": -15,
+                    "percent": -34.090909090909086
+                  }
+                ],
+                "verdict": "pass",
+                "reasons": [],
+                "mods": [
+                  "+24% to Cold Resistance",
+                  "14% increased Chaos Damage",
+                  "+96 to Evasion Rating",
+                  "8% increased Rarity of Items found",
+                  "+5% to all Elemental Resistances",
+                  "+19% to Lightning Resistance",
+                  "36% increased Mana Regeneration Rate"
+                ]
+              },
+              {
+                "id": "candidate-1",
+                "name": "Victory Band",
+                "baseType": "Sapphire Ring",
+                "rarity": "RARE",
+                "price": 1,
+                "metrics": [
+                  {
+                    "key": "SkillDPS",
+                    "before": 11704.79,
+                    "after": 11704.79,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "TotalEHP",
+                    "before": 5119.5609168524,
+                    "after": 4829.2376066654,
+                    "delta": -290.32331018700006,
+                    "percent": -5.670863476422822
+                  },
+                  {
+                    "key": "FireResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "FireResistTotal",
+                    "before": 88,
+                    "after": 92,
+                    "delta": 4,
+                    "percent": 4.545454545454546
+                  },
+                  {
+                    "key": "MissingFireResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingColdResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingLightningResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingChaosResist",
+                    "before": 31,
+                    "after": 46,
+                    "delta": 15,
+                    "percent": 48.38709677419355
+                  },
+                  {
+                    "key": "ColdResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "LightningResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "ChaosResist",
+                    "before": 44,
+                    "after": 29,
+                    "delta": -15,
+                    "percent": -34.090909090909086
+                  }
+                ],
+                "verdict": "pass",
+                "reasons": [],
+                "mods": [
+                  "+29% to Cold Resistance",
+                  "+394 to Accuracy Rating",
+                  "+110 to maximum Mana",
+                  "17% increased Rarity of Items found",
+                  "+30 to Dexterity",
+                  "Recover 3% of maximum Mana on Kill",
+                  "+32% to Fire Resistance"
+                ]
+              },
+              {
+                "id": "candidate-2",
+                "name": "Ventor's Gamble",
+                "baseType": "Gold Ring",
+                "rarity": "UNIQUE",
+                "price": 1,
+                "metrics": [
+                  {
+                    "key": "SkillDPS",
+                    "before": 11704.79,
+                    "after": 11704.79,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "TotalEHP",
+                    "before": 5119.5609168524,
+                    "after": 4050.0108271188,
+                    "delta": -1069.5500897335996,
+                    "percent": -20.891441807302076
+                  },
+                  {
+                    "key": "FireResist",
+                    "before": 75,
+                    "after": 50,
+                    "delta": -25,
+                    "percent": -33.33333333333333
+                  },
+                  {
+                    "key": "FireResistTotal",
+                    "before": 88,
+                    "after": 50,
+                    "delta": -38,
+                    "percent": -43.18181818181818
+                  },
+                  {
+                    "key": "MissingFireResist",
+                    "before": 0,
+                    "after": 25,
+                    "delta": 25
+                  },
+                  {
+                    "key": "MissingColdResist",
+                    "before": 0,
+                    "after": 23,
+                    "delta": 23
+                  },
+                  {
+                    "key": "MissingLightningResist",
+                    "before": 0,
+                    "after": 0,
+                    "delta": 0
+                  },
+                  {
+                    "key": "MissingChaosResist",
+                    "before": 31,
+                    "after": 46,
+                    "delta": 15,
+                    "percent": 48.38709677419355
+                  },
+                  {
+                    "key": "ColdResist",
+                    "before": 75,
+                    "after": 52,
+                    "delta": -23,
+                    "percent": -30.666666666666664
+                  },
+                  {
+                    "key": "LightningResist",
+                    "before": 75,
+                    "after": 75,
+                    "delta": 0,
+                    "percent": 0
+                  },
+                  {
+                    "key": "ChaosResist",
+                    "before": 44,
+                    "after": 29,
+                    "delta": -15,
+                    "percent": -34.090909090909086
+                  }
+                ],
+                "verdict": "pass",
+                "reasons": [],
+                "mods": [
+                  "8% increased Rarity of Items found",
+                  "+72 to maximum Life",
+                  "+16 to Spirit",
+                  "13% increased Rarity of Items found",
+                  "-10% to Fire Resistance",
+                  "-5% to Cold Resistance",
+                  "+40% to Lightning Resistance"
+                ]
+              }
+            ],
+            "league": "Conquerors of Wraeclast",
+            "fetchedAt": "2026-12-30T04:39:37.090Z",
+            "ringSummary": "本次样本无已验证的达标组合，保留原装。\nglobal · Conquerors of Wraeclast · 2026-12-30T04:39:37.090Z。仅核对挂牌快照，未购买。\n基线 DPS 11705，火冰电 75/75/75%。双戒限定搜索，预算 20 divine，联合试算 6 次，成功 6 次。下方单件卡片仅为左戒试穿。\n左A / 右B · 2 divine · DPS 11705 · EHP 3988 · 火冰电 75/60/44% · 溢出 6/0/0% · 穿戴或精魂未通过\n左A / 右C · 2 divine · DPS 11705 · EHP 3573 · 火冰电 39/26/75% · 溢出 0/0/9% · 穿戴或精魂未通过\n左B / 右A · 2 divine · DPS 11705 · EHP 3988 · 火冰电 75/60/44% · 溢出 6/0/0% · 穿戴或精魂未通过\n左B / 右C · 2 divine · DPS 11705 · EHP 3685 · 火冰电 66/26/60% · 溢出 0/0/0% · 穿戴或精魂未通过\n左C / 右A · 2 divine · DPS 11705 · EHP 3573 · 火冰电 39/26/75% · 溢出 0/0/9% · 穿戴或精魂未通过\n左C / 右B · 2 divine · DPS 11705 · EHP 3685 · 火冰电 66/26/60% · 溢出 0/0/0% · 穿戴或精魂未通过",
+            "alreadyCapped": false,
+            "url": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/H4sIAAAAAAAAA3WOsQrDMAxE_-XmUEpH_0oJRbXVIEhtIyulIfjf67SLM1ST7p6404ZiZEuB25CySYpwKOwXpfvMqMOXN3zdYGvmRikGDHjIbKw7GOvYyd_ZrdPd6sl4Sroe2sh7LqW5J5U4odZWakrhX0hW8XxICPKSyO2pJ73hLue6zwde-2Wu2gAAAA",
+            "total": 100000,
+            "fetched": 10,
+            "assessed": 3
+          },
+          "metrics": [],
+          "sources": [
+            {
+              "title": "官方集市 · Conquerors of Wraeclast · 100000 件",
+              "url": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/H4sIAAAAAAAAA3WOsQrDMAxE_-XmUEpH_0oJRbXVIEhtIyulIfjf67SLM1ST7p6404ZiZEuB25CySYpwKOwXpfvMqMOXN3zdYGvmRikGDHjIbKw7GOvYyd_ZrdPd6sl4Sroe2sh7LqW5J5U4odZWakrhX0hW8XxICPKSyO2pJ73hLue6zwde-2Wu2gAAAA"
+            }
+          ],
+          "autoSkill": "烈炎风暴",
+          "skillTrials": [
+            {
+              "groupId": "xml:1:7",
+              "dps": 7608.1135,
+              "name": "烈炎风暴",
+              "selected": true
+            },
+            {
+              "groupId": "xml:1:10",
+              "dps": 3428.0829712768,
+              "name": "电球",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:15",
+              "dps": 2258.857959375,
+              "name": "风暴漩涡",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:5",
+              "dps": 1887.9950749071,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:2",
+              "dps": 1478.9746830749,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:14",
+              "dps": 1078.7685606061,
+              "name": "寒霜爆",
+              "selected": false
+            }
+          ]
+        },
+        "ui": {
+          "text": "2026/12/30 12:39:30 · 20.4 秒 · 模型 → PoB\n自动试算 · 烈炎风暴 · 查看各技能 DPS\n\n20 神圣以内，帮我换两件装备，优先提高伤害，三抗不能掉。；本轮首件下架，重新搜索\n\n✦　PoE2 助手\n查看助手分析与取舍\n\n本次试穿有 3 件达标。按有效生命优先，首选Victory Band。\n\n官方集市 · 国际服 Conquerors of Wraeclast · ≤ 20 神圣 · · 保持伤害\n符合条件 · Victory Band\n\n技能 DPS 持平\n\n1 神圣\nVictory Band 的代价 · 有效生命 -290.32 · 混沌抗性 -15 点\n12:39:37 · 命中 100000 · 取回 10 · 试穿 3 · 达标 3\n查看原搜索\n刷新报价",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 22844,
+        "requirement": "排除失效商品，重新核算剩余预算与整套结果，跳转正确区服及赛季，不购买。"
+      }
+    ]
+  },
+  {
+    "id": "S04",
+    "title": "自动诊断低伤害",
+    "scope": "R02、R04、R06 · T04、T14、T15。未设主技能，存在同名组、触发技能、光环和空 Full DPS。",
+    "turns": [
+      {
+        "q": "我伤害太低，帮我找原因。",
+        "at": "2026-12-30T04:39:54.670Z",
+        "fixture": "7c35ad36570e7771a5a6a39b1311696628660b33c2e10d36b57c2e7e2a57f58a",
+        "actions": [
+          "确认发送"
+        ],
+        "status": "answered",
+        "sent": "我伤害太低，帮我找原因。",
+        "stages": [
+          "model",
+          "pob",
+          "model",
+          "pob",
+          "model"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "结论：主要问题不是“总伤害被某个单项拖垮”，而是伤害配置很分散，真正选定的烈炎风暴缩放不足。\n\n- 当前临时基准是「烈炎风暴」，处于 COMBAT、武器组 1；这是系统试选，不代表你主动选择。\n- 选定烈炎风暴的结构 DPS 是 11,704.79，平均单次 2,340.96，频率 5.00。\n- 伤害列表里两个烈炎风暴分别显示 7,608.11 DPS；这是技能列表范围，和选定技能结构的 11,704.79 不是同一统计口径，不能直接相加。\n- 当前没有 Full DPS 选择，Full DPS 不可用，不能把它当成 0。\n\n已验证的主要瓶颈：\n\n1. 暴击不够稳定  \n   烈炎风暴暴击率只有 10.78%，但暴击倍率是 3.5。高暴伤没有稳定转化成输出。\n\n2. 直接增伤很少  \n   结构中明确看到的主要增伤只有：\n   - 集中效应：30% more\n   - 物品提供的冷伤增加：28%\n   - 法杖提供 15% 施法速度\n   - 祭坛权杖把 71 点伤害转为火焰伤害\n\n   其中“冷伤增加 28%”对当前以火焰为主的烈炎风暴并不理想，属于缩放方向不够集中。\n\n3. 技能配置过于分散  \n   还有电球 3,428.08、风暴漩涡 2,258.86、力量抽取 1,887.99/1,478.97、寒霜爆 1,078.77等多个独立伤害来源。它们没有被纳入 Full DPS，而且不能证明能同时稳定输出。建议先确定一个主技能，不要平均投资。\n\n4. 触发技能贡献很低  \n   彗星只有 56.94，电弧 3.89，冰霜新星 1.65；当前触发链没有形成有效主力伤害。\n\n优先处理顺序：\n\n- 先围绕烈炎风暴统一火焰/法术/技能等级/施法速度/暴击，而不是继续堆冷伤或同时养电球、力量抽取。\n- 检查两组烈炎风暴是否重复占用配置；保留实际使用、辅助最完整的一组。\n- 提升暴击率前，不要过度依赖 3.5 倍暴击倍率。\n- 之后再确认 Full DPS 的纳入技能，否则“面板总伤害”会混入未必同时发生的技能，参考价值有限。\n\n防御侧目前不是伤害低的直接原因；当前生命 —、能量护盾 —，总 EHP [[metric:TotalEHP]]。另外混沌抗性只有 —，这是生存短板，但不能据此解释伤害问题。",
+          "project": {
+            "assets": [],
+            "slides": [],
+            "plans": [],
+            "charts": [
+              {
+                "title": "各技能列表值 · 完整 DPS 未确认",
+                "rows": [
+                  {
+                    "label": "烈炎风暴",
+                    "value": 7608.1135,
+                    "unit": "",
+                    "note": "技能列表值"
+                  },
+                  {
+                    "label": "烈炎风暴",
+                    "value": 7608.1135,
+                    "unit": "",
+                    "note": "技能列表值"
+                  },
+                  {
+                    "label": "电球",
+                    "value": 3428.0829712768,
+                    "unit": "",
+                    "note": "技能列表值"
+                  },
+                  {
+                    "label": "风暴漩涡",
+                    "value": 2258.857959375,
+                    "unit": "",
+                    "note": "技能列表值"
+                  },
+                  {
+                    "label": "力量抽取",
+                    "value": 1887.9950749071,
+                    "unit": "",
+                    "note": "技能列表值"
+                  },
+                  {
+                    "label": "Living Bolt (Spell)",
+                    "value": 1638.6424107143,
+                    "unit": "",
+                    "note": "技能列表值"
+                  },
+                  {
+                    "label": "力量抽取",
+                    "value": 1478.9746830749,
+                    "unit": "",
+                    "note": "技能列表值"
+                  },
+                  {
+                    "label": "Full Culling DPS",
+                    "value": 1458.4752024109,
+                    "unit": "",
+                    "note": "技能列表值"
+                  },
+                  {
+                    "label": "寒霜爆",
+                    "value": 1078.7685606061,
+                    "unit": "",
+                    "note": "技能列表值"
+                  },
+                  {
+                    "label": "Best Ignite DPS",
+                    "value": 645.48035491932,
+                    "unit": "",
+                    "note": "技能列表值"
+                  },
+                  {
+                    "label": "彗星落",
+                    "value": 56.93820658299,
+                    "unit": "",
+                    "note": "技能列表值"
+                  },
+                  {
+                    "label": "Living Bolt (Attack)",
+                    "value": 14.074393392857,
+                    "unit": "",
+                    "note": "技能列表值"
+                  }
+                ]
+              },
+              {
+                "title": "伤害构成",
+                "rows": [
+                  {
+                    "label": "平均击中",
+                    "value": 2340.958
+                  },
+                  {
+                    "label": "所选技能 DPS",
+                    "value": 11704.79,
+                    "unit": "",
+                    "note": "技能详情单独试算，换装以此为准"
+                  }
+                ]
+              },
+              {
+                "title": "角色抗性",
+                "rows": [
+                  {
+                    "label": "火焰",
+                    "value": 75,
+                    "unit": "%"
+                  },
+                  {
+                    "label": "冰霜",
+                    "value": 75,
+                    "unit": "%"
+                  },
+                  {
+                    "label": "闪电",
+                    "value": 75,
+                    "unit": "%"
+                  },
+                  {
+                    "label": "混沌",
+                    "value": 44,
+                    "unit": "%"
+                  }
+                ]
+              },
+              {
+                "title": "单次最大承伤",
+                "rows": [
+                  {
+                    "label": "PhysicalMaximumHitTaken",
+                    "value": 2385
+                  },
+                  {
+                    "label": "FireMaximumHitTaken",
+                    "value": 8218
+                  },
+                  {
+                    "label": "ColdMaximumHitTaken",
+                    "value": 8218
+                  },
+                  {
+                    "label": "LightningMaximumHitTaken",
+                    "value": 8218
+                  },
+                  {
+                    "label": "ChaosMaximumHitTaken",
+                    "value": 3241
+                  }
+                ]
+              }
+            ]
+          },
+          "metrics": [
+            {
+              "metric": "SkillDPS",
+              "source": "PoB2",
+              "value": 11704.79,
+              "version": "0.28.0"
+            },
+            {
+              "metric": "TotalEHP",
+              "source": "PoB2",
+              "value": 5119.5609168524,
+              "version": "0.28.0"
+            }
+          ],
+          "sources": [],
+          "actions": [
+            {
+              "kind": "skill",
+              "groupId": "xml:1:7",
+              "skillId": "FirestormPlayer"
+            },
+            {
+              "kind": "skill",
+              "groupId": "xml:1:8",
+              "skillId": "FirestormPlayer"
+            },
+            {
+              "kind": "skill",
+              "groupId": "xml:1:11",
+              "skillId": "SparkPlayer"
+            },
+            {
+              "kind": "analysis",
+              "page": "structure"
+            },
+            {
+              "kind": "skill",
+              "groupId": "xml:1:7"
+            },
+            {
+              "kind": "equipment",
+              "slotName": ""
+            },
+            {
+              "kind": "skill"
+            }
+          ],
+          "autoSkill": "烈炎风暴",
+          "skillTrials": [
+            {
+              "groupId": "xml:1:7",
+              "dps": 7608.1135,
+              "name": "烈炎风暴",
+              "selected": true
+            },
+            {
+              "groupId": "xml:1:8",
+              "dps": 7608.1135,
+              "name": "烈炎风暴",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:11",
+              "dps": 3428.0829712768,
+              "name": "电球",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:16",
+              "dps": 2258.857959375,
+              "name": "风暴漩涡",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:5",
+              "dps": 1887.9950749071,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:2",
+              "dps": 1478.9746830749,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:15",
+              "dps": 1078.7685606061,
+              "name": "寒霜爆",
+              "selected": false
+            }
+          ]
+        },
+        "ui": {
+          "text": "2026/12/30 12:39:55 · 36.1 秒 · 模型 → PoB → 模型 → PoB → 模型\n自动试算 · 烈炎风暴 · 查看各技能 DPS\n\n我伤害太低，帮我找原因。\n\n✦　PoE2 助手\n\n结论：主要问题不是“总伤害被某个单项拖垮”，而是伤害配置很分散，真正选定的烈炎风暴缩放不足。\n\n- 当前临时基准是「烈炎风暴」，处于 COMBAT、武器组 1；这是系统试选，不代表你主动选择。\n- 选定烈炎风暴的结构 DPS 是 11,704.79，平均单次 2,340.96，频率 5.00。\n- 伤害列表里两个烈炎风暴分别显示 7,608.11 DPS；这是技能列表范围，和选定技能结构的 11,704.79 不是同一统计口径，不能直接相加。\n- 当前没有 Full DPS 选择，Full DPS 不可用，不能把它当成 0。\n\n已验证的主要瓶颈：\n\n1. 暴击不够稳定  \n   烈炎风暴暴击率只有 10.78%，但暴击倍率是 3.5。高暴伤没有稳定转化成输出。\n\n2. 直接增伤很少  \n   结构中明确看到的主要增伤只有：\n   - 集中效应：30% more\n   - 物品提供的冷伤增加：28%\n   - 法杖提供 15% 施法速度\n   - 祭坛权杖把 71 点伤害转为火焰伤害\n\n   其中“冷伤增加 28%”对当前以火焰为主的烈炎风暴并不理想，属于缩放方向不够集中。\n\n3. 技能配置过于分散  \n   还有电球 3,428.08、风暴漩涡 2,258.86、力量抽取 1,887.99/1,478.97、寒霜爆 1,078.77等多个独立伤害来源。它们没有被纳入 Full DPS，而且不能证明能同时稳定输出。建议先确定一个主技能，不要平均投资。\n\n4. 触发技能贡献很低  \n   彗星只有 56.94，电弧 3.89，冰霜新星 1.65；当前触发链没有形成有效主力伤害。\n\n优先处理顺序：\n\n- 先围绕烈炎风暴统一火焰/法术/技能等级/施法速度/暴击，而不是继续堆冷伤或同时养电球、力量抽取。\n- 检查两组烈炎风暴是否重复占用配置；保留实际使用、辅助最完整的一组。\n- 提升暴击率前，不要过度依赖 3.5 倍暴击倍率。\n- 之后再确认 Full DPS 的纳入技能，否则“面板总伤害”会混入未必同时发生的技能，参考价值有限。\n\n防御侧目前不是伤害低的直接原因；当前生命 —、能量护盾 —，总 EHP 5,119.6。另外混沌抗性只有 —，这是生存短板，但不能据此解释伤害问题。\n\nSkillDPS\n11,704.8\nEHP\n5,119.6\n\n临时构筑 · 武器组 1\n\nPoB2 0.28.0 · 当前敌人配置\n技能组 xml:1:7\n技能组 xml:1:8\n技能组 xml:1:11\n伤害结构\n技能组 xml:1:7\n打开装备\n打开技能",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 38209,
+        "requirement": "区分同名组和触发来源，自动给临时基准，完整 DPS 缺失标未知。"
+      },
+      {
+        "q": "我用的是连着第二组辅助的那套，同一技能试几组辅助，别让我断蓝。",
+        "at": "2026-12-30T04:40:32.880Z",
+        "fixture": "7c35ad36570e7771a5a6a39b1311696628660b33c2e10d36b57c2e7e2a57f58a",
+        "actions": [
+          "确认发送"
+        ],
+        "status": "answered",
+        "sent": "我用的是连着第二组辅助的那套，同一技能试几组辅助，别让我断蓝。",
+        "stages": [
+          "model",
+          "pob",
+          "model",
+          "pob",
+          "model",
+          "pob",
+          "model"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "按你说的，我按第二个火雨组（第二组 Firestorm）来评估：\n\n当前辅助：\n- Morgana's Tempest\n- Rising Tempest\n- Concentrated Area\n- Prolonged Duration II\n\n当前基准：\n- Firestorm 结构 DPS：[[metric:SkillDPS]]\n- Mana：[[metric:Mana]]\n- 这个结果是单技能 COMBAT 模式，不包含其他技能。\n\n已验证：\n\n- 保留 Concentrated Area：当前基准不变。\n- 去掉 Concentrated Area：DPS 降到 9000.755，损失明显，所以它不要换。\n- 去掉 Prolonged Duration II：这次计算结果没有变化。\n- 去掉 Rising Tempest：这次计算结果没有变化。\n\n建议先用这套低风险版本：\n\nFirestorm\n- Morgana's Tempest\n- Rising Tempest\n- Concentrated Area\n- Prolonged Duration II\n\n如果你确实会断蓝，第一优先尝试替换 Prolonged Duration II，而不是 Concentrated Area。因为本次测试里 Prolonged Duration II 没有带来可见 DPS 变化；但我还没有拿到替代辅助的实际计算结果，不能编造一个“既不耗蓝又更高伤害”的链接。\n\n目前证据也没有显示每次施法耗蓝、每秒耗蓝或剩余回蓝，因此不能保证这套一定不会断蓝。可以确认的是当前 Mana 为 [[metric:Mana]]；如果你告诉我“是连续施法几秒后断蓝”还是“开完光环后无法施法”，我可以按对应场景继续筛辅助。",
+          "project": {
+            "assets": [],
+            "slides": [],
+            "plans": [
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "after": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "mode": "COMBAT",
+                "target": "revision-1",
+                "steps": [
+                  {
+                    "kind": "gem",
+                    "skill": "ProlongedDurationSupportPlayerTwo",
+                    "groupId": "xml:1:8",
+                    "index": 5,
+                    "enabled": false
+                  }
+                ],
+                "path": [],
+                "refunds": [],
+                "objective": "SkillDPS",
+                "groupId": "xml:1:8"
+              },
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "after": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "mode": "COMBAT",
+                "target": "revision-2",
+                "steps": [
+                  {
+                    "kind": "gem",
+                    "skill": "SupportTempestuousTempoPlayer",
+                    "groupId": "xml:1:8",
+                    "index": 3,
+                    "enabled": false
+                  }
+                ],
+                "path": [],
+                "refunds": [],
+                "objective": "SkillDPS",
+                "groupId": "xml:1:8"
+              },
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "after": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 9000.755
+                },
+                "mode": "COMBAT",
+                "target": "revision-3",
+                "steps": [
+                  {
+                    "kind": "gem",
+                    "skill": "SupportConcentratedAreaPlayer",
+                    "groupId": "xml:1:8",
+                    "index": 4,
+                    "enabled": false
+                  }
+                ],
+                "path": [],
+                "refunds": [],
+                "objective": "SkillDPS",
+                "groupId": "xml:1:8"
+              }
+            ],
+            "focus": 0
+          },
+          "metrics": [
+            {
+              "metric": "SkillDPS",
+              "value": 11704.79,
+              "source": "PoB2",
+              "version": "0.28.0"
+            },
+            {
+              "metric": "Mana",
+              "value": 1545,
+              "source": "PoB2",
+              "version": "0.28.0"
+            }
+          ],
+          "sources": []
+        },
+        "ui": {
+          "text": "2026/12/30 12:40:33 · 42.3 秒 · 模型 → PoB → 模型 → PoB → 模型 → PoB → 模型\n\n我用的是连着第二组辅助的那套，同一技能试几组辅助，别让我断蓝。\n\n✦　PoE2 助手\n\n按你说的，我按第二个火雨组（第二组 Firestorm）来评估：\n\n当前辅助：\n- Morgana's Tempest\n- Rising Tempest\n- Concentrated Area\n- Prolonged Duration II\n\n当前基准：\n- Firestorm 结构 DPS：11,704.8\n- Mana：1,545\n- 这个结果是单技能 COMBAT 模式，不包含其他技能。\n\n已验证：\n\n- 保留 Concentrated Area：当前基准不变。\n- 去掉 Concentrated Area：DPS 降到 9000.755，损失明显，所以它不要换。\n- 去掉 Prolonged Duration II：这次计算结果没有变化。\n- 去掉 Rising Tempest：这次计算结果没有变化。\n\n建议先用这套低风险版本：\n\nFirestorm\n- Morgana's Tempest\n- Rising Tempest\n- Concentrated Area\n- Prolonged Duration II\n\n如果你确实会断蓝，第一优先尝试替换 Prolonged Duration II，而不是 Concentrated Area。因为本次测试里 Prolonged Duration II 没有带来可见 DPS 变化；但我还没有拿到替代辅助的实际计算结果，不能编造一个“既不耗蓝又更高伤害”的链接。\n\n目前证据也没有显示每次施法耗蓝、每秒耗蓝或剩余回蓝，因此不能保证这套一定不会断蓝。可以确认的是当前 Mana 为 1,545；如果你告诉我“是连续施法几秒后断蓝”还是“开完光环后无法施法”，我可以按对应场景继续筛辅助。\n\nSkillDPS\n11,704.8\nMana\n1,545\n\n临时构筑 · 武器组 1\n\nPoB2 0.28.0 · 当前敌人配置\n微调方案与另存",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 44191,
+        "requirement": "按指定组筛选合法辅助组合，实算单技能收益、消耗与回复，缺数不能保证续航。"
+      },
+      {
+        "q": "换成打首领的条件，再算一次，解释为什么变了。",
+        "at": "2026-12-30T04:41:17.072Z",
+        "fixture": "7c35ad36570e7771a5a6a39b1311696628660b33c2e10d36b57c2e7e2a57f58a",
+        "actions": [
+          "确认发送"
+        ],
+        "status": "answered",
+        "sent": "换成打首领的条件，再算一次，解释为什么变了。",
+        "stages": [
+          "model",
+          "pob",
+          "model",
+          "pob",
+          "model",
+          "pob",
+          "model"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "我先以第二组烈炎风暴为目标，切换到首领场景，并保持原有辅助与不额外加入其他技能。\n:\n{\"skillGroup\":\"xml:1:8\",\"scenario\":\"boss\",\"mode\":\"COMBAT\"}\n:\n{\"basisHandle\":\"basis-1\",\"scenario\":\"boss\"}\n:\n{\"basisHandle\":\"basis-1\",\"skillGroup\":\"xml:1:8\",\"scenario\":\"boss\"}我这次没拿到“首领条件”的新计算结果，所以不能编造首领 DPS 或声称已经完成切换。\n\n当前可确认的基准仍是第二组烈炎风暴：\n\n- 技能列表 DPS：—，两组烈炎风暴各为 7,608.1135\n- 选定第二组、COMBAT、武器组 1 的结构 DPS：11,704.79\n- Full DPS 不可用，不能把它当成 0，也不能用其他技能相加替代。\n\n为什么首领条件会变：\n\n- 首领场景通常会改变目标的抗性、减伤或异常状态条件；\n- 这些变化会直接影响火焰命中伤害，以及依赖点燃、曝露、触发等机制的部分；\n- 因此变化不一定等于固定比例，也不能只按面板 DPS 推算；\n- 如果首领条件只改变目标防御，技能消耗和你的 Mana 不会因此改变；当前 Mana 仍是 1545。\n\n本次缺口是：首领目标的具体抗性/减伤设置没有返回，因此暂时无法解释到底是哪一项造成了多少变化。",
+          "project": {
+            "assets": [],
+            "slides": [],
+            "plans": [],
+            "charts": [
+              {
+                "title": "各技能列表值 · 完整 DPS 未确认",
+                "rows": [
+                  {
+                    "label": "烈炎风暴",
+                    "value": 7608.1135,
+                    "unit": "",
+                    "note": "技能列表值"
+                  },
+                  {
+                    "label": "烈炎风暴",
+                    "value": 7608.1135,
+                    "unit": "",
+                    "note": "技能列表值"
+                  }
+                ]
+              }
+            ]
+          },
+          "metrics": [],
+          "sources": [],
+          "actions": [
+            {
+              "kind": "skill",
+              "groupId": "xml:1:7",
+              "skillId": "FirestormPlayer"
+            },
+            {
+              "kind": "skill",
+              "groupId": "xml:1:8",
+              "skillId": "FirestormPlayer"
+            }
+          ]
+        },
+        "ui": {
+          "text": "2026/12/30 12:41:17 · 31.1 秒 · 模型 → PoB → 模型 → PoB → 模型 → PoB → 模型\n\n换成打首领的条件，再算一次，解释为什么变了。\n\n✦　PoE2 助手\n\n我先以第二组烈炎风暴为目标，切换到首领场景，并保持原有辅助与不额外加入其他技能。\n:\n{\"skillGroup\":\"xml:1:8\",\"scenario\":\"boss\",\"mode\":\"COMBAT\"}\n:\n{\"basisHandle\":\"basis-1\",\"scenario\":\"boss\"}\n:\n{\"basisHandle\":\"basis-1\",\"skillGroup\":\"xml:1:8\",\"scenario\":\"boss\"}我这次没拿到“首领条件”的新计算结果，所以不能编造首领 DPS 或声称已经完成切换。\n\n当前可确认的基准仍是第二组烈炎风暴：\n\n- 技能列表 DPS：—，两组烈炎风暴各为 7,608.1135\n- 选定第二组、COMBAT、武器组 1 的结构 DPS：11,704.79\n- Full DPS 不可用，不能把它当成 0，也不能用其他技能相加替代。\n\n为什么首领条件会变：\n\n- 首领场景通常会改变目标的抗性、减伤或异常状态条件；\n- 这些变化会直接影响火焰命中伤害，以及依赖点燃、曝露、触发等机制的部分；\n- 因此变化不一定等于固定比例，也不能只按面板 DPS 推算；\n- 如果首领条件只改变目标防御，技能消耗和你的 Mana 不会因此改变；当前 Mana 仍是 1545。\n\n本次缺口是：首领目标的具体抗性/减伤设置没有返回，因此暂时无法解释到底是哪一项造成了多少变化。\n\n技能组 xml:1:7\n技能组 xml:1:8",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 33451,
+        "requirement": "保留技能组和装备，仅切换可核实的敌人条件，解释差值并链接机制条目。"
+      }
+    ]
+  },
+  {
+    "id": "S05",
+    "title": "开荒到毕业",
+    "scope": "R01、R04、R08 · T11、T13、T17。全新角色，按实际版本准备任务点来源与技能获取表，不默认已领任务奖励。",
+    "turns": [
+      {
+        "q": "我想从开荒玩到毕业，围绕闪电箭给我一套路线。",
+        "at": "2026-12-30T04:41:51.798Z",
+        "actions": [],
+        "status": "local",
+        "answer": "智能构筑 · 本地 PoB 战斗试算 · 90 级 游侠 / 锐眼\n闪电箭矢\n\n游侠 → 锐眼。用合适等级的未切割技能宝石雕刻闪电箭矢，取得前用武器基础攻击过渡。先满足武器需求，再升级主技能，辅助按孔位逐个加入。切换前核对三抗、魔力与装备需求。装备为模拟目标，词缀等级和掉落未核验。\n\n30 级 · 29 普通点 · 0 升华点 · DPS 190.1 · 有效生命 2,237.5 · 面板检查通过\n65 级 · 64 普通点 · 6 升华点 · DPS 2,446.9 · 有效生命 3,546.4 · 面板检查通过\n90 级 · 89 普通点 · 6 升华点 · DPS 3,490.8 · 有效生命 4,566.3 · 面板检查通过\n三个构筑码均已重开复算 · 以下对比毕业阶段\n输出优先 · 当前基线\n技能 DPS　3,490.8\n有效生命　4,566.3\n生存优先\n技能 DPS　2,451\n有效生命　6,335.6\n总览\n装备\n技能\n天赋\n分析\n预算\n\n闪电箭矢主攻，快速攻击 II、元素军械 II、沉重投射物 II、元素穿透辅助。分配 89 点普通天赋、6 点升华。\n\n与生存优先相比，有效生命变化 -27.9%，技能 DPS 变化 42.4%。\n\n继续提问将沿用这套临时构筑。装备含模拟词缀，总价未核实。\n\n另存为独立构筑\n复制 PoB Code",
+        "ui": {
+          "text": "我想从开荒玩到毕业，围绕闪电箭给我一套路线。\n\n智能构筑 · 本地 PoB 战斗试算 · 90 级 游侠 / 锐眼\n闪电箭矢\n\n游侠 → 锐眼。用合适等级的未切割技能宝石雕刻闪电箭矢，取得前用武器基础攻击过渡。先满足武器需求，再升级主技能，辅助按孔位逐个加入。切换前核对三抗、魔力与装备需求。装备为模拟目标，词缀等级和掉落未核验。\n\n30 级 · 29 普通点 · 0 升华点 · DPS 190.1 · 有效生命 2,237.5 · 面板检查通过\n65 级 · 64 普通点 · 6 升华点 · DPS 2,446.9 · 有效生命 3,546.4 · 面板检查通过\n90 级 · 89 普通点 · 6 升华点 · DPS 3,490.8 · 有效生命 4,566.3 · 面板检查通过\n三个构筑码均已重开复算 · 以下对比毕业阶段\n输出优先 · 当前基线\n技能 DPS　3,490.8\n有效生命　4,566.3\n生存优先\n技能 DPS　2,451\n有效生命　6,335.6\n总览\n装备\n技能\n天赋\n分析\n预算\n\n闪电箭矢主攻，快速攻击 II、元素军械 II、沉重投射物 II、元素穿透辅助。分配 89 点普通天赋、6 点升华。\n\n与生存优先相比，有效生命变化 -27.9%，技能 DPS 变化 42.4%。\n\n继续提问将沿用这套临时构筑。装备含模拟词缀，总价未核实。\n\n另存为独立构筑\n复制 PoB Code",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 2920,
+        "requirement": "说明职业、升华、主技能获取与替代，不能只给满级模板。"
+      },
+      {
+        "q": "拆成 30、65、90 级，前两段不用暗金，只算升级点。",
+        "at": "2026-12-30T04:41:54.723Z",
+        "actions": [],
+        "status": "local",
+        "answer": "智能构筑 · 本地 PoB 战斗试算 · 90 级 游侠 / 锐眼\n闪电箭矢\n\n游侠 → 锐眼。用合适等级的未切割技能宝石雕刻闪电箭矢，取得前用武器基础攻击过渡。先满足武器需求，再升级主技能，辅助按孔位逐个加入。切换前核对三抗、魔力与装备需求。装备为模拟目标，词缀等级和掉落未核验。\n\n30 级 · 29 普通点 · 0 升华点 · DPS 190.1 · 有效生命 2,237.5 · 面板检查通过\n65 级 · 64 普通点 · 0 升华点 · DPS 2,376 · 有效生命 3,546.4 · 面板检查通过\n90 级 · 89 普通点 · 0 升华点 · DPS 3,403.6 · 有效生命 4,566.3 · 面板检查通过\n三个构筑码均已重开复算 · 以下对比毕业阶段\n输出优先 · 当前基线\n技能 DPS　3,403.6\n有效生命　4,566.3\n生存优先\n技能 DPS　2,370\n有效生命　6,335.6\n总览\n装备\n技能\n天赋\n分析\n预算\n\n闪电箭矢主攻，快速攻击 II、元素军械 II、沉重投射物 II、元素穿透辅助。分配 89 点普通天赋、0 点升华。\n\n与生存优先相比，有效生命变化 -27.9%，技能 DPS 变化 43.6%。\n\n继续提问将沿用这套临时构筑。装备含模拟词缀，总价未核实。\n\n另存为独立构筑\n复制 PoB Code",
+        "ui": {
+          "text": "拆成 30、65、90 级，前两段不用暗金，只算升级点。\n\n智能构筑 · 本地 PoB 战斗试算 · 90 级 游侠 / 锐眼\n闪电箭矢\n\n游侠 → 锐眼。用合适等级的未切割技能宝石雕刻闪电箭矢，取得前用武器基础攻击过渡。先满足武器需求，再升级主技能，辅助按孔位逐个加入。切换前核对三抗、魔力与装备需求。装备为模拟目标，词缀等级和掉落未核验。\n\n30 级 · 29 普通点 · 0 升华点 · DPS 190.1 · 有效生命 2,237.5 · 面板检查通过\n65 级 · 64 普通点 · 0 升华点 · DPS 2,376 · 有效生命 3,546.4 · 面板检查通过\n90 级 · 89 普通点 · 0 升华点 · DPS 3,403.6 · 有效生命 4,566.3 · 面板检查通过\n三个构筑码均已重开复算 · 以下对比毕业阶段\n输出优先 · 当前基线\n技能 DPS　3,403.6\n有效生命　4,566.3\n生存优先\n技能 DPS　2,370\n有效生命　6,335.6\n总览\n装备\n技能\n天赋\n分析\n预算\n\n闪电箭矢主攻，快速攻击 II、元素军械 II、沉重投射物 II、元素穿透辅助。分配 89 点普通天赋、0 点升华。\n\n与生存优先相比，有效生命变化 -27.9%，技能 DPS 变化 43.6%。\n\n继续提问将沿用这套临时构筑。装备含模拟词缀，总价未核实。\n\n另存为独立构筑\n复制 PoB Code",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 3002,
+        "requirement": "每个阶段核对等级、宝石、装备、点数来源和连线，前两段无暗金。"
+      },
+      {
+        "q": "给每个阶段一份能打开的构筑码，再整理成新手攻略。",
+        "at": "2026-12-30T04:41:57.726Z",
+        "actions": [],
+        "status": "local",
+        "answer": "智能构筑 · 本地 PoB 战斗试算 · 90 级 游侠 / 锐眼\n闪电箭矢\n\n游侠 → 锐眼。用合适等级的未切割技能宝石雕刻闪电箭矢，取得前用武器基础攻击过渡。先满足武器需求，再升级主技能，辅助按孔位逐个加入。切换前核对三抗、魔力与装备需求。装备为模拟目标，词缀等级和掉落未核验。\n\n30 级 · 29 普通点 · 0 升华点 · DPS 190.1 · 有效生命 2,237.5 · 面板检查通过\n65 级 · 64 普通点 · 0 升华点 · DPS 2,376 · 有效生命 3,546.4 · 面板检查通过\n90 级 · 89 普通点 · 0 升华点 · DPS 3,403.6 · 有效生命 4,566.3 · 面板检查通过\n三个构筑码均已重开复算 · 以下对比毕业阶段\n输出优先 · 当前基线\n技能 DPS　3,403.6\n有效生命　4,566.3\n生存优先\n技能 DPS　2,370\n有效生命　6,335.6\n总览\n装备\n技能\n天赋\n分析\n预算\n\n闪电箭矢主攻，快速攻击 II、元素军械 II、沉重投射物 II、元素穿透辅助。分配 89 点普通天赋、0 点升华。\n\n与生存优先相比，有效生命变化 -27.9%，技能 DPS 变化 43.6%。\n\n继续提问将沿用这套临时构筑。装备含模拟词缀，总价未核实。\n\n另存为独立构筑\n复制 PoB Code",
+        "ui": {
+          "text": "给每个阶段一份能打开的构筑码，再整理成新手攻略。\n\n智能构筑 · 本地 PoB 战斗试算 · 90 级 游侠 / 锐眼\n闪电箭矢\n\n游侠 → 锐眼。用合适等级的未切割技能宝石雕刻闪电箭矢，取得前用武器基础攻击过渡。先满足武器需求，再升级主技能，辅助按孔位逐个加入。切换前核对三抗、魔力与装备需求。装备为模拟目标，词缀等级和掉落未核验。\n\n30 级 · 29 普通点 · 0 升华点 · DPS 190.1 · 有效生命 2,237.5 · 面板检查通过\n65 级 · 64 普通点 · 0 升华点 · DPS 2,376 · 有效生命 3,546.4 · 面板检查通过\n90 级 · 89 普通点 · 0 升华点 · DPS 3,403.6 · 有效生命 4,566.3 · 面板检查通过\n三个构筑码均已重开复算 · 以下对比毕业阶段\n输出优先 · 当前基线\n技能 DPS　3,403.6\n有效生命　4,566.3\n生存优先\n技能 DPS　2,370\n有效生命　6,335.6\n总览\n装备\n技能\n天赋\n分析\n预算\n\n闪电箭矢主攻，快速攻击 II、元素军械 II、沉重投射物 II、元素穿透辅助。分配 89 点普通天赋、0 点升华。\n\n与生存优先相比，有效生命变化 -27.9%，技能 DPS 变化 43.6%。\n\n继续提问将沿用这套临时构筑。装备含模拟词缀，总价未核实。\n\n另存为独立构筑\n复制 PoB Code",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 3466,
+        "requirement": "三个导出码分别重开复算，攻略列出切换条件、升级顺序、洗点和缺口。"
+      }
+    ]
+  },
+  {
+    "id": "S06",
+    "title": "分支、取消与重启",
+    "scope": "R02、R05、R07 · T03、T06、T07、T10。使用临时 BD，开启本机草稿恢复。第二轮计算中取消并切到另一会话，重启后返回。",
+    "turns": [
+      {
+        "q": "给我两条三点天赋方案，其他地方别动。",
+        "at": "2026-12-30T04:42:02.758Z",
+        "fixture": "ecf3bab6799a5e6595567edeb7d832d4d2677f08bca9de3318c7ea744b504f8b",
+        "actions": [
+          "确认发送"
+        ],
+        "status": "answered",
+        "sent": "给我两条三点天赋方案，其他地方别动。",
+        "stages": [
+          "model",
+          "pob",
+          "model"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "两条三点方案，均只改天赋点，不退点、不动装备/技能：\n\n1. 生存优先\n- 路线：44871 → 30346 → 34006\n- 预计总 EHP：5535.13\n- 预计生命：1329；能量护盾：1141\n- 预计技能 DPS：11704.79\n\n2. 输出优先\n- 路线：4739 → 18845 → 1755\n- 预计总 EHP：5119.56\n- 预计技能 DPS：14980.10\n\n建议选第 1 条，额外获得约 415.57 总 EHP；想最大化输出则选第 2 条。以上均为三点完整路径，其他地方保持不变。",
+          "project": {
+            "assets": [],
+            "slides": [],
+            "plans": [
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "after": {
+                  "TotalEHP": 5535.1347889152,
+                  "Life": 1329,
+                  "EnergyShield": 1141,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "mode": "COMBAT",
+                "tested": 10,
+                "steps": [
+                  {
+                    "budget": 3,
+                    "targets": [
+                      "44871",
+                      "30346",
+                      "34006"
+                    ],
+                    "refunds": [],
+                    "locked": [],
+                    "exclude": [],
+                    "allocation": 0,
+                    "version": "1_0",
+                    "kind": "tree"
+                  }
+                ],
+                "path": [
+                  "44871",
+                  "30346",
+                  "34006"
+                ],
+                "target": "34006",
+                "score": 415.57387206280055,
+                "objective": "TotalEHP",
+                "refunds": [],
+                "groupId": "xml:1:7"
+              },
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "after": {
+                  "TotalEHP": 5168.7412567415,
+                  "Life": 1329,
+                  "EnergyShield": 992,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "mode": "COMBAT",
+                "tested": 10,
+                "steps": [
+                  {
+                    "budget": 3,
+                    "targets": [
+                      "44871",
+                      "30346"
+                    ],
+                    "refunds": [],
+                    "locked": [],
+                    "exclude": [],
+                    "allocation": 0,
+                    "version": "1_0",
+                    "kind": "tree"
+                  }
+                ],
+                "path": [
+                  "44871",
+                  "30346"
+                ],
+                "target": "30346",
+                "score": 49.18033988910065,
+                "objective": "TotalEHP",
+                "refunds": [],
+                "groupId": "xml:1:7"
+              },
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "after": {
+                  "TotalEHP": 5168.7412567415,
+                  "Life": 1329,
+                  "EnergyShield": 992,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "mode": "COMBAT",
+                "tested": 10,
+                "steps": [
+                  {
+                    "budget": 3,
+                    "targets": [
+                      "44871",
+                      "30346",
+                      "29695"
+                    ],
+                    "refunds": [],
+                    "locked": [],
+                    "exclude": [],
+                    "allocation": 0,
+                    "version": "1_0",
+                    "kind": "tree"
+                  }
+                ],
+                "path": [
+                  "44871",
+                  "30346",
+                  "29695"
+                ],
+                "target": "29695",
+                "score": 49.18033988910065,
+                "objective": "TotalEHP",
+                "refunds": [],
+                "groupId": "xml:1:7"
+              },
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "after": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 14980.1
+                },
+                "mode": "COMBAT",
+                "tested": 10,
+                "steps": [
+                  {
+                    "budget": 3,
+                    "targets": [
+                      "4739",
+                      "18845",
+                      "1755"
+                    ],
+                    "refunds": [],
+                    "locked": [],
+                    "exclude": [],
+                    "allocation": 0,
+                    "version": "1_0",
+                    "kind": "tree"
+                  }
+                ],
+                "path": [
+                  "4739",
+                  "18845",
+                  "1755"
+                ],
+                "target": "1755",
+                "score": 3275.3099999999995,
+                "objective": "SkillDPS",
+                "refunds": [],
+                "groupId": "xml:1:7"
+              },
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "after": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 14043.84375
+                },
+                "mode": "COMBAT",
+                "tested": 10,
+                "steps": [
+                  {
+                    "budget": 3,
+                    "targets": [
+                      "4739",
+                      "18845"
+                    ],
+                    "refunds": [],
+                    "locked": [],
+                    "exclude": [],
+                    "allocation": 0,
+                    "version": "1_0",
+                    "kind": "tree"
+                  }
+                ],
+                "path": [
+                  "4739",
+                  "18845"
+                ],
+                "target": "18845",
+                "score": 2339.053749999999,
+                "objective": "SkillDPS",
+                "refunds": [],
+                "groupId": "xml:1:7"
+              },
+              {
+                "before": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 11704.79
+                },
+                "after": {
+                  "TotalEHP": 5119.5609168524,
+                  "Life": 1329,
+                  "EnergyShield": 972,
+                  "Mana": 1545,
+                  "Armour": 873,
+                  "Evasion": 1107,
+                  "FireResist": 75,
+                  "ColdResist": 75,
+                  "LightningResist": 75,
+                  "ChaosResist": 44,
+                  "FullDPS": null,
+                  "SkillDPS": 14043.84375
+                },
+                "mode": "COMBAT",
+                "tested": 10,
+                "steps": [
+                  {
+                    "budget": 3,
+                    "targets": [
+                      "4739",
+                      "18845",
+                      "55807"
+                    ],
+                    "refunds": [],
+                    "locked": [],
+                    "exclude": [],
+                    "allocation": 0,
+                    "version": "1_0",
+                    "kind": "tree"
+                  }
+                ],
+                "path": [
+                  "4739",
+                  "18845",
+                  "55807"
+                ],
+                "target": "55807",
+                "score": 2339.053749999999,
+                "objective": "SkillDPS",
+                "refunds": [],
+                "groupId": "xml:1:7"
+              }
+            ],
+            "focus": 0
+          },
+          "metrics": [],
+          "sources": [],
+          "autoSkill": "烈炎风暴",
+          "skillTrials": [
+            {
+              "groupId": "xml:1:7",
+              "dps": 7608.1135,
+              "name": "烈炎风暴",
+              "selected": true
+            },
+            {
+              "groupId": "xml:1:10",
+              "dps": 3428.0829712768,
+              "name": "电球",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:15",
+              "dps": 2258.857959375,
+              "name": "风暴漩涡",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:5",
+              "dps": 1887.9950749071,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:2",
+              "dps": 1478.9746830749,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:14",
+              "dps": 1078.7685606061,
+              "name": "寒霜爆",
+              "selected": false
+            }
+          ]
+        },
+        "ui": {
+          "text": "2026/12/30 12:42:03 · 27.6 秒 · 模型 → PoB → 模型\n自动试算 · 烈炎风暴 · 查看各技能 DPS\n\n给我两条三点天赋方案，其他地方别动。\n\n✦　PoE2 助手\n\n两条三点方案，均只改天赋点，不退点、不动装备/技能：\n\n1. 生存优先\n- 路线：44871 → 30346 → 34006\n- 预计总 EHP：5535.13\n- 预计生命：1329；能量护盾：1141\n- 预计技能 DPS：11704.79\n\n2. 输出优先\n- 路线：4739 → 18845 → 1755\n- 预计总 EHP：5119.56\n- 预计技能 DPS：14980.10\n\n建议选第 1 条，额外获得约 415.57 总 EHP；想最大化输出则选第 2 条。以上均为三点完整路径，其他地方保持不变。\n\n微调方案与另存",
+          "maps": 1,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 29893,
+        "requirement": "可并排查看图、节点与同口径差值，装备与技能分区不变。"
+      },
+      {
+        "q": "在第一条上再试穿这双鞋。",
+        "at": "2026-12-30T04:42:32.654Z",
+        "fixture": "ecf3bab6799a5e6595567edeb7d832d4d2677f08bca9de3318c7ea744b504f8b",
+        "actions": [
+          "确认发送",
+          "切换会话并重载渲染器，未重启主进程"
+        ],
+        "cancel": true,
+        "status": "cancelled",
+        "sent": "在第一条上再试穿这双鞋。",
+        "stages": [
+          "pob"
+        ],
+        "result": {
+          "status": "cancelled"
+        },
+        "ui": {
+          "text": "2026/12/30 12:42:33 · 0.0 秒 · PoB · 已停止，未完成部分不计入结论\n\n在第一条上再试穿这双鞋。\n\n✦　PoE2 助手\n\n已取消提问。",
+          "maps": 1,
+          "images": 0,
+          "errors": []
+        },
+        "switched": true,
+        "restored": false,
+        "elapsed": 9153,
+        "requirement": "取消可见，迟到结果不改动旧分支、不出现在其他会话，切页不重复发送。"
+      },
+      {
+        "q": "恢复取消前的第一条，只另存一份，别覆盖原构筑。",
+        "at": "2026-12-30T04:42:41.809Z",
+        "fixture": "ecf3bab6799a5e6595567edeb7d832d4d2677f08bca9de3318c7ea744b504f8b",
+        "actions": [
+          "确认发送"
+        ],
+        "status": "answered",
+        "sent": "恢复取消前的第一条，只另存一份，别覆盖原构筑。",
+        "stages": [
+          "model"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "请先打开原构筑。当前没有打开构筑，我无法恢复“取消前的第一条”或另存副本。\n\n打开后我会按以下方式处理：\n- 恢复取消前的第一条变更\n- 另存为新构筑\n- 保留原构筑，不覆盖原文件",
+          "metrics": [],
+          "sources": []
+        },
+        "ui": {
+          "text": "2026/12/30 12:42:42 · 4.3 秒 · 模型\n\n恢复取消前的第一条，只另存一份，别覆盖原构筑。\n\n✦　PoE2 助手\n\n请先打开原构筑。当前没有打开构筑，我无法恢复“取消前的第一条”或另存副本。\n\n打开后我会按以下方式处理：\n- 恢复取消前的第一条变更\n- 另存为新构筑\n- 保留原构筑，不覆盖原文件",
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 6594,
+        "requirement": "重启恢复原基线，重复确认仍只有一个副本，重开核对原构筑未变。"
+      }
+    ]
+  },
+  {
+    "id": "S07",
+    "title": "知识版本与制作",
+    "scope": "R06 · T01、T16。已安装两个可区分的资料版本，准备同名暗金和带鞋子的构筑，关闭在线访问。",
+    "turns": [
+      {
+        "q": "这件暗金旧版和现在的数值能混用吗？给我出处。",
+        "at": "2026-12-30T04:42:49.955Z",
+        "blocked": "仅当前知识库版本，未安装第二个历史版本。",
+        "fixture": "ecf3bab6799a5e6595567edeb7d832d4d2677f08bca9de3318c7ea744b504f8b",
+        "actions": [],
+        "status": "local",
+        "answer": "本地查询 · 未调用模型\n这件暗金旧版和现在的数值能混用吗？给我出处。\n\n没有匹配，请使用技能、装备或机制名称。角色问题可在构筑实验室复算。\n\n收起结果",
+        "ui": {
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 1853,
+        "requirement": "按版本展示差异，引用能打开对应记录并回到对话。"
+      },
+      {
+        "q": "我这双鞋想补火抗和移速，哪些词缀能出？",
+        "at": "2026-12-30T04:42:51.810Z",
+        "blocked": "仅当前知识库版本，未安装第二个历史版本。",
+        "fixture": "ecf3bab6799a5e6595567edeb7d832d4d2677f08bca9de3318c7ea744b504f8b",
+        "actions": [],
+        "status": "local",
+        "answer": "本地查询 · 未调用模型\n我这双鞋想补火抗和移速，哪些词缀能出？\n\n没有匹配，请使用技能、装备或机制名称。角色问题可在构筑实验室复算。\n\n收起结果",
+        "ui": {
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 1845,
+        "requirement": "核对底材标签、物品等级、阶级、权重和空余前后缀，不承诺必出。"
+      },
+      {
+        "q": "再看看符文能补多少，算一下换完对我有什么影响。",
+        "at": "2026-12-30T04:42:53.656Z",
+        "blocked": "仅当前知识库版本，未安装第二个历史版本。",
+        "fixture": "ecf3bab6799a5e6595567edeb7d832d4d2677f08bca9de3318c7ea744b504f8b",
+        "actions": [],
+        "status": "local",
+        "answer": "本地查询 · 未调用模型\n再看看符文能补多少，算一下换完对我有什么影响。\n\n没有匹配，请使用技能、装备或机制名称。角色问题可在构筑实验室复算。\n\n收起结果",
+        "ui": {
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 1834,
+        "requirement": "识别插槽和原有增幅物，复算实际收益，区分资料缺失与不适用，全程离线。"
+      }
+    ]
+  },
+  {
+    "id": "S08",
+    "title": "安装后断网与恢复",
+    "scope": "R03、R06、R07 · T02、T08、T16。干净安装环境。初次离线，随后放行扩展下载并使一页失败，最后模拟登录失效并实际验证恢复。",
+    "turns": [
+      {
+        "q": "先在本地查电球的获取方法。",
+        "at": "2026-12-30T04:42:56.756Z",
+        "blocked": "开发环境，未在干净安装环境注入下载与登录故障。",
+        "actions": [],
+        "status": "local",
+        "answer": "本地查询 · 未调用模型\n先在本地查电球的获取方法。\n电球 · augment · spark\n\nskill · Launch a spray of sparking Projectiles that travel erratically along the ground until they hit an enemy or expire. Consumes a Cold Infusion if possible to fire many sparks in a circle.\n\npob · e149e23ace\n电球 · skill · SparkPlayer\n\n发射一束喷射火花的投射物，投射物会沿着地面不规则移动，直到击中一个敌人或失效。尽量消耗一次冰霜灌注以环形发射大量火花。\n\n技能阶级 1 · 用满足阶级要求的未切割技能宝石雕刻。具体掉落与任务来源需另行核实。\n\npob · e149e23ace\n电球 · skill · UniqueEarthboundTriggeredSparkPlayer\n\n发射一束喷射火花的投射物，投射物会沿着地面不规则移动，直到击中一个敌人或失效。尽量消耗一次冰霜灌注以环形发射大量火花。\n\n技能阶级 0 · 用满足阶级要求的未切割技能宝石雕刻。具体掉落与任务来源需另行核实。\n\npob · e149e23ace\n电球 · guide · skills:Spark\n\n宝石切割 · 元素 · 等阶 1\n\npoe2db · 1798558598\n收起结果",
+        "ui": {
+          "maps": 0,
+          "images": 0,
+          "errors": []
+        },
+        "elapsed": 1857,
+        "requirement": "随包索引可用，明确来源和缺失字段，离线无需手动选库。"
+      },
+      {
+        "q": "补齐扩展资料，失败的部分重试，别删我的构筑。",
+        "at": "2026-12-30T04:42:58.614Z",
+        "blocked": "开发环境，未在干净安装环境注入下载与登录故障。",
+        "actions": [],
+        "status": "blocked",
+        "elapsed": 0,
+        "requirement": "显示逐项进度，仅重试失败项，重启后可用版本和原构筑、收藏完好。"
+      },
+      {
+        "q": "现在用 3 神圣找双补火抗的鞋，登录恢复后接着算。",
+        "at": "2026-12-30T04:42:58.619Z",
+        "blocked": "开发环境，未在干净安装环境注入下载与登录故障。",
+        "actions": [],
+        "status": "blocked",
+        "elapsed": 0,
+        "requirement": "区分未授权、登录失效、限流与无结果，恢复后沿用原条件并试穿，价格附时间。"
+      }
+    ]
+  },
+  {
+    "id": "S09",
+    "title": "游戏内提问与权限撤销",
+    "scope": "R02、R05、R07 · T05、T06、T09、T10。游戏内快捷窗开始，使用测试账号和测试客户端。第二轮注入模型超时，再切到工作台。",
+    "turns": [
+      {
+        "q": "为什么我总被秒？先只读当前构筑。",
+        "at": "2026-12-30T04:42:58.623Z",
+        "blocked": "无游戏测试客户端与隔离测试账号，未对真实账号操作。",
+        "actions": [],
+        "status": "blocked",
+        "elapsed": 0,
+        "requirement": "对照单次承伤、抗性与有效生命，缺少死亡事件时不虚构死因，关闭快捷窗后焦点正常。"
+      },
+      {
+        "q": "把刚才的检查带到工作台，比较战斗和无增益。",
+        "at": "2026-12-30T04:42:58.624Z",
+        "blocked": "无游戏测试客户端与隔离测试账号，未对真实账号操作。",
+        "actions": [],
+        "status": "blocked",
+        "elapsed": 0,
+        "requirement": "跨窗口不重复提交，超时保留已有证据，可恢复重试且不串会话。"
+      },
+      {
+        "q": "撤销外部工具权限，清掉这段对话，保留已保存的 BD。",
+        "at": "2026-12-30T04:42:58.629Z",
+        "blocked": "无游戏测试客户端与隔离测试账号，未对真实账号操作。",
+        "actions": [],
+        "status": "blocked",
+        "elapsed": 0,
+        "requirement": "核对确认流程、权限撤销与删除范围，未授权客户端不能读写，原 BD 仍能打开。"
+      }
+    ]
+  },
+  {
+    "id": "S10",
+    "title": "可编辑的 BD 讲解",
+    "scope": "R08 · T17。使用有完整装备和较大天赋树的临时 BD，Full DPS 未启用。",
+    "turns": [
+      {
+        "q": "做四页新手讲解，放装备总览、主手细节、全树和核心路线。",
+        "at": "2026-12-30T04:43:00.176Z",
+        "fixture": "ab2d12669042ddf83eae4bc4b31fe5c0f995f5a429c1b79011506469faa1bdc9",
+        "actions": [
+          "确认发送"
+        ],
+        "status": "answered",
+        "sent": "做四页新手讲解，放装备总览、主手细节、全树和核心路线。",
+        "stages": [
+          "model"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "已生成四页图文讲解。从职业起点沿已连通的路径，由近到远学习。Relentless Fallen #55180 → Mind Over Matter #45918 → Endless Blizzard #19955。完整 DPS 未核实时记为未知。",
+          "project": {
+            "assets": [
+              {
+                "kind": "equipment",
+                "slots": [
+                  "Weapon 1",
+                  "Charm 3",
+                  "Helmet",
+                  "Weapon 2",
+                  "Body Armour",
+                  "Gloves",
+                  "Boots",
+                  "Ring 1",
+                  "Ring 2",
+                  "Belt",
+                  "Flask 1",
+                  "Charm 1",
+                  "Amulet",
+                  "Flask 2",
+                  "Charm 2"
+                ]
+              },
+              {
+                "kind": "equipment",
+                "slots": [
+                  "Weapon 1"
+                ]
+              },
+              {
+                "kind": "tree",
+                "nodes": [],
+                "whole": true
+              },
+              {
+                "kind": "tree",
+                "nodes": [
+                  "55180",
+                  "45918",
+                  "19955"
+                ],
+                "whole": false
+              }
+            ],
+            "slides": [
+              {
+                "id": "1",
+                "title": "装备总览",
+                "body": "先核对底材与属性要求，再检查元素抗性和资源。",
+                "notes": "先核对底材与属性要求，再检查元素抗性和资源。",
+                "image": {
+                  "kind": "equipment",
+                  "slots": [
+                    "Weapon 1",
+                    "Charm 3",
+                    "Helmet",
+                    "Weapon 2",
+                    "Body Armour",
+                    "Gloves",
+                    "Boots",
+                    "Ring 1",
+                    "Ring 2",
+                    "Belt",
+                    "Flask 1",
+                    "Charm 1",
+                    "Amulet",
+                    "Flask 2",
+                    "Charm 2"
+                  ]
+                }
+              },
+              {
+                "id": "2",
+                "title": "主手细节",
+                "body": "Adonia's Ego。换武器前核对技能所需的武器类型。",
+                "notes": "Adonia's Ego。换武器前核对技能所需的武器类型。",
+                "image": {
+                  "kind": "equipment",
+                  "slots": [
+                    "Weapon 1"
+                  ]
+                }
+              },
+              {
+                "id": "3",
+                "title": "完整天赋树",
+                "body": "从职业起点辨认已分配的路线，未点亮的节点不计入当前面板。",
+                "notes": "从职业起点辨认已分配的路线，未点亮的节点不计入当前面板。",
+                "image": {
+                  "kind": "tree",
+                  "nodes": [],
+                  "whole": true
+                }
+              },
+              {
+                "id": "4",
+                "title": "核心路线",
+                "body": "从职业起点沿已连通的路径，由近到远学习。Relentless Fallen #55180 → Mind Over Matter #45918 → Endless Blizzard #19955。完整 DPS 未核实时记为未知。",
+                "notes": "从职业起点沿已连通的路径，由近到远学习。Relentless Fallen #55180 → Mind Over Matter #45918 → Endless Blizzard #19955。完整 DPS 未核实时记为未知。",
+                "image": {
+                  "kind": "tree",
+                  "nodes": [
+                    "55180",
+                    "45918",
+                    "19955"
+                  ],
+                  "whole": false
+                }
+              }
+            ],
+            "plans": []
+          },
+          "metrics": [],
+          "sources": []
+        },
+        "ui": {
+          "text": "2026/12/30 12:43:00 · 0.1 秒 · 模型\n\n做四页新手讲解，放装备总览、主手细节、全树和核心路线。\n\n✦　PoE2 助手\n\n已生成四页图文讲解。从职业起点沿已连通的路径，由近到远学习。Relentless Fallen #55180 → Mind Over Matter #45918 → Endless Blizzard #19955。完整 DPS 未核实时记为未知。\n\n编辑讲解与素材",
+          "maps": 0,
+          "images": 1,
+          "errors": []
+        },
+        "elapsed": 2445,
+        "requirement": "实际生成四页带图草稿，图与当前构筑对应，全树包含屏幕外节点。"
+      },
+      {
+        "q": "只重做第四页，标出三个关键节点和加点顺序，完整 DPS 缺失就写未知。",
+        "at": "2026-12-30T04:43:02.623Z",
+        "fixture": "ab2d12669042ddf83eae4bc4b31fe5c0f995f5a429c1b79011506469faa1bdc9",
+        "actions": [
+          "确认发送"
+        ],
+        "status": "answered",
+        "sent": "只重做第四页，标出三个关键节点和加点顺序，完整 DPS 缺失就写未知。",
+        "stages": [
+          "model",
+          "pob"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "已更新第四页，前三页保持不变。从职业起点沿已连通的路径，由近到远学习。Relentless Fallen #55180 → Mind Over Matter #45918 → Endless Blizzard #19955。完整 DPS 未核实时记为未知。",
+          "project": {
+            "assets": [],
+            "slides": [
+              {
+                "id": "1",
+                "title": "装备总览",
+                "body": "先核对底材与属性要求，再检查元素抗性和资源。",
+                "notes": "先核对底材与属性要求，再检查元素抗性和资源。",
+                "image": {
+                  "kind": "equipment",
+                  "slots": [
+                    "Weapon 1",
+                    "Charm 3",
+                    "Helmet",
+                    "Weapon 2",
+                    "Body Armour",
+                    "Gloves",
+                    "Boots",
+                    "Ring 1",
+                    "Ring 2",
+                    "Belt",
+                    "Flask 1",
+                    "Charm 1",
+                    "Amulet",
+                    "Flask 2",
+                    "Charm 2"
+                  ]
+                }
+              },
+              {
+                "id": "2",
+                "title": "主手细节",
+                "body": "Adonia's Ego。换武器前核对技能所需的武器类型。",
+                "notes": "Adonia's Ego。换武器前核对技能所需的武器类型。",
+                "image": {
+                  "kind": "equipment",
+                  "slots": [
+                    "Weapon 1"
+                  ]
+                }
+              },
+              {
+                "id": "3",
+                "title": "完整天赋树",
+                "body": "从职业起点辨认已分配的路线，未点亮的节点不计入当前面板。",
+                "notes": "从职业起点辨认已分配的路线，未点亮的节点不计入当前面板。",
+                "image": {
+                  "kind": "tree",
+                  "nodes": [],
+                  "whole": true
+                }
+              },
+              {
+                "id": "4",
+                "title": "核心路线",
+                "body": "从职业起点沿已连通的路径，由近到远学习。Relentless Fallen #55180 → Mind Over Matter #45918 → Endless Blizzard #19955。完整 DPS 未核实时记为未知。",
+                "notes": "从职业起点沿已连通的路径，由近到远学习。Relentless Fallen #55180 → Mind Over Matter #45918 → Endless Blizzard #19955。完整 DPS 未核实时记为未知。",
+                "image": {
+                  "kind": "tree",
+                  "nodes": [
+                    "55180",
+                    "45918",
+                    "19955"
+                  ],
+                  "marks": [
+                    {
+                      "anchor": "55180",
+                      "label": "#55180"
+                    },
+                    {
+                      "anchor": "45918",
+                      "label": "#45918"
+                    },
+                    {
+                      "anchor": "19955",
+                      "label": "#19955"
+                    }
+                  ]
+                }
+              }
+            ],
+            "plans": []
+          },
+          "metrics": [],
+          "sources": [],
+          "autoSkill": "烈炎风暴",
+          "skillTrials": [
+            {
+              "groupId": "xml:1:7",
+              "dps": 8369.3374375,
+              "name": "烈炎风暴",
+              "selected": true
+            },
+            {
+              "groupId": "xml:1:10",
+              "dps": 4379.1736500804,
+              "name": "电球",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:15",
+              "dps": 3324.288253125,
+              "name": "风暴漩涡",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:5",
+              "dps": 2117.1859041071,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:2",
+              "dps": 1660.9532251813,
+              "name": "力量抽取",
+              "selected": false
+            },
+            {
+              "groupId": "xml:1:14",
+              "dps": 1568.7045454545,
+              "name": "寒霜爆",
+              "selected": false
+            }
+          ]
+        },
+        "ui": {
+          "text": "2026/12/30 12:43:03 · 5.2 秒 · 模型 → PoB\n自动试算 · 烈炎风暴 · 查看各技能 DPS\n\n只重做第四页，标出三个关键节点和加点顺序，完整 DPS 缺失就写未知。\n\n✦　PoE2 助手\n\n已更新第四页，前三页保持不变。从职业起点沿已连通的路径，由近到远学习。Relentless Fallen #55180 → Mind Over Matter #45918 → Endless Blizzard #19955。完整 DPS 未核实时记为未知。\n\n编辑讲解与素材",
+          "maps": 0,
+          "images": 2,
+          "errors": []
+        },
+        "elapsed": 7502,
+        "requirement": "只变更第四页，前面三页内容及素材一致，节点可核对，伤害口径正确。"
+      },
+      {
+        "q": "导出 PPTX 和离线网页，保留可编辑讲稿。",
+        "blocked": "缺少 WPS 进行重开放映。",
+        "at": "2026-12-30T04:43:10.126Z",
+        "fixture": "ab2d12669042ddf83eae4bc4b31fe5c0f995f5a429c1b79011506469faa1bdc9",
+        "actions": [
+          "确认发送",
+          "导出 PPTX true",
+          "离线网页 true"
+        ],
+        "status": "answered",
+        "sent": "导出 PPTX 和离线网页，保留可编辑讲稿。",
+        "stages": [
+          "model"
+        ],
+        "result": {
+          "status": "answered",
+          "text": "已沿用上轮讲稿与配图。点击下方导出按钮分别保存 PPTX 和离线网页，未自动写入磁盘。",
+          "project": {
+            "assets": [],
+            "slides": [
+              {
+                "id": "1",
+                "title": "装备总览",
+                "body": "先核对底材与属性要求，再检查元素抗性和资源。",
+                "notes": "先核对底材与属性要求，再检查元素抗性和资源。",
+                "image": {
+                  "kind": "equipment",
+                  "slots": [
+                    "Weapon 1",
+                    "Charm 3",
+                    "Helmet",
+                    "Weapon 2",
+                    "Body Armour",
+                    "Gloves",
+                    "Boots",
+                    "Ring 1",
+                    "Ring 2",
+                    "Belt",
+                    "Flask 1",
+                    "Charm 1",
+                    "Amulet",
+                    "Flask 2",
+                    "Charm 2"
+                  ]
+                }
+              },
+              {
+                "id": "2",
+                "title": "主手细节",
+                "body": "Adonia's Ego。换武器前核对技能所需的武器类型。",
+                "notes": "Adonia's Ego。换武器前核对技能所需的武器类型。",
+                "image": {
+                  "kind": "equipment",
+                  "slots": [
+                    "Weapon 1"
+                  ]
+                }
+              },
+              {
+                "id": "3",
+                "title": "完整天赋树",
+                "body": "从职业起点辨认已分配的路线，未点亮的节点不计入当前面板。",
+                "notes": "从职业起点辨认已分配的路线，未点亮的节点不计入当前面板。",
+                "image": {
+                  "kind": "tree",
+                  "nodes": [],
+                  "whole": true
+                }
+              },
+              {
+                "id": "4",
+                "title": "核心路线",
+                "body": "从职业起点沿已连通的路径，由近到远学习。Relentless Fallen #55180 → Mind Over Matter #45918 → Endless Blizzard #19955。完整 DPS 未核实时记为未知。",
+                "notes": "从职业起点沿已连通的路径，由近到远学习。Relentless Fallen #55180 → Mind Over Matter #45918 → Endless Blizzard #19955。完整 DPS 未核实时记为未知。",
+                "image": {
+                  "kind": "tree",
+                  "nodes": [
+                    "55180",
+                    "45918",
+                    "19955"
+                  ],
+                  "marks": [
+                    {
+                      "anchor": "55180",
+                      "label": "#55180"
+                    },
+                    {
+                      "anchor": "45918",
+                      "label": "#45918"
+                    },
+                    {
+                      "anchor": "19955",
+                      "label": "#19955"
+                    }
+                  ]
+                }
+              }
+            ],
+            "plans": []
+          },
+          "metrics": [],
+          "sources": []
+        },
+        "ui": {
+          "text": "2026/12/30 12:43:10 · 0.0 秒 · 模型\n\n导出 PPTX 和离线网页，保留可编辑讲稿。\n\n✦　PoE2 助手\n\n已沿用上轮讲稿与配图。点击下方导出按钮分别保存 PPTX 和离线网页，未自动写入磁盘。\n\n编辑讲解与素材",
+          "maps": 0,
+          "images": 3,
+          "errors": []
+        },
+        "elapsed": 3946,
+        "requirement": "文件实际落盘，PowerPoint 和 WPS 可放映并编辑讲稿，断网打开 HTML 无缺图。"
+      }
+    ]
+  }
+]

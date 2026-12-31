@@ -1,0 +1,114 @@
+{
+  "source": "https://pobb.in/OfGhc6YfAgd6",
+  "xml_hash": "50b76fa5db480e5dbb774c4fa01cd40a317b26aed742989046e0470a391a870a",
+  "tree_hash": "87fd5252e4ce809625a56ee2908e5fcbd137671c0abd58fed7c035d885d7ee57",
+  "skill": "Comet",
+  "base": {
+    "level": 95,
+    "nodes": [],
+    "dps": 1704721.9361667,
+    "ehp": 10137.347549886,
+    "spirit": 9
+  },
+  "levelOnly": {
+    "level": 100,
+    "nodes": [],
+    "dps": 1704721.9361667,
+    "ehp": 10294.565814416,
+    "spirit": 12
+  },
+  "nodes": {
+    "2254": "Pure Energy",
+    "41972": "Glaciation",
+    "48030": "Energy Shield",
+    "517": "Stun and Ailment Threshold from Energy Shield",
+    "56649": "Cold Penetration",
+    "62436": "Energy Shield",
+    "9642": "Dampening Shield"
+  },
+  "growth": [
+    {
+      "level": 96,
+      "nodes": [
+        "56649"
+      ],
+      "dps": 1704721.9361667,
+      "ehp": 10169.652672735,
+      "spirit": 10
+    },
+    {
+      "level": 97,
+      "nodes": [
+        "56649",
+        "41972"
+      ],
+      "dps": 1726594.4986667,
+      "ehp": 10201.957795583,
+      "spirit": 11
+    },
+    {
+      "level": 98,
+      "nodes": [
+        "56649",
+        "41972",
+        "2254"
+      ],
+      "dps": 1726594.4986667,
+      "ehp": 10292.412139559,
+      "spirit": 11
+    },
+    {
+      "level": 99,
+      "nodes": [
+        "56649",
+        "41972",
+        "2254",
+        "48030"
+      ],
+      "dps": 1726594.4986667,
+      "ehp": 10322.563587551,
+      "spirit": 12
+    },
+    {
+      "level": 100,
+      "nodes": [
+        "56649",
+        "41972",
+        "2254",
+        "48030",
+        "62436"
+      ],
+      "dps": 1726594.4986667,
+      "ehp": 10357.022385256,
+      "spirit": 12
+    }
+  ],
+  "routes": {
+    "cold": {
+      "level": 95,
+      "nodes": [
+        "56649",
+        "41972",
+        "2254",
+        "48030",
+        "62436"
+      ],
+      "dps": 1726594.4986667,
+      "ehp": 10197.65044587,
+      "spirit": 9
+    },
+    "shield": {
+      "level": 95,
+      "nodes": [
+        "2254",
+        "48030",
+        "62436",
+        "517",
+        "9642"
+      ],
+      "dps": 1704721.9361667,
+      "ehp": 10197.65044587,
+      "spirit": 9
+    }
+  }
+}

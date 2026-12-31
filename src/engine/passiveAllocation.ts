@@ -81,7 +81,7 @@ export function canPathThroughAllocMode(
   return nodeMode === 0 || (allocMode > 0 && nodeMode === allocMode)
 }
 
-function canAssignWeaponMode(node: TreeNode): boolean {
+export function canAssignWeaponMode(node: TreeNode): boolean {
   return !node.ascendancyName
     && node.type !== 'Keystone'
     && node.type !== 'Socket'

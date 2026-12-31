@@ -1,0 +1,384 @@
+.desk-prefs {
+  margin: auto;
+  width: min(460px, 94vw);
+  padding: 24px;
+  border-radius: 22px;
+  background: #151515;
+  color: #eee;
+  border: 1px solid #ffffff22;
+  box-shadow: 0 24px 70px #000b;
+}
+.desk-prefs.desk-capture {
+  width: min(760px, 94vw);
+  max-height: 90vh;
+  overflow: auto;
+}
+.desk-capture img {
+  max-height: 36vh;
+  width: 100%;
+  object-fit: contain;
+  background: #080808;
+}
+.desk-prefs textarea {
+  width: 100%;
+  background: #090909;
+  color: white;
+  padding: 10px;
+  border-radius: 10px;
+  user-select: text;
+}
+.desk-prefs::backdrop {
+  background: #0009;
+}
+.desk-prefs label,
+.desk-prefs footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 15px 0;
+  justify-content: space-between;
+}
+.desk-prefs label > :first-child {
+  margin-left: auto;
+}
+.desk-prefs input[type='number'] {
+  width: 110px;
+}
+.desk-prefs input,
+.desk-prefs select,
+.desk-actions select {
+  color: #eee;
+  background: #222;
+  border: 1px solid #ffffff1c;
+  border-radius: 10px;
+  padding: 7px;
+  accent-color: #ebc993;
+}
+.kw-chat {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+}
+.desk {
+  --agent-surface: #090909;
+  --agent-edge: #ffffff16;
+  --agent-accent: #ebc993;
+  --agent-paper: #eee;
+  --agent-muted: #aaa;
+  display: grid;
+  grid-template-columns: clamp(160px, 16vw, 265px) minmax(0, 1fr) clamp(210px, 22vw, 360px);
+  gap: 12px;
+  min-height: 0;
+}
+.desk[hidden],
+.kw-shell [hidden] {
+  display: none !important;
+}
+.desk > .kw-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  min-width: 0;
+  overflow: hidden;
+}
+.desk h3,
+.desk-main > header,
+.desk-actions,
+.desk-find,
+.desk-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.desk h3 {
+  font-size: 15px;
+  color: #e9e5dd;
+  padding: 6px;
+}
+.desk p,
+.desk small {
+  color: #aaa;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.desk .desk-primary {
+  background: linear-gradient(#f3d8aa, #d8b781);
+  color: #231b10;
+  font-weight: 650;
+  box-shadow: 0 3px 16px #e9ba6d15;
+}
+.desk .desk-primary:hover:not(:disabled) {
+  background: #ffe2ae;
+  color: #14100a;
+}
+.desk-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px;
+  overflow-wrap: anywhere;
+}
+.desk aside .desk-scroll button {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 5px;
+}
+.desk aside button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk aside small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.desk-main > header {
+  border-bottom: 1px solid var(--agent-edge);
+  padding-bottom: 10px;
+  flex-wrap: wrap;
+}
+.desk-main > header button {
+  max-width: 48%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: inline-flex;
+}
+.desk-main > header button svg {
+  vertical-align: middle;
+  margin-right: 8px;
+  color: var(--agent-accent);
+}
+.desk-main > header button:first-child {
+  margin-right: auto;
+}
+.desk-main > .desk-scroll {
+  padding: 10px clamp(6px, 2vw, 40px);
+}
+.desk-empty {
+  margin: clamp(16px, 8vh, 90px) auto 0;
+  text-align: center;
+  max-width: 490px;
+}
+.desk-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.desk .desk-shortcuts button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(#222, #161616);
+  box-shadow:
+    inset 0 1px #ffffff0d,
+    0 4px 12px #0005;
+}
+.desk-shortcuts svg,
+.desk header strong {
+  color: var(--agent-accent);
+}
+.desk .desk-shortcuts button:is(:hover, :focus-visible) {
+  border-color: var(--agent-accent);
+}
+.desk-resume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.desk-empty > svg {
+  width: 40px;
+  height: 40px;
+  color: var(--agent-accent);
+  filter: drop-shadow(0 0 15px #ffce7470);
+}
+.desk-empty h2 {
+  margin: 14px 0 5px;
+  font-size: 23px;
+}
+.desk-empty p {
+  margin-bottom: 18px;
+}
+.desk-empty button,
+.desk-actions button,
+.desk .poe-agent-sources button {
+  border-color: var(--agent-edge);
+  background: #ffffff05;
+  margin: 3px;
+}
+.desk-compose,
+.desk-find {
+  background: #090909;
+  border: 1px solid #ffffff22;
+  border-radius: 15px;
+  padding: 10px;
+  box-shadow: inset 0 2px 12px #0007;
+}
+.desk-compose {
+  max-height: 65vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.desk-compose:focus-within,
+.desk-find:focus-within {
+  border-color: #ebc99377;
+}
+.desk-compose [role='alert'] {
+  color: #f5c584;
+}
+.desk-actions {
+  gap: 3px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.desk-actions label {
+  margin-left: auto;
+  color: #bbb;
+  cursor: pointer;
+}
+.desk-actions input {
+  vertical-align: middle;
+  accent-color: var(--kw-accent);
+}
+.desk-input {
+  align-items: flex-end;
+}
+.desk-input textarea,
+.desk-find input {
+  font: inherit;
+  flex: 1;
+  min-width: 0;
+  color: white;
+  outline: none;
+  background: none;
+  resize: none;
+  border: none;
+  padding: 6px;
+}
+.desk .poe-agent-turn,
+.desk .poe-agent-turn p {
+  font-size: 14px;
+  line-height: 1.75;
+  color: #dedede;
+}
+.desk .poe-agent-turn {
+  margin: 12px 0 26px;
+}
+.desk .poe-agent-question {
+  justify-self: end;
+  max-width: 92%;
+  background: #292721;
+  color: #f6e3c1;
+  border-radius: 16px 16px 3px 16px;
+  padding: 10px 16px;
+}
+@media (max-width: 1050px) {
+  .desk {
+    grid-template-columns: 145px minmax(0, 1fr) 180px;
+    gap: 7px;
+  }
+  .desk > .kw-panel {
+    padding: 8px;
+  }
+  .kw-top > button {
+    padding: 7px 8px;
+  }
+}
+@media (max-width: 810px) {
+  .desk {
+    grid-template-columns: 1fr;
+    grid-template-rows: 48px minmax(280px, 1fr) 130px;
+    overflow: auto;
+  }
+  .desk > aside:first-child {
+    flex-direction: row;
+    align-items: center;
+  }
+  .desk > aside:first-child h3 {
+    display: none;
+  }
+  .desk > aside:first-child .desk-scroll {
+    display: flex;
+  }
+  .desk > aside:last-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+  }
+  .desk > aside:last-child .desk-scroll {
+    grid-row: 1/3;
+    grid-column: 2;
+    height: 100px;
+  }
+  .kw-top {
+    flex-wrap: wrap;
+  }
+}
+.desk-local {
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.desk-local section {
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid #ffffff16;
+  background: #171717;
+  border-radius: 15px;
+}
+.desk-local p {
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+.desk-local small {
+  color: #b6b6b6;
+}
+.desk .desk-row {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+}
+.desk .desk-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.desk aside .desk-scroll .desk-row button:not(:first-child) {
+  width: 27px;
+  flex: none;
+  padding: 4px;
+  justify-content: center;
+}
+.desk .desk-row button svg {
+  width: 14px;
+  height: 14px;
+}
+.desk aside:first-child input {
+  min-width: 0;
+  width: 100%;
+  padding: 6px;
+}
+.desk .desk-actions button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (max-width: 810px) {
+  .desk > aside:first-child {
+    overflow: auto;
+  }
+  .desk > aside:first-child .desk-scroll {
+    min-width: 180px;
+  }
+  .desk aside:first-child input {
+    min-width: 100px;
+  }
+}

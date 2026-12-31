@@ -2,13 +2,18 @@
   "schemaVersion": 1,
   "name": "superpoe",
   "source": "lua/superpoe",
-  "fileCount": 6,
-  "totalBytes": 69796,
+  "fileCount": 7,
+  "totalBytes": 71409,
   "files": [
     {
       "path": "AttributeProbeBatch.lua",
       "hash": "0b4c0321aecd3a6dfbedb5f18b635e18419d9fabdf71a253d6e5b3521eb7fdbb",
       "size": 11335
+    },
+    {
+      "path": "BuildLoadRuntime.lua",
+      "hash": "b080b0efb5ebe0582d40ffb82ac5f2bdad5919d4183973ab9edd283fb1097473",
+      "size": 1613
     },
     {
       "path": "DamageSourceResolver.lua",

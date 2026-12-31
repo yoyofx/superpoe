@@ -193,6 +193,7 @@ export const toolbarGlowInset = 8
 export const toolbarBaseWidth = 76
 export const gameOverlayFeatureIcons = {
   'map-radar': '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="1.6"/><path d="M12 12V2.8a9.2 9.2 0 0 1 7.54 3.92Z" fill="currentColor" fill-opacity=".24"/><path d="M12 12l7.54-5.28" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.45" fill="currentColor"/><circle cx="8.7" cy="15.2" r="1.35" fill="currentColor" opacity=".82"/><circle cx="14.7" cy="16.1" r="1.1" fill="currentColor" opacity=".6"/></svg>',
+  'controller-coop': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5h8c2.2 0 3.5 1.7 4 4l1.4 6.3c.6 3.1-2.2 4.4-4.1 2.4L15 15.7H9l-2.3 2.5c-1.9 2-4.7.7-4.1-2.4L4 9.5c.5-2.3 1.8-4 4-4Z"/><path d="M6.2 10.7h4M8.2 8.7v4M15 11.7h.1M17.3 9.5h.1"/></svg>',
   'map-timer': '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="6.2" stroke="currentColor" stroke-width="1" opacity=".28"/><path d="M12 3.5v1.3M20.5 12h-1.3M12 20.5v-1.3M3.5 12h1.3" stroke="currentColor" stroke-width="1.2" opacity=".65"/><path d="M12 12L8.2 9.8" stroke="currentColor" stroke-width="1.8"/><path d="M12 12l5-2.9" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
   'market-enhancement': '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 9.4 5.9 4.8h12.2l1.7 4.6" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 9.4h17l-1.3 2.5a2.2 2.2 0 0 1-3.9.1 2.2 2.2 0 0 1-3.9 0 2.2 2.2 0 0 1-3.9-.1Z" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 12v7.4h13.6V12" stroke="currentColor" stroke-width="1.6"/><path d="M9 19.4v-4.1h6v4.1" stroke="currentColor" stroke-width="1.6"/><path d="M8.4 6.6h7.2" stroke="currentColor" stroke-width="1.1" opacity=".55"/></svg>',
   'macros': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.2" stroke-width="1.6"/><path d="M7 9h2M15 9h2M7 13h2M15 13h2M10.5 9h3M10.5 13h3" stroke-width="1.6"/><path d="M9 19v1.6M15 19v1.6" stroke-width="1.4"/> </svg>',
@@ -425,5 +426,55 @@ export const toolbarDocument = `<!doctype html>
       settings.title = '暂时无法打开游戏浮层页面，点击重试';
     }
   });
+</script>
+</html>`
+
+export const coopOverlayTitle = 'SuperPoE2 手柄双开状态'
+export const coopOverlayDocument = `<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>${coopOverlayTitle}</title>
+<style>
+  body {
+    margin: 0;
+    height: 100vh;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    font: 13px "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    height: 30px;
+    border: 1px solid #494949;
+    border-radius: 16px;
+    background: linear-gradient(#191919, #080808);
+    box-shadow: inset 0 1px #ffffff14, 0 3px 7px #0008;
+    color: #ccc;
+  }
+  strong {
+    font-size: 15px;
+    color: #a9d9c2;
+    text-shadow: 0 0 8px #a9d9c244;
+  }
+  strong[data-warning] { color: #ffcb70; }
+  @keyframes switched {
+    from { border-color: #a9d9c2; box-shadow: 0 0 7px #a9d9c266, inset 0 0 10px #a9d9c233; }
+  }
+</style>
+<main>双开<strong></strong></main>
+<script>
+  const badge = document.querySelector('main');
+  const label = document.querySelector('strong');
+  window.setCoopStatus = text => {
+    label.textContent = text;
+    label.toggleAttribute('data-warning', text.includes('离线') || text.includes('等待'));
+    badge.style.animation = 'none';
+    void badge.offsetWidth;
+    badge.style.animation = 'switched 420ms ease-out';
+  };
 </script>
 </html>`

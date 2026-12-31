@@ -9,7 +9,8 @@ import { XILETRADE_DEFAULT_LISTED_STATUS } from '../src/types/market.js'
 import type { MarketViewManager } from './marketView.js'
 import { OfficialTradeRequestError } from './officialTradeRequestError.js'
 import type { ClientLogger } from './clientLogger.js'
-import { resolveXiletradeItemQueryRouting, type XiletradeItemQueryRouting } from './xiletradeDataCatalog.js'
+import { matchXiletradeModifier, resolveXiletradeItemQueryRouting, type XiletradeItemQueryRouting,
+  type XiletradeModifierMatcher, type XiletradeItemContextInput } from './xiletradeDataCatalog.js'
 
 export interface CatalogOption { id: string; text: string }
 export interface CatalogEntry { id: string; text: string; type?: string; option?: { options?: CatalogOption[] } }
@@ -208,14 +209,146 @@ function isUniqueItem(item: LibraryItemSnapshot): boolean {
   return rarity === 'unique' || rarity === 'uniquefoil'
 }
 
-function resolutionFor(modifier: LibraryModifier, realm: MarketRealm): TradeStatResolutionSnapshot | undefined {
-  return modifier.tradeResolutions.find((candidate) => candidate.realm === realm
-    && candidate.status === 'resolved'
-    && candidate.queryStatId)
+export function projectTradeModifiers(
+  modifiers: LibraryModifier[],
+  context: XiletradeItemContextInput,
+  matcher: XiletradeModifierMatcher,
+  catalog: CatalogSnapshot,
+  alternateMatcher = matcher,
+  additionalMatchers: readonly XiletradeModifierMatcher[] = [],
+): LibraryModifier[] {
+  const { realm } = catalog
+  const matchers = [...new Set([matcher, alternateMatcher, ...additionalMatchers])]
+  const entries = new Map(catalog.entries.map((entry) => [entry.id, entry]))
+  const catalogHas = (id: string) => {
+    // Xiletrade flattens options into full IDs, while the official catalog nests them.
+    if (entries.has(id)) return true
+    const [baseId, optionId] = id.split('|')
+    const entry = entries.get(baseId)
+    return Boolean(optionId && entry?.option?.options?.some((option) => String(option.id) === optionId))
+  }
+  const projected = modifiers.map((modifier) => {
+    const prior = modifier.tradeResolutions.find((candidate) => candidate.realm === realm)
+    let candidateStatIds = [...new Set(modifier.tradeResolutions.flatMap((candidate) => (
+      candidate.queryStatId ? [candidate.queryStatId] : candidate.candidateStatIds
+    )).filter(catalogHas))]
+    let resolvedBy: TradeStatResolutionSnapshot['resolvedBy'] = prior?.resolvedBy || 'exact-text'
+    let matchAnyCandidate = false
+    let tradeValue: number | null | undefined
+    // Official listing IDs and manually confirmed selections take precedence.
+    const recheck = modifier.tradeResolutions.every((resolution) => resolution.resolvedBy === 'exact-text')
+    if (candidateStatIds.length !== 1 || recheck) {
+      const source = modifier.original.displayText
+      const localized = [modifier.localized?.['zh-CN'], modifier.localized?.['zh-TW'], modifier.localized?.['ko-KR']]
+        .find((candidate) => candidate?.displayText && candidate.displayText !== source)?.displayText
+      const originalMatch = matchXiletradeModifier(matchers, source, modifier.group, context, '', false)
+      const localizedMatch = localized && !originalMatch?.queryStatId
+        ? matchXiletradeModifier(matchers, localized, modifier.group, context, '', false)
+        : undefined
+      const match = localizedMatch?.queryStatId && (!originalMatch
+        || originalMatch.candidateStatIds?.includes(localizedMatch.queryStatId))
+        ? localizedMatch
+        : originalMatch || localizedMatch || matchXiletradeModifier(matchers, source, modifier.group, context)
+          || (localized ? matchXiletradeModifier(matchers, localized, modifier.group, context) : undefined)
+      const matchedIds = match?.queryStatId && !match.matchAnyCandidate ? [match.queryStatId] : match?.candidateStatIds || []
+      const validMatches = matchedIds.filter(catalogHas)
+      if (validMatches.length || recheck) {
+        candidateStatIds = [...new Set(validMatches)]
+        tradeValue = match?.tradeValue
+        matchAnyCandidate = Boolean(match?.matchAnyCandidate && candidateStatIds.length > 1)
+      }
+      resolvedBy = 'exact-text'
+    }
+    const queryStatId = matchAnyCandidate || candidateStatIds.length === 1 ? candidateStatIds[0] : undefined
+    const [baseStatId, optionId] = queryStatId?.split('|') || []
+    const template = baseStatId ? entries.get(baseStatId)?.text : undefined
+    let valueMode = modifier.valueMode
+    if (optionId) valueMode = 'fixed-option'
+    else if (template?.includes('#') || tradeValue != null) valueMode = 'numeric'
+    else if (tradeValue === null) valueMode = 'presence'
+    const resolution: TradeStatResolutionSnapshot = {
+      realm,
+      queryStatId,
+      baseStatId,
+      optionId,
+      candidateStatIds,
+      ...(matchAnyCandidate ? { matchAnyCandidate } : {}),
+      source: modifier.sourceTags.find((tag) => ['enchant', 'rune', 'implicit', 'explicit', 'fractured', 'crafted', 'desecrated'].includes(tag)) as TradeStatResolutionSnapshot['source'] || 'unknown',
+      valueMode,
+      valueTransform: prior?.valueTransform || 'identity',
+      resolvedBy,
+      catalogFetchedAt: catalog.fetchedAt,
+      catalogPayloadHash: catalog.payloadHash,
+      status: queryStatId ? 'resolved' : candidateStatIds.length ? 'ambiguous' : 'unresolved',
+    }
+    return {
+      ...structuredClone(modifier),
+      valueMode,
+      ...(tradeValue !== undefined ? { currentValues: tradeValue === null ? [] : [tradeValue] } : {}),
+      tradeResolutions: [...modifier.tradeResolutions.filter((candidate) => candidate.realm !== realm), resolution],
+    }
+  })
+  return mergeDuplicateAffixes(projected, realm, entries)
 }
 
-function resolutionIds(resolution: TradeStatResolutionSnapshot | undefined): string[] {
-  return resolution?.queryStatId ? [resolution.queryStatId] : []
+// Xiletrade merges repeated prefixes/suffixes after resolving the IDs. A
+// multi-slot or upper-bound duplicate cancels the merge for the whole group.
+function mergeDuplicateAffixes(modifiers: LibraryModifier[], realm: MarketRealm, entries: Map<string, CatalogEntry>): LibraryModifier[] {
+  const groups = new Map<string, LibraryModifier[]>()
+  for (const modifier of modifiers) {
+    if (!modifier.affixKind) continue
+    const resolution = resolutionFor(modifier, realm)
+    if (!resolution?.queryStatId || resolution.resolvedBy !== 'exact-text') continue
+    const list = groups.get(resolution.queryStatId) || []
+    list.push(modifier)
+    groups.set(resolution.queryStatId, list)
+  }
+  const duplicates = [...groups].filter(([, list]) => list.length > 1)
+  if (duplicates.some(([id, list]) => entries.get(id)?.text.split('#').length !== 2
+    || list.some((modifier) => modifier.currentValues[0] == null || modifier.currentValues[0] <= 0))) return modifiers
+  const removed = new Set<LibraryModifier>()
+  for (const [, list] of duplicates) {
+    const first = list[0]
+    first.currentValues = [list.reduce((sum, modifier) => sum + modifier.currentValues[0], 0)]
+    first.original.lines = list.flatMap((modifier) => modifier.original.lines)
+    const localized = first.localized?.['zh-CN']
+    if (localized) localized.lines = list.flatMap((modifier) => modifier.localized?.['zh-CN']?.lines || modifier.original.lines)
+    for (const modifier of list.slice(1)) removed.add(modifier)
+  }
+  return modifiers.filter((modifier) => !removed.has(modifier))
+}
+
+function resolutionFor(modifier: LibraryModifier, realm: MarketRealm): TradeStatResolutionSnapshot | undefined {
+  return modifier.tradeResolutions.find((candidate) => candidate.realm === realm && (
+    (candidate.status === 'resolved' && candidate.queryStatId)
+    || (candidate.status === 'ambiguous' && candidate.matchAnyCandidate && candidate.candidateStatIds.length > 1)
+  ))
+}
+
+// A trade stat for a damage range takes one scalar. Keep the two rolls
+// intact in the item and use Xiletrade's truncated mean for the filter.
+function tradeRoll(modifier: LibraryModifier, resolution?: TradeStatResolutionSnapshot): number | undefined {
+  const [first, second] = modifier.currentValues
+  if (first == null) return undefined
+  const text = modifier.original.displayText
+  const damage = /^Adds (\d+(?:\.\d+)?) to (\d+(?:\.\d+)?) [^\n]*Damage\b/i.exec(text)
+  if (damage && first === Number(damage[1])) return Math.trunc((first + Number(damage[2])) / 2)
+  if (second != null && /^附加\s*\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*.*伤害/u.test(text)) {
+    return Math.trunc((first + second) / 2)
+  }
+  // Clipboard evidence stores the displayed magnitude. Its canonical text
+  // can already carry the sign required by the catalog's increased stat.
+  if (resolution?.resolvedBy === 'exact-text' && first > 0 && /^-\d+(?:\.\d+)?% increased /i.test(text)) {
+    return -first
+  }
+  return first
+}
+
+function defaultTradeRange(modifier: LibraryModifier, resolution: TradeStatResolutionSnapshot) {
+  const value = tradeRoll(modifier, resolution)
+  return value != null && value < 0
+    ? selectedRange(resolution, undefined, value)
+    : selectedRange(resolution, value, undefined)
 }
 
 function finiteValue(value: number | undefined): number | undefined {
@@ -519,7 +652,7 @@ export function createPriceCheckDraft(item: LibraryItemSnapshot, realm: MarketRe
     itemLevel: item.itemLevel,
     modifiers: item.modifiers.map((modifier) => {
       const resolution = resolutionFor(modifier, realm)
-      const rawValue = modifier.currentValues[0]
+      const rawValue = tradeRoll(modifier, resolution)
       const currentValue = resolution?.valueTransform === 'negate' && rawValue != null ? -rawValue : rawValue
       return {
         id: modifier.id,
@@ -528,7 +661,8 @@ export function createPriceCheckDraft(item: LibraryItemSnapshot, realm: MarketRe
         affixKind: modifier.affixKind,
         lines: modifier.original.lines,
         localizedLines: modifier.localized?.['zh-CN']?.lines,
-        searchable: resolutionIds(resolution).length > 0,
+        searchable: Boolean(resolution),
+        ...(resolution?.matchAnyCandidate ? { alternativeCount: resolution.candidateStatIds.length } : {}),
         valueMode: resolution?.valueMode || modifier.valueMode,
         ...(currentValue == null ? {} : { currentValue }),
       }
@@ -539,19 +673,24 @@ export function createPriceCheckDraft(item: LibraryItemSnapshot, realm: MarketRe
 export function buildTradeQuery(item: LibraryItemSnapshot, realm: MarketRealm, criteria?: TradePriceCheckCriteria, mode: PriceCheckMode = 'price-check'): { query: unknown; resolved: number; unresolved: number } {
   const selected = criteria ? new Map(criteria.modifiers.map((modifier) => [modifier.id, modifier])) : undefined
   const statFilters: Array<{ id: string; value?: { min?: number; max?: number } }> = []
+  const alternatives: Array<{ type: 'count'; value: { min: number }; filters: typeof statFilters }> = []
   let resolvedModifierCount = 0
   for (const modifier of item.modifiers) {
     const selection = selected?.get(modifier.id)
     if (selected && !selection) continue
     const resolution = resolutionFor(modifier, realm)
-    const statIds = resolutionIds(resolution)
-    if (!resolution || !statIds.length) continue
+    if (!resolution) continue
     const value = resolution.valueMode === 'numeric'
-      ? (criteria ? selectedRange(resolution, selection?.min, selection?.max) : { min: modifier.currentValues[0] })
+      ? (criteria ? selectedRange(resolution, selection?.min, selection?.max)
+        : defaultTradeRange(modifier, resolution))
       : undefined
-    const filter = { id: statIds[0], ...(value ? { value } : {}) }
+    const filter = (id: string) => ({ id, ...(value ? { value } : {}) })
+    if (resolution.matchAnyCandidate && (mode === 'price-check' || !resolution.queryStatId)) {
+      alternatives.push({ type: 'count', value: { min: 1 }, filters: resolution.candidateStatIds.map(filter) })
+    } else if (resolution.queryStatId) {
+      statFilters.push(filter(resolution.queryStatId))
+    }
     resolvedModifierCount += 1
-    statFilters.push(filter)
   }
   const weighted = mode === 'find-better'
   const queryStats = weighted
@@ -616,10 +755,10 @@ export function buildTradeQuery(item: LibraryItemSnapshot, realm: MarketRealm, c
       query: {
         status: { option: criteria?.listedStatus || XILETRADE_DEFAULT_LISTED_STATUS },
         ...identity,
-        stats: queryStats,
+        stats: [...queryStats, ...alternatives],
         ...(Object.keys(queryFilters).length ? { filters: queryFilters } : {}),
       },
-      sort: weighted ? { 'statgroup.0': 'desc' } : { price: 'asc' },
+      sort: weighted && statFilters.length ? { 'statgroup.0': 'desc' } : { price: 'asc' },
     },
     resolved: resolvedModifierCount,
     unresolved: requestedCount - resolvedModifierCount,
@@ -904,6 +1043,22 @@ export class OfficialTradeProvider {
         : {}),
       resolvedItem,
     }
+  }
+
+  async searchOffers(realm: MarketRealm, leagueId: string, query: unknown, signal: AbortSignal) {
+    const response = record(await this.limited(() => {
+      signal.throwIfAborted()
+      return this.manager.search(realm, leagueId, query)
+    })) as SearchResponse
+    const searchId = clean(response.id)
+    if (!searchId) throw new Error('Missing official trade search ID')
+    const ids = searchResultIds(response).slice(0, 10)
+    const origin = realm === 'cn' ? 'https://poe.game.qq.com' : 'https://www.pathofexile.com'
+    const url = origin + '/trade2/search/poe2/' + encodeURIComponent(leagueId) + '/' + encodeURIComponent(searchId)
+    signal.throwIfAborted()
+    const payload = ids.length ? record(await this.manager.fetchListings(realm, ids, searchId)) : {}
+    const rows = Array.isArray(payload.result) ? payload.result.filter(row => ids.includes(String(record(row).id))) : []
+    return { searchId, url, total: typeof response.total === 'number' ? response.total : ids.length, rows }
   }
 
   async recreateSearch(realm: MarketRealm, leagueId: string, query: unknown): Promise<{ searchId: string; url: string }> {

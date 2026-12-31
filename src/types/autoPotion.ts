@@ -1,7 +1,7 @@
-import type { MacroInputMode } from './macro.js'
+export type PotionDevice = 'keyboard' | 'controller'
 
 export interface AutoPotionBinding {
-  device: MacroInputMode
+  device: PotionDevice
   code: string
   label: string
 }

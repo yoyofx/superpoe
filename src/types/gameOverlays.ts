@@ -1,5 +1,6 @@
 export const gameOverlayClickFeatures = {
   'map-radar': { label: '地图雷达', toggleLabel: '开启或关闭雷达' },
+  'controller-coop': { label: '手柄双开', toggleLabel: '显示或隐藏双开状态条' },
   'map-timer': { label: '地图计时器', toggleLabel: '显示或隐藏计时窗' },
   'equipment-calculator': { label: '装备计算器', toggleLabel: '开启或关闭装备计算器' },
   'macros': { label: '按键精灵', toggleLabel: '开启或关闭按键精灵' },
@@ -20,6 +21,7 @@ export type GameOverlayToolbarVisibility = Record<GameOverlayFeatureId, boolean>
 export const defaultGameOverlayToolbarVisibility: Readonly<GameOverlayToolbarVisibility> = {
   'map-radar': true,
   'map-timer': true,
+  'controller-coop': true,
   'equipment-calculator': true,
   'macros': true,
   'market-enhancement': true,
@@ -29,6 +31,7 @@ export const defaultGameOverlayToolbarVisibility: Readonly<GameOverlayToolbarVis
 export const defaultGameOverlayClickActions: Readonly<GameOverlayClickActions> = {
   'map-radar': 'settings',
   'map-timer': 'toggle',
+  'controller-coop': 'settings',
   'equipment-calculator': 'toggle',
   'macros': 'settings',
 }

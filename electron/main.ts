@@ -13,9 +13,17 @@ import { readPoeNinjaCharacterPage } from './poeNinjaCharacterPage.js'
 import { setupAutoUpdater } from './updater.js'
 import type { UpdateChannel } from './updater.js'
 import { PobLuaService } from './pobLuaService.js'
+import { recognizeScreenshot } from './agent/localOcr.js'
+import { createTrialQueue } from './agent/trialQueue.js'
+import { AgentMcp } from './agent/agentMcp.js'
+import { offerQuery } from './agent/officialOffers.js'
+import { generateBuildQuery, damageSearchWeights } from './buildTradeQuery.js'
+import { createCraftPlanner } from './craftPlanner.js'
+import { supportCatalog } from './agent/supportOptions.js'
 import { AgentService, parseAgentQuestion } from './agent/agentService.js'
 import { AgentHistory } from './agent/agentHistory.js'
 import { AgentQuickWindow } from './agent/agentQuickWindow.js'
+import { createKnowledgeLocale } from './agent/knowledgeLocale.js'
 import { AgentSettingsStore } from './agent/agentSettings.js'
 import type { CalcApiResponse } from '../src/types/calc.js'
 import { canonicalToLegacySnapshot, normalizePobItemForLua, PobItemBridge } from './pobItemBridge.js'
@@ -23,12 +31,12 @@ import { detectItemRawLanguage, ItemTranslationIndex, type ItemRawLanguage } fro
 import { ItemIconIndex } from './itemIconIndex.js'
 import { MarketViewManager, marketBrowserPartition, type MarketNavigationCommand, type MarketPageCommand, type MarketRealm } from './marketView.js'
 import { consumeMarketBrowserReset, writeMarketBrowserResetMarker } from './marketBrowserReset.js'
-import { isValidSearchCode, MAX_SEARCH_CODE_LENGTH } from './marketSearch.js'
+import { isValidSearchCode, MAX_SEARCH_CODE_LENGTH, parseOfficialSearchUrl } from './marketSearch.js'
 import { CommunityViewManager, type CommunityNavigationCommand } from './communityView.js'
 import { ReferenceViewManager, type ReferenceNavigationCommand, validateReferenceSite } from './referenceView.js'
 import { TradeCredentialStore } from './tradeCredentialStore.js'
 import { EquipmentLibraryRepository, equipmentSourceKey, fingerprintLibraryItem, pobSourceKey } from './equipmentLibraryRepository.js'
-import { applyMarketListingPreview, convertOfficialMarketListing, type MarketStatTextResolution } from './marketListing.js'
+import { applyMarketListingPreview, convertOfficialMarketListing, tradeListingPreviews, type MarketStatTextResolution } from './marketListing.js'
 import { addMissingFavoriteAffixTiers, hasMissingFavoriteAffixTiers } from './marketFavoriteAffixTiers.js'
 import type {
   EquipmentCollectionRoot, EquipmentLibraryEntry, EquipmentLibraryFilter, EquipmentLibraryFolderInput, EquipmentLibraryFolderPatch, EquipmentLibraryItemInput,
@@ -36,11 +44,11 @@ import type {
   MarketPageAffixGroup, MarketListingAffixGroupKind, MarketPageDefenseStats, MarketPageListingRarity, MarketPageListingSummary, MarketPageWeaponStats, SavedMarketSearchInput, SavedMarketSearchPatch, TradePriceCheckCriteria, TradePriceCheckPrepareRequest,
   TradePriceCheckSearchRequest,
   PriceCheckOpenRequest, LibraryModifierGroup,
-  LibraryItemSnapshot, TradeStatResolutionSnapshot, FindBetterSearchOptions, TradeXiletradeFilters,
+  LibraryItemSnapshot, FindBetterSearchOptions, TradeXiletradeFilters,
   PriceCheckListingView, MarketBrowserResetRequest,
 } from '../src/types/market.js'
 import type { MarketFilterMutation } from '../src/types/marketFilter.js'
-import { OfficialTradeProvider, TradeReferenceDataCache, type CatalogSnapshot } from './tradeService.js'
+import { OfficialTradeProvider, TradeReferenceDataCache, projectTradeModifiers, type CatalogSnapshot, type TradeSearchListingReference } from './tradeService.js'
 import { ClientLogger } from './clientLogger.js'
 import { GameWindowService } from './gameWindowService.js'
 import { GameOverlayProbe } from './gameOverlayProbe.js'
@@ -63,7 +71,12 @@ import { EquipmentTryOnWindowManager } from './equipmentTryOnWindow.js'
 import { EquipmentCalculatorWindowManager } from './equipmentCalculatorWindow.js'
 import { TimerWindowManager } from './timerWindow.js'
 import { MainWindowFrameController } from './mainWindowFrame.js'
+import { migrateMacros } from './macroMigration.js'
 import { MacroService } from './macroService.js'
+import { ControllerGamepadService } from './controllerGamepadService.js'
+import { ControllerCoopService } from './controllerCoopService.js'
+import { ControllerCoopStore } from './controllerCoopStore.js'
+import { registerControllerCoopIpc } from './controllerCoopIpc.js'
 import type { MacroInputMode } from '../src/types/macro.js'
 import { AutoPotionService } from './autoPotionService.js'
 import type { AutoPotionResource } from './autoPotionService.js'
@@ -74,8 +87,8 @@ import { detectGameDirectory, inspectGameDirectory } from './gameDirectoryServic
 import { launchGameClient } from './gameLaunchService.js'
 import type { GameLaunchResult } from '../src/types/gameDirectory.js'
 import { GameClipboardService, processIsElevated } from './priceCheck/GameClipboardService.js'
-import { applyXiletradeParseEvidence, looksLikeGameClipboardItem, parseXiletradeItemText, type CanonicalStatContext, type CanonicalStatMatch, type XiletradeItemParseResult } from './xiletradeItemParser.js'
-import { XiletradeDataCatalog, XiletradeModifierMatcher } from './xiletradeDataCatalog.js'
+import { modifierTextLocale, parseTierAnnotations, parsedTradeValue, applyXiletradeParseEvidence, looksLikeGameClipboardItem, parseXiletradeItemText, type CanonicalStatContext, type CanonicalStatMatch, type XiletradeItemParseResult } from './xiletradeItemParser.js'
+import { matchXiletradeModifier, XiletradeDataCatalog, XiletradeModifierMatcher } from './xiletradeDataCatalog.js'
 import { DEFAULT_PRICE_CHECK_HOTKEY, MAX_MONITOR_NAME_LENGTH, XILETRADE_DEFAULT_LISTED_STATUS } from '../src/types/market.js'
 import { buildMarketPageTranslation } from './marketPageTranslationCatalog.js'
 import { buildOfficialItemCategoryPairs, mergeOfficialItemCategoryPairs } from '../src/engine/marketOfficialSuggestions.js'
@@ -110,6 +123,7 @@ const priceCheckPreloadPath = path.join(currentDir, 'priceCheckPreload.cjs')
 const findBetterPreloadPath = path.join(currentDir, 'findBetterPreload.cjs')
 const timerPreloadPath = path.join(currentDir, 'timerPreload.cjs')
 const rendererUrl = process.env.ELECTRON_RENDERER_URL
+const desktopTest = !app.isPackaged && rendererUrl && /^http:\/\/(localhost|127\.0\.0\.1):3000\/?$/.test(rendererUrl) ? process.env.SUPERPOE_DESKTOP_TEST : undefined
 const debugPort = process.env.SUPERPOE_DEBUG_PORT
 if (debugPort && /^\d+$/.test(debugPort)) app.commandLine.appendSwitch('remote-debugging-port', debugPort)
 const packageMetadata = JSON.parse(readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')) as {
@@ -469,6 +483,50 @@ function registerBaiduTongjiRequestHeaders(): void {
 let mainWindow: BrowserWindow | null = null
 let mainWindowFrame: MainWindowFrameController | null = null
 let marketViewManager: MarketViewManager | null = null
+
+const PRICE_CHECK_CONTEXT_TTL = 10 * 60 * 1_000
+const MAX_PRICE_CHECK_CONTEXTS = 24
+const MAX_PRICE_CHECK_FETCH_BATCH = 10
+interface PriceCheckHideoutContext {
+  realm: MarketRealm
+  sourceUrl: string
+  expiresAt: number
+  listings: Map<string, string>
+}
+const priceCheckHideoutContexts = new Map<string, PriceCheckHideoutContext>()
+
+function prunePriceCheckHideoutContexts(now = Date.now()): void {
+  for (const [id, context] of priceCheckHideoutContexts) {
+    if (context.expiresAt <= now) priceCheckHideoutContexts.delete(id)
+  }
+  while (priceCheckHideoutContexts.size > MAX_PRICE_CHECK_CONTEXTS) {
+    const oldest = priceCheckHideoutContexts.keys().next().value
+    if (typeof oldest !== 'string') break
+    priceCheckHideoutContexts.delete(oldest)
+  }
+}
+
+function createPriceCheckHideoutContext(
+  realm: MarketRealm,
+  sourceUrl: string,
+  references: TradeSearchListingReference[],
+): string | undefined {
+  const listings = new Map<string, string>()
+  for (const reference of references) {
+    if (reference.listingId && reference.queryId) listings.set(reference.listingId, reference.queryId)
+  }
+  if (!listings.size) return undefined
+  prunePriceCheckHideoutContexts()
+  const id = randomUUID()
+  priceCheckHideoutContexts.set(id, {
+    realm,
+    sourceUrl,
+    expiresAt: Date.now() + PRICE_CHECK_CONTEXT_TTL,
+    listings,
+  })
+  prunePriceCheckHideoutContexts()
+  return id
+}
 let communityViewManager: CommunityViewManager | null = null
 let referenceViewManager: ReferenceViewManager | null = null
 let referenceOverlayWindowManager: ReferenceOverlayWindowManager | null = null
@@ -529,7 +587,9 @@ function handleReferencePoeNinjaImport(event: ReferencePoeNinjaImportEvent): voi
 }
 let tradeProvider: OfficialTradeProvider | null = null
 let gameWindowService: GameWindowService | null = null
+let gamepads: ControllerGamepadService | null = null
 let macroService: MacroService | null = null
+let controllerCoop: ControllerCoopService | null = null
 let autoPotionService: AutoPotionService | null = null
 let gameOverlayProbe: GameOverlayProbe | null = null
 let poe2MemoryCoordinator: Poe2MemoryCoordinator | null = null
@@ -558,9 +618,9 @@ let uiLanguage: UiLanguage = 'en'
 function readCampaignLogTrackingEnabled(): boolean {
   try {
     const stored = JSON.parse(readFileSync(campaignLogTrackingSettingsPath, 'utf8')) as { enabled?: unknown }
-    return stored.enabled !== false
+    return stored.enabled === true
   } catch {
-    return true
+    return false
   }
 }
 
@@ -647,15 +707,7 @@ function registerPriceCheckHotkey(enabled: boolean, requestedHotkey: string): { 
       try {
         // All clipboard entry points use the vendored Xiletrade catalog. The
         // official service is contacted only after the query is constructed.
-        const clipboardLanguage = detectItemRawLanguage(clipboardText)
-        let canonicalizeStat: StatCanonicalizer | undefined
-        if (clipboardLanguage === 'zh-rCN' || clipboardLanguage === 'zh-rTW' || clipboardLanguage === 'ko-KR') {
-          await createMarketStatTextResolver('cn')
-          const bundle = await createMarketStatCatalog(clipboardLanguage === 'zh-rCN' ? 'cn' : 'global').catch(() => undefined)
-          if (bundle) canonicalizeStat = createStatCanonicalizer(clipboardLanguage, bundle)
-        }
-        await createMarketStatTextResolver(defaultRealm)
-        const parsed = parseGameClipboardItem(clipboardText, { canonicalizeStat })
+        const parsed = parseGameClipboardItem(clipboardText)
         windowManager.show()
         await coordinator.open({
           // Keep the original clipboard payload as the coordinator source.
@@ -1600,20 +1652,12 @@ function createWindow(): BrowserWindow {
       let queryOverride: { query: unknown; resolved?: number } | undefined
       if (mode === 'find-better') {
         if (!buildContext) throw new Error('Find a better search requires the active build context')
-        const generated = await pobLuaService.generateTradeQuery({
+        queryOverride = await generateBuildQuery(pobLuaService, {
           xml: buildContext.xml,
           slotName: buildContext.slotName,
           configOverrides: buildContext.configOverrides,
           options: criteria.findBetter,
-        }) as { success?: boolean; data?: { query?: unknown; resolved?: number }; query?: unknown; resolved?: number; error?: string }
-        // The sidecar protocol wraps successful handler results in `data`.
-        // Accept the unwrapped shape too so this remains compatible with older
-        // development sidecars during a hot reload.
-        const resultData = generated?.data || generated
-        if (generated?.success === false || !resultData?.query) {
-          throw new Error(generated?.error || 'Unable to calculate build-aware trade weights')
-        }
-        queryOverride = { query: resultData.query, ...(typeof resultData.resolved === 'number' ? { resolved: resultData.resolved } : {}) }
+        })
       }
       const result = await tradeProvider.search(realm, leagueId, item, criteria, mode, queryOverride)
       const { resolvedItem: _resolvedItem, ...response } = result
@@ -1836,12 +1880,24 @@ function createWindow(): BrowserWindow {
     marketLogger,
   )
   gameWindowService = new GameWindowService()
+  controllerCoop?.dispose()
   macroService?.dispose()
+  gamepads?.dispose()
+  gamepads = new ControllerGamepadService()
+  const migration = migrateMacros(userDataPath)
+  const foreground = () => gameWindowService?.getState().status === 'foreground'
+  controllerCoop = new ControllerCoopService(gamepads, new ControllerCoopStore(userDataPath, migration.warning, migration.readOnly), state => {
+    gameOverlayProbe?.setControllerCoopState(state)
+    if (!window.isDestroyed()) window.webContents.send('controller-coop:state-changed', state)
+  }, foreground)
+  gamepads.start()
   macroService = new MacroService(
     userDataPath,
-    () => gameWindowService?.getState().status === 'foreground',
+    foreground,
     state => { if (!window.isDestroyed()) window.webContents.send('macro:state-changed', state) },
     event => { if (!window.isDestroyed()) window.webContents.send('macro:input-feedback', event) },
+    migration.warning,
+    migration.readOnly,
   )
   macroService.start()
   if (process.platform === 'win32') {
@@ -1856,8 +1912,11 @@ function createWindow(): BrowserWindow {
           ? { pid: state.pid, foreground: state.status === 'foreground' }
           : undefined
       },
-      () => macroService?.canSendControllerAction() === true,
-      (device, code) => macroService?.sendAction(device, code) ?? Promise.reject(new Error('按键精灵输入服务不可用')),
+      () => controllerCoop?.canSendControllerAction() === true,
+      async (device, code) => {
+        if (device === 'controller') controllerCoop?.tapPotion(code)
+        else macroService?.sendKeyboardAction(code)
+      },
       state => { if (!window.isDestroyed()) window.webContents.send('auto-potion:state-changed', state) },
     )
     const settingsUrl = new URL(rendererUrl ?? 'app://localhost/index.html')
@@ -1888,6 +1947,19 @@ function createWindow(): BrowserWindow {
         getStatus: () => timerWindowManager?.isVisible()
           ? { text: '显示中', tone: 'active' }
           : { text: '已隐藏', tone: 'off' },
+      }, {
+        id: 'controller-coop',
+        toggle: () => {
+          if (!gameOverlayProbe) throw new Error('Game overlays are unavailable')
+          gameOverlayProbe.setControllerCoopOverlayEnabled(!gameOverlayProbe.getStatus().controllerCoopOverlayEnabled)
+        },
+        openSettings: () => {
+          const target = showMainWindow()
+          target.webContents.send('game-overlays:open-controller-coop-requested')
+        },
+        getStatus: () => gameOverlayProbe?.getStatus().controllerCoopOverlayEnabled
+          ? { text: '状态条已开启', tone: 'active' }
+          : { text: '状态条已关闭', tone: 'off' },
       }, {
         id: 'market-enhancement',
         activate: () => {
@@ -1927,6 +1999,7 @@ function createWindow(): BrowserWindow {
     timerWindowManager?.setOverlayPaused(!gameOverlayProbe.getStatus().overlaysEnabled)
   }
   gameWindowService.on('changed', (state) => {
+    controllerCoop?.refresh()
     macroService?.refresh()
     marketMonitoring?.setGameState(state)
     timerWindowManager?.setGameRunning(state.status === 'foreground' || state.status === 'background')
@@ -1944,6 +2017,10 @@ function createWindow(): BrowserWindow {
     gameOverlayProbe = null
     autoPotionService?.dispose()
     autoPotionService = null
+    controllerCoop?.dispose()
+    controllerCoop = null
+    gamepads?.dispose()
+    gamepads = null
     macroService?.dispose()
     macroService = null
     gameWindowService?.stop()
@@ -1975,7 +2052,11 @@ function createWindow(): BrowserWindow {
     equipmentCalculatorEnabled = false
     equipmentCalculatorWindowManager?.dispose()
     equipmentCalculatorWindowManager = null
-    if (mainWindow === window) mainWindow = null
+    if (mainWindow === window) {
+      mainWindow = null
+      agentMcp.clear()
+      setAgentOwner()
+    }
   })
   return window
 }
@@ -1988,16 +2069,66 @@ let updateCheckIntervalMinutes = 60
 const pobLuaService = new PobLuaService()
 const agentQuickWindow = new AgentQuickWindow(path.join(currentDir, 'agentQuickPreload.cjs'), rendererUrl)
 const agentSettings = new AgentSettingsStore(path.join(userDataPath, 'agent', 'settings.json'), () => {
-  if (mainWindow && !mainWindow.isDestroyed()) agentQuickWindow.show()
+  if (mainWindow && !mainWindow.isDestroyed()) agentQuickWindow.show(gameWindowService?.getForegroundClient()?.pid)
 })
-const agentService = new AgentService(
-  (input) => pobLuaService.calculate(input) as Promise<CalcApiResponse>,
-  (conversation) => {
-    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
-      mainWindow.webContents.send('agent:conversation', conversation)
+type CatalogAnswer = import('../src/types/agentKnowledge.js').CatalogAnswer
+let workspaceEnabled=true
+const catalogRequests = new Map<string, (answer: CatalogAnswer) => void>()
+const readAgentCatalog: import('../src/types/agentKnowledge.js').CatalogReader = (query, signal) =>
+  new Promise(resolve => {
+    const id = randomUUID()
+    const cancel = () => finish({ items: [], error: 'catalog_unavailable' })
+    const timer = setTimeout(cancel, 16000)
+    function finish(answer: CatalogAnswer) {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', cancel)
+      catalogRequests.delete(id)
+      resolve(answer)
     }
-    agentQuickWindow.publish(conversation)
-  },
+    if (!workspaceEnabled||signal.aborted || !mainWindow || mainWindow.isDestroyed()) return cancel()
+    signal.addEventListener('abort', cancel, { once: true })
+    catalogRequests.set(id, finish)
+    try { mainWindow.webContents.send('agent:knowledge-query', id, query) } catch { cancel() }
+  })
+const agentTrials=createTrialQueue(input=>pobLuaService.calculate(input) as Promise<CalcApiResponse>,()=>pobLuaService.hasPendingRequests)
+const agentMcp=new AgentMcp(readAgentCatalog,agentTrials)
+const searchAgentOffers: import('./agent/officialOffers.js').OfferSearch = async (realm, filters, signal) => {
+  const provider = tradeProvider
+  if (!provider || realm !== defaultRealm) throw new Error('Trade unavailable')
+  const state = priceCheckCoordinator?.snapshot()
+  const selected = state?.realm === realm ? state.searchedLeagueId || state.initialLeagueId : undefined
+  const leagues = await provider.leagues(realm)
+  const league = selected ? leagues.find(l => l.id === selected)?.id : leagues[0]?.id
+  signal.throwIfAborted()
+  if (!league || realm !== defaultRealm) throw new Error('Trade league unavailable')
+  const body=offerQuery(filters)
+  if(desktopTest && process.env.SUPERPOE_TEST_TRADE_FAILURE==='429')throw Error('429 rate limited (injected)')
+  const {searchId, url, total, rows} = await provider.searchOffers(realm, league, body, signal)
+  if(desktopTest){
+    const {appendFile}=await import('node:fs/promises')
+    await appendFile(path.join(desktopTest,'market.jsonl'),JSON.stringify({
+      at:new Date().toISOString(),realm,league,searchId,total,count:rows.length,body,
+    })+'\n').catch(()=>{})
+  }
+  const offers = []
+  for (const row of rows) {
+    signal.throwIfAborted()
+    if (realm !== defaultRealm) throw new Error('Realm changed')
+    const id = String(row.id)
+    if (row.item?.league && row.item.league !== league || row.listing?.account?.online === false) continue
+    try {
+      const imported = await convertMarketListing({ result: [row] }, {realm,listingId:id,sourceUrl:url,queryId:searchId})
+      const price = imported.source.price
+      if (price && imported.item.preview.identified && imported.item.raw)
+        offers.push({id,raw:imported.item.raw,amount:price.amount,currency:price.currency})
+    } catch { signal.throwIfAborted() }
+  }
+  return {league,url,total,fetched:rows.length,offers}
+}
+
+const createDesktopAgent = (publish:ConstructorParameters<typeof AgentService>[1]) => new AgentService(
+  agentTrials,
+  publish,
   () => pobLuaService.getBundleVersion(),
   () => agentSettings.getModelProvider(),
   {
@@ -2009,9 +2140,26 @@ const agentService = new AgentService(
     }),
   },
   {
+    readCatalog: readAgentCatalog,
+    tree: async version => {
+      if (!/^\d+_\d+$/.test(version)) throw new Error('Invalid tree version')
+      const { readFile } = await import('node:fs/promises')
+      const file = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'tree-web-' + version + '.json')
+      const tree = JSON.parse(await readFile(file, 'utf8'))
+      if (tree.version?.version !== version || !tree.nodes) throw new Error('Invalid tree')
+      return tree
+    },
     listEquipment: (root, query) => equipmentLibrary.list({ collectionRoot: root, query, ...(root === 'market' ? { realm: defaultRealm } : {}) }),
     realm: () => defaultRealm,
     lastTrade: () => priceCheckCoordinator?.snapshot(),
+    rankSkills:async(xml,groupIds,configOverrides,calcMode)=>{
+      const ranked=await pobLuaService.rankSkills({xml,groupIds,configOverrides,calcMode}) as {success:boolean;data?:{groupId:string;dps:number;valid:boolean}[]}
+      return ranked.success && Array.isArray(ranked.data)?ranked.data:[]
+    },
+    searchOffers: searchAgentOffers,
+    damageWeights: input => damageSearchWeights(pobLuaService, input),
+    craftPlan: createCraftPlanner(path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(),'public'),'pob-lua','Data')),
+    supports: supportCatalog(path.join(app.getAppPath(),app.isPackaged?'dist':'public','data','skill-catalog.json')),
     currencyMarket: async () => currencyMarketService?.get(defaultRealm),
     localizeSkill: (name, language) => language === 'en' ? name : getItemTranslationIndex(language).toChinese(name) ?? name,
     attributeProbeBatch: (input) => pobLuaService.calculateAttributeProbeBatch(input) as Promise<import('../src/types/calc.js').AttributeProbeBatchResponse>,
@@ -2023,8 +2171,20 @@ const agentService = new AgentService(
       return display.entries.filter(({ id, text }) => matchingIds.has(id) || normalize(text).includes(search)).slice(0, 12).map(({ id, text }) => ({ id, text }))
     },
   },
-  new AgentHistory(path.join(userDataPath, 'agent', 'history.json')),
 )
+
+const agentService=createDesktopAgent(conversation=>{
+  if(mainWindow&&!mainWindow.isDestroyed()&&!mainWindow.webContents.isDestroyed())mainWindow.webContents.send('agent:conversation',conversation)
+  agentQuickWindow.publish(conversation)
+})
+let agentOwner: string | undefined
+function setAgentOwner(owner?:string) {
+  if(owner===agentOwner)return
+  agentOwner=owner
+  agentMcp.clear()
+  const file=owner ? 'history-'+createHash('sha256').update(owner).digest('hex')+'.json' : 'history.json'
+  agentService.switchHistory(owner===undefined||desktopTest?undefined:new AgentHistory(path.join(userDataPath,'agent',file)))
+}
 const itemTranslations = new ItemTranslationIndex()
 const itemTranslationIndexes = new Map<ItemRawLanguage, ItemTranslationIndex>([['zh-rCN', itemTranslations]])
 const itemIcons = new ItemIconIndex()
@@ -2202,13 +2362,13 @@ async function createMarketStatTextResolver(realm: MarketRealm): Promise<(queryS
 
 type StatCanonicalizer = (value: string, group?: LibraryModifierGroup, context?: CanonicalStatContext, nextLine?: string) => CanonicalStatMatch | undefined
 
-function createStatCanonicalizer(
-  language: ItemRawLanguage,
-  _bundle?: MarketStatCatalogBundle,
-): StatCanonicalizer {
-  const locale = language === 'zh-rCN' ? 'zh-CN' : language === 'zh-rTW' ? 'zh-TW' : language === 'ko-KR' ? 'ko-KR' : 'en'
-  const matcher = new XiletradeModifierMatcher(getXiletradeDataCatalog().bundle(locale))
-  return (value, group = 'explicit', context = {}, nextLine = '') => matcher.match(value, group, context, nextLine)
+function createStatCanonicalizer(language: ItemRawLanguage): StatCanonicalizer {
+  const catalog = getXiletradeDataCatalog()
+  const locales = new Set([xiletradeLocaleFor(language), 'en' as const, 'zh-CN' as const, 'zh-TW' as const, 'ko-KR' as const])
+  const matchers = [...locales].map((locale) => new XiletradeModifierMatcher(catalog.bundle(locale)))
+  return (value, group = 'explicit', context = {}, nextLine = '') => (
+    matchXiletradeModifier(matchers, value, group, context, nextLine)
+  )
 }
 
 function xiletradeLocaleFor(language: ItemRawLanguage): 'en' | 'zh-CN' | 'zh-TW' | 'ko-KR' {
@@ -2274,13 +2434,6 @@ function projectTradeItemForRealm(realm: MarketRealm, item: LibraryItemSnapshot,
   const canonicalName = realm === 'global' ? canonicalEnglishItemText(context.canonicalName) : undefined
   const canonicalBaseType = realm === 'global' ? canonicalEnglishItemText(context.canonicalBaseType) : undefined
   const matcher = new XiletradeModifierMatcher(source.bundle(locale))
-  const catalogHas = (id: string) => {
-    const [baseId, optionId] = id.split('|')
-    const entry = catalog.entries.find((candidate) => candidate.id === baseId)
-    if (!entry) return false
-    if (!optionId) return true
-    return Boolean(entry.option?.options?.some((option) => String(option.id) === optionId))
-  }
   return {
     ...structuredClone(item),
     ...(canonicalName ? { name: canonicalName } : {}),
@@ -2288,41 +2441,10 @@ function projectTradeItemForRealm(realm: MarketRealm, item: LibraryItemSnapshot,
     itemClass: context.itemClass,
     ...(context.itemClassOrigin ? { itemClassOrigin: context.itemClassOrigin } : {}),
     tradeCategory: context.tradeCategory,
-    modifiers: item.modifiers.map((modifier) => {
-      const prior = modifier.tradeResolutions.find((candidate) => candidate.realm === realm)
-      let candidateStatIds = [...new Set(modifier.tradeResolutions.flatMap((candidate) => (
-        candidate.queryStatId ? [candidate.queryStatId] : candidate.candidateStatIds
-      )).filter(catalogHas))]
-      let resolvedBy: TradeStatResolutionSnapshot['resolvedBy'] = prior?.resolvedBy || 'exact-text'
-      if (candidateStatIds.length !== 1) {
-        const localized = realm === 'cn' ? modifier.localized?.['zh-CN']?.displayText : undefined
-        const match = matcher.match(localized || modifier.original.displayText, modifier.group, context)
-        const matchedIds = match?.queryStatId ? [match.queryStatId] : match?.candidateStatIds || []
-        const validMatches = matchedIds.filter(catalogHas)
-        if (validMatches.length) candidateStatIds = [...new Set(validMatches)]
-        resolvedBy = 'exact-text'
-      }
-      const queryStatId = candidateStatIds.length === 1 ? candidateStatIds[0] : undefined
-      const [baseStatId, optionId] = queryStatId?.split('|') || []
-      const resolution: TradeStatResolutionSnapshot = {
-        realm,
-        queryStatId,
-        baseStatId,
-        optionId,
-        candidateStatIds,
-        source: modifier.sourceTags.find((tag) => ['enchant', 'rune', 'implicit', 'explicit', 'fractured', 'crafted', 'desecrated'].includes(tag)) as TradeStatResolutionSnapshot['source'] || 'unknown',
-        valueMode: optionId ? 'fixed-option' : modifier.valueMode,
-        valueTransform: prior?.valueTransform || 'identity',
-        resolvedBy,
-        catalogFetchedAt: catalog.fetchedAt,
-        catalogPayloadHash: catalog.payloadHash,
-        status: queryStatId ? 'resolved' : candidateStatIds.length ? 'ambiguous' : 'unresolved',
-      }
-      return {
-        ...structuredClone(modifier),
-        tradeResolutions: [...modifier.tradeResolutions.filter((candidate) => candidate.realm !== realm), resolution],
-      }
-    }),
+    modifiers: projectTradeModifiers(item.modifiers, context, matcher, catalog,
+      new XiletradeModifierMatcher(source.bundle(realm === 'cn' ? 'en' : 'zh-CN')),
+      (['zh-TW', 'ko-KR'] as const).map((locale) => new XiletradeModifierMatcher(source.bundle(locale))),
+    ),
   }
 }
 
@@ -2350,31 +2472,85 @@ function usableLocalizedText(value: string | undefined): string | undefined {
   return value
 }
 
-function translatePobRawForPriceCheck(value: string, canonicalizeStat?: StatCanonicalizer): GameClipboardParseResult {
+function translatePobRawForPriceCheck(value: string): GameClipboardParseResult {
   const normalized = value.replace(/\r\n/g, '\n').trim()
   const language = detectItemRawLanguage(normalized)
-  if (language === 'en') return { raw: normalized, unresolved: [] }
+  const locale = xiletradeLocaleFor(language)
+  const lines = normalized.split('\n')
+  if (language === 'en' && lines.every((line) => modifierTextLocale(line) === 'en')) {
+    return { raw: normalized, unresolved: [] }
+  }
   const translations = getItemTranslationIndex(language)
-  const lines = normalized.split('\n').map((line) => line.trim()).filter(Boolean)
+  const catalog = getXiletradeDataCatalog()
+  const canonicalizeStat = createStatCanonicalizer(language)
+  const headerEnd = lines.findIndex((line) => /^Implicits:\s*\d+$/i.test(line.trim()))
+  const output = lines.slice(0, headerEnd + 1)
+  const header = /^Rarity:\s*(\S+)/i
+  const metadata = /^(?:(?:Rarity|Item Level|LevelReq|Quality|Sockets|Implicits|Unique ID|Rune|Passive|Variant(?: Alt)?|Radius|Limited to|Source|Catalyst|\u5907\u6ce8(?:\u4fe1\u606f)?)\s*[:\uff1a]|(?:Twice Corrupted|Corrupted|Sanctified|Mirrored|Split|Unidentified)\s*$|Requires Class\b)/i
+  const rarityIndex = lines.findIndex((line) => header.test(line.trim()))
+  const rarity = lines[rarityIndex]?.trim().match(header)?.[1]?.toLowerCase()
+  const nameCount = rarity === 'unique' || rarity === 'rare' || rarity === 'relic' ? 2 : 1
+  for (let index = rarityIndex + 1; rarityIndex >= 0 && index <= rarityIndex + nameCount; index++) {
+    if (index >= lines.length || metadata.test(lines[index].trim())) break
+    const name = lines[index].trim()
+    lines[index] = translations.toEnglish(name) || catalog.resolveBaseType(locale, name) || lines[index]
+    if (index < output.length) output[index] = lines[index]
+  }
+  const name = lines[rarityIndex + 1]?.trim()
+  const baseType = lines[rarityIndex + nameCount]?.trim()
+  const context = catalog.resolveItemContext(locale, { name, baseType })
+  let implicits = headerEnd < 0 ? 0 : Number(lines[headerEnd].match(/\d+/)?.[0])
   const unresolved: string[] = []
-  const output: string[] = []
-  const metadata = /^(?:Rarity|Item Level|LevelReq|Quality|Sockets|Implicits|Unique ID|Corrupted|Twice Corrupted|Rune|Passive|Variant|备注|备注信息)\b/i
-  for (const line of lines) {
-    if (metadata.test(line) || /^\{[^}]+\}/u.test(line)) {
-      const prefix = line.match(/^(?:\{[^}]+\})+/u)?.[0] || ''
-      const body = line.slice(prefix.length)
-      const group = /\{(?:rune)\}/i.test(prefix) ? 'rune' : /\{(?:enchant)\}/i.test(prefix) ? 'enchant' : /\{(?:implicit)\}/i.test(prefix) ? 'implicit' : 'explicit'
-      const translated = canonicalizeStat?.(body, group)?.canonicalText || translations.statToEnglish(body)
-      output.push(prefix + (translated || body))
+  const modifiers: NonNullable<GameClipboardParseResult['evidence']>['modifiers'] = []
+  for (let index = headerEnd + 1; index < lines.length; index++) {
+    const rawLine = lines[index]
+    const line = rawLine.trim()
+    if (!line || (rarityIndex >= 0 && index <= rarityIndex + nameCount) || metadata.test(line)) {
+      output.push(rawLine)
       continue
     }
-    const translatedName = translations.toEnglish(line)
-    const translatedStat = canonicalizeStat?.(line, 'explicit')?.canonicalText || translations.statToEnglish(line)
-    const translated = translatedStat || translatedName || (/^[\x20-\x7e]+$/.test(line) ? line : undefined)
-    if (translated) output.push(translated)
-    else unresolved.push(line)
+    const prefix = line.match(/^(?:\{[^}]+\})+/u)?.[0] || ''
+    const body = line.slice(prefix.length).trim()
+    const group = /\{rune(?::[^}]*)?\}/i.test(prefix) ? 'rune'
+      : /\{enchant\}/i.test(prefix) ? 'enchant'
+        : implicits > 0 || /\{implicit\}/i.test(prefix) ? 'implicit' : 'explicit'
+    if (implicits > 0) implicits--
+    if (modifierTextLocale(body, locale) === 'en') {
+      output.push(rawLine)
+      continue
+    }
+    const match = canonicalizeStat(body, group, context)
+    // Lua interprets # as a range placeholder and requires a concrete roll.
+    const canonicalText = match?.tradeValue === null && match.canonicalText.includes('#')
+      ? body
+      : match?.canonicalText || getItemTranslationIndex(language === 'en' ? 'zh-rCN' : language).statToEnglish(body)
+    if (!canonicalText) unresolved.push(body)
+    output.push(canonicalText ? prefix + canonicalText : rawLine)
+    const { ranges, text } = parseTierAnnotations(body)
+    const sourceTags: (typeof modifiers)[number]['sourceTags'] = [group, ...(['fractured', 'crafted', 'desecrated'] as const).filter((tag) => prefix.includes(`{${tag}}`))]
+    modifiers.push({
+      displayOrder: modifiers.length,
+      group,
+      sourceTags,
+      original: { locale: match?.sourceLocale ?? modifierTextLocale(body, locale), lines: [body], displayText: body },
+      canonicalText,
+      currentValues: [...text.matchAll(/[-+]?\d+(?:\.\d+)?/g)].map(([roll]) => Number(roll)),
+      tierRanges: ranges,
+      tradeValue: match?.tradeValue,
+      queryStatId: match?.queryStatId,
+      candidateStatIds: match?.candidateStatIds ?? (match?.queryStatId ? [match.queryStatId] : []),
+      status: match?.queryStatId ? 'resolved' : match?.candidateStatIds?.length ? 'ambiguous' : 'unresolved',
+    })
   }
-  return { raw: output.join('\n'), unresolved: [...new Set(unresolved)] }
+  return {
+    raw: output.join('\n'),
+    unresolved: [...new Set(unresolved)],
+    ...(modifiers.length ? { evidence: {
+      parser: 'xiletrade-compatible', schemaVersion: 1, locale, originalText: normalized,
+      upstreamCommit: catalog.get(locale).upstreamCommit,
+      parsedAt: new Date().toISOString(), modifiers,
+    } } : {}),
+  }
 }
 
 function gameClipboardToPobRaw(value: string, options: GameClipboardParseOptions = {}): GameClipboardParseResult {
@@ -2580,15 +2756,6 @@ function parseGameClipboardItem(value: string, options: GameClipboardParseOption
 async function priceCheckSnapshot(request: TradePriceCheckPrepareRequest) {
   const target = request.target
   if (!target || typeof target !== 'object') throw new Error('Invalid price check target')
-  const sourceText = target.kind === 'raw' ? target.raw : target.kind === 'library' ? equipmentLibrary.get(target.entryId)?.item.raw : ''
-  const sourceLanguage = sourceText ? detectItemRawLanguage(sourceText) : 'en'
-  let canonicalizeStat: StatCanonicalizer | undefined
-  if (sourceText && detectItemRawLanguage(sourceText) !== 'en') {
-    await createMarketStatTextResolver('cn')
-    await createMarketStatTextResolver(request.realm)
-    const bundle = await createMarketStatCatalog(sourceLanguage === 'zh-rCN' ? 'cn' : 'global').catch(() => undefined)
-    if (bundle) canonicalizeStat = createStatCanonicalizer(sourceLanguage, bundle)
-  }
   const statResolver = await createMarketStatTextResolver(request.realm).catch(() => () => undefined)
   if (target.kind === 'library') {
     const entryId = validateShortString(target.entryId, 'library entry ID', 128)
@@ -2620,8 +2787,8 @@ async function priceCheckSnapshot(request: TradePriceCheckPrepareRequest) {
     throw new Error('Invalid PoB item raw')
   }
   const parsedRaw = looksLikeGameClipboardItem(target.raw)
-    ? parseGameClipboardItem(target.raw, { canonicalizeStat })
-    : translatePobRawForPriceCheck(target.raw, canonicalizeStat)
+    ? parseGameClipboardItem(target.raw)
+    : translatePobRawForPriceCheck(target.raw)
   if (looksLikeGameClipboardItem(target.raw)) {
     const parsed = parsedRaw as XiletradeItemParseResult
     const context = getXiletradeDataCatalog().resolveItemContext(parsed.evidence.locale, {
@@ -2657,14 +2824,12 @@ async function priceCheckSnapshot(request: TradePriceCheckPrepareRequest) {
   const name = parsedRaw.localized?.name || itemTranslations.toChinese(normalized.view.name)
   const baseType = parsedRaw.localized?.baseType || itemTranslations.toChinese(normalized.view.baseType)
   const modifiers = normalized.view.modifiers.map((modifier) => {
-    const evidence = parsedRaw.evidence?.modifiers.find((candidate) => candidate.canonicalText === modifier.text)
     const fallback = modifier.tradeStatIds.map((id) => statResolver(id)).find(Boolean)
     const canonicalText = usableLocalizedText(modifier.text) || usableLocalizedText(fallback?.canonicalText)
-    const localized = usableLocalizedText(evidence?.original.displayText)
-      || usableLocalizedText(canonicalText ? itemTranslations.statToChinese(canonicalText) : undefined)
+    const localized = usableLocalizedText(canonicalText ? itemTranslations.statToChinese(canonicalText) : undefined)
       || usableLocalizedText(fallback?.displayText)
     const canonicalModifier = canonicalText ? { ...modifier, text: canonicalText } : modifier
-    return { ...canonicalModifier, ...(localized ? { localized: { [evidenceLocale || 'zh-CN']: localized } } : {}) }
+    return { ...canonicalModifier, ...(localized ? { localized: { 'zh-CN': localized, ...modifier.localized } } : {}) }
   })
   return canonicalToLegacySnapshot(normalized, {
     ...normalized.view,
@@ -2745,6 +2910,11 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     // even while the user's active UI/region is zh-CN.
     event.returnValue = /^(?:zh|ko)(?:[-_]|$)/i.test(applicationLocale) ? applicationLocale : systemLocale
   })
+  ipcMain.handle('knowledge:read-page', async (event, path: unknown) => {
+    requireMainWindowSender(event)
+    const { readKnowledgePage } = await import('./knowledgePage.js')
+    return readKnowledgePage(path)
+  })
   ipcMain.handle('pob2:auth-storage-load', (event) => {
     requireMainWindowSender(event)
     const available = safeStorage.isEncryptionAvailable()
@@ -2776,6 +2946,8 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   })
   ipcMain.handle('pob2:auth-storage-clear', (event) => {
     requireMainWindowSender(event)
+    setAgentOwner()
+    agentMcp.clear()
     console.info(`[Auth] storage clear path=${authStoragePath}`)
     try { if (existsSync(authStoragePath)) unlinkSync(authStoragePath) } catch { /* best effort */ }
   })
@@ -2783,26 +2955,13 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     const saved = JSON.parse(readFileSync(path.join(userDataPath, 'price-check', 'settings.json'), 'utf8')) as { enabled?: unknown; hotkey?: unknown }
     registerPriceCheckHotkey(saved.enabled === true, typeof saved.hotkey === 'string' ? saved.hotkey : DEFAULT_PRICE_CHECK_HOTKEY)
   } catch { /* Price checking is disabled until settings are synchronized. */ }
+  registerControllerCoopIpc(requireMainWindowSender, () => controllerCoop)
   ipcMain.handle('macro:get-state', (event) => {
     requireMainWindowSender(event)
     if (!macroService) throw new Error('Macro service is unavailable')
     return macroService.getState()
   })
-  ipcMain.handle('macro:reconnect-gamepad', (event) => {
-    requireMainWindowSender(event)
-    if (!macroService) throw new Error('Macro service is unavailable')
-    return macroService.reconnectVirtualGamepad()
-  })
-  ipcMain.handle('macro:set-gamepad-enabled', (event, value: unknown) => {
-    requireMainWindowSender(event)
-    if (typeof value !== 'boolean' || !macroService) throw new Error('Invalid virtual gamepad switch')
-    return macroService.setVirtualGamepadEnabled(value)
-  })
-  ipcMain.handle('macro:open-driver-download', (event) => {
-    requireMainWindowSender(event)
-    return shell.openExternal(VIGEMBUS_DRIVER_URL)
-  })
-  ipcMain.handle('macro:install-driver', async (event) => {
+  ipcMain.handle('controller-coop:install-driver', async (event) => {
     requireMainWindowSender(event)
     await downloadAndOpenVirtualGamepadDriver()
   })
@@ -2828,7 +2987,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   })
   ipcMain.handle('macro:capture-trigger', async (event, value: unknown) => {
     requireMainWindowSender(event)
-    if (!macroService || (value !== 'keyboard' && value !== 'controller')) throw new Error('Invalid macro input mode')
+    if (!macroService || (value !== 'keyboard' && value !== 'mouse')) throw new Error('Invalid macro input mode')
     return macroService.captureTrigger(value as MacroInputMode)
   })
   ipcMain.handle('macro:cancel-capture', (event) => {
@@ -2839,7 +2998,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     requireMainWindowSender(event)
     if (!macroService || !value || typeof value !== 'object') throw new Error('Invalid macro recording request')
     const input = value as { mode?: unknown; macroId?: unknown; triggerCode?: unknown }
-    if (input.mode !== 'keyboard' && input.mode !== 'controller' || typeof input.macroId !== 'string' || !input.macroId || input.macroId.length > 128) {
+    if (input.mode !== 'keyboard' && input.mode !== 'mouse' || typeof input.macroId !== 'string' || !input.macroId || input.macroId.length > 128) {
       throw new Error('Invalid macro recording request')
     }
     if (input.triggerCode != null && (typeof input.triggerCode !== 'string' || input.triggerCode.length > 96)) throw new Error('Invalid macro trigger code')
@@ -2931,6 +3090,12 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   ipcMain.handle('game-radar:get-status', event => {
     requireGameRadarSender(event)
     return gameOverlayProbe?.getStatus() ?? null
+  })
+  ipcMain.handle('game-overlays:set-controller-coop-enabled', (event, enabled: unknown) => {
+    requireMainWindowSender(event)
+    if (typeof enabled !== 'boolean') throw new Error('Invalid controller coop overlay state')
+    if (!gameOverlayProbe) throw new Error('Game overlays are unavailable')
+    gameOverlayProbe.setControllerCoopOverlayEnabled(enabled)
   })
   ipcMain.handle('game-overlays:set-enabled', (event, enabled: unknown) => {
     requireMainWindowSender(event)
@@ -3505,6 +3670,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     const realm = context.defaultRealm
     if (realm !== 'cn' && realm !== 'global') throw new Error('Invalid default realm')
     if (!isUiLanguage(context.language)) throw new Error('Invalid UI language')
+    const realmChanged = defaultRealm !== realm
     defaultRealm = realm
     uiLanguage = context.language
     const gameDirectory = typeof context.gameDirectory === 'string' && context.gameDirectory.trim()
@@ -3516,7 +3682,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
       gameWindowService?.getRunningGameExecutablePath(realm),
     )
     broadcastCampaignLogTrackingState()
-    marketViewManager?.setRealm(realm)
+    if (realmChanged) marketViewManager?.setRealm(realm)
     marketViewManager?.setLanguage(uiLanguage)
     opportunityOverlay?.setLanguage(uiLanguage)
     priceCheckCoordinator?.updateApplicationContext()
@@ -3770,6 +3936,42 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (!marketViewManager) throw new Error('Market browser is unavailable')
     if (compact !== undefined && typeof compact !== 'boolean') throw new Error('Invalid market filter view mode')
     return marketViewManager.getFilterView(compact === true)
+  })
+  ipcMain.handle('market-enhancement:add-affix-filter', async (event, value: unknown) => {
+    if (!marketViewManager) throw new Error('Market browser is unavailable')
+    if (!marketViewManager.getRealmForSender(event.sender)) throw new Error('Unauthorized market enhancement request')
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid affix filter request')
+    const request = value as Record<string, unknown>
+    const text = validateShortString(request.text, 'market affix text', 2_048)
+    const statId = typeof request.statId === 'string' ? validateShortString(request.statId, 'market stat ID', 512) : undefined
+    const normalize = (input: unknown): string => String(input ?? '').replace(/\s+/gu, ' ').trim().toLocaleLowerCase()
+    const normalizeStatId = (input: unknown): string => normalize(input).replace(/^stat\./u, '')
+    const normalizeAffixText = (input: unknown): string => normalize(input)
+      .replace(/\[\s*-?\d+(?:\.\d+)?(?:\s*[-–—]\s*-?\d+(?:\.\d+)?)?\s*\]/gu, '#')
+      .replace(/-?\d+(?:\.\d+)?/gu, '#')
+      .replace(/#+/gu, '#')
+    const textKey = normalize(text)
+    const affixTextKey = normalizeAffixText(text)
+    const statIdKey = normalizeStatId(statId)
+    const view = await marketViewManager.getFilterView(false)
+    const control = view.controls.find((candidate) => candidate.kind === 'choice' && candidate.field === 'stats')
+    if (!control || control.kind !== 'choice') {
+      return { ok: false, reason: 'stats-control-unavailable' }
+    }
+    const option = control.options.find((candidate) => {
+      const valueKey = normalizeStatId(candidate.value)
+      if (statIdKey && valueKey === statIdKey) return true
+      const labelKey = normalizeAffixText(candidate.label)
+      const sourceKey = normalizeAffixText(candidate.source)
+      return Boolean(textKey) && (labelKey === affixTextKey || sourceKey === affixTextKey)
+    })
+    if (!option) {
+      return { ok: false, reason: 'stat-not-matched' }
+    }
+    if (control.selected.includes(option.key)) return { ok: true, alreadySelected: true }
+    await marketViewManager.applyFilterMutation({ action: 'select', token: control.token, key: option.key })
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('market:filter-view-invalidated')
+    return { ok: true }
   })
   ipcMain.handle('market:apply-filter-mutation', (event, value: unknown) => {
     requireMainWindowSender(event)
@@ -4727,15 +4929,9 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     // Manual entries may come directly from the game's localized clipboard.
     // Normalize those through the same data-driven converter used by the
     // price checker, while leaving canonical PoB Raw untouched.
-    const inputLanguage = detectItemRawLanguage(input.raw)
-    let canonicalizeStat: StatCanonicalizer | undefined
-    if (inputLanguage !== 'en') {
-      const bundle = await createMarketStatCatalog(inputLanguage === 'zh-rCN' ? 'cn' : 'global').catch(() => undefined)
-      if (bundle) canonicalizeStat = createStatCanonicalizer(inputLanguage, bundle)
-    }
     const parsedInput: GameClipboardParseResult = looksLikeGameClipboardItem(input.raw)
-      ? parseGameClipboardItem(input.raw, { canonicalizeStat })
-      : translatePobRawForPriceCheck(input.raw, canonicalizeStat)
+      ? parseGameClipboardItem(input.raw)
+      : translatePobRawForPriceCheck(input.raw)
     const normalized = await pobItemBridge.normalize(
       parsedInput.raw,
       parsedInput.evidence?.itemClass
@@ -4768,7 +4964,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
       normalized.view.modifiers.forEach((modifier, index) => {
         const evidence = parsedInput.evidence?.modifiers.find((candidate) => candidate.canonicalText === modifier.text)
         const translated = usableLocalizedText(evidence?.original.displayText) || localizedModifiers?.[index]
-        if (translated && translated !== modifier.text) modifier.localized = { [parsedLocale]: translated }
+        if (translated && translated !== modifier.text) modifier.localized = { ...modifier.localized, [evidence?.original.locale ?? parsedLocale]: translated }
       })
     }
     const parsedCanonicalTexts = new Set(normalized.view.modifiers.map((modifier) => modifier.text))
@@ -4784,7 +4980,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
         unsupported: true,
         localized: { [evidence.original.locale]: evidence.original.displayText },
         tradeStatIds: evidence.queryStatId ? [evidence.queryStatId] : evidence.candidateStatIds,
-        tradeValue: evidence.currentValues[0],
+        ...parsedTradeValue(evidence),
       })
     }
     normalized.view.localized = localized
@@ -4874,9 +5070,76 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     const criteria = validatePriceCheckCriteria(input.criteria)
     const item = await priceCheckSnapshot(input as TradePriceCheckSearchRequest)
     const result = await tradeProvider.search(input.realm, leagueId, item, criteria)
+    const { resolvedItem: _resolvedItem, listingIds, listingReferences, ...response } = result
+    if (input.previewListings === true) {
+      const references = listingReferences?.length
+        ? listingReferences
+        : listingIds.map((listingId) => ({ listingId, queryId: result.searchId }))
+      if (!references.length) return response.total === 0 ? { ...response, preview: [] } : response
+      try {
+        const referencesByQuery = new Map<string, string[]>()
+        for (const reference of references) {
+          const ids = referencesByQuery.get(reference.queryId) || []
+          if (!ids.includes(reference.listingId)) ids.push(reference.listingId)
+          referencesByQuery.set(reference.queryId, ids)
+        }
+        const previews = []
+        const contextReferences: TradeSearchListingReference[] = []
+        for (const [queryId, ids] of referencesByQuery) {
+          for (let offset = 0; offset < ids.length; offset += MAX_PRICE_CHECK_FETCH_BATCH) {
+            const batch = ids.slice(offset, offset + MAX_PRICE_CHECK_FETCH_BATCH)
+            const payload = await marketViewManager.fetchListings(input.realm, batch, queryId)
+            const batchPreviews = tradeListingPreviews(payload)
+            previews.push(...batchPreviews)
+            const previewIds = new Set(batchPreviews.map((preview) => preview.id))
+            for (const listingId of batch) {
+              if (previewIds.has(listingId)) contextReferences.push({ listingId, queryId })
+            }
+          }
+        }
+        const priceCheckContextId = createPriceCheckHideoutContext(input.realm, result.url, contextReferences)
+        return {
+          ...response,
+          preview: previews,
+          ...(priceCheckContextId ? { priceCheckContextId } : {}),
+        }
+      } catch {
+        return response
+      }
+    }
     marketViewManager.openSource(input.realm, result.url)
-    const { resolvedItem: _resolvedItem, listingIds: _listingIds, listingReferences: _listingReferences, ...response } = result
+    if (input.openInTradeCenter === true && !event.sender.isDestroyed()) {
+      event.sender.send('market:open-trade-center')
+    }
     return response
+  })
+  ipcMain.handle('market:visit-price-check-hideout', async (event, contextValue: unknown, listingValue: unknown) => {
+    requireMainWindowSender(event)
+    const contextId = validateShortString(contextValue, 'price check context ID', 128)
+    const listingId = validateShortString(listingValue, 'listing ID', 128)
+    prunePriceCheckHideoutContexts()
+    const context = priceCheckHideoutContexts.get(contextId)
+    const queryId = context?.listings.get(listingId)
+    if (!context || !queryId || context.expiresAt <= Date.now()) {
+      priceCheckHideoutContexts.delete(contextId)
+      throw new Error('Price check listing has expired')
+    }
+    if (!marketViewManager) throw new Error('Market view is unavailable')
+    return marketViewManager.visitHideout({
+      realm: context.realm,
+      listingId,
+      queryId,
+      sourceUrl: context.sourceUrl,
+    })
+  })
+  ipcMain.handle('market:open-price-check-search', (event, realm: unknown, url: unknown) => {
+    requireMainWindowSender(event)
+    if (realm !== 'cn' && realm !== 'global') throw new Error('Invalid market realm')
+    const search = parseOfficialSearchUrl(validateShortString(url, 'trade search URL', MAX_SEARCH_CODE_LENGTH + 2_048), realm)
+    if (!search) throw new Error('Invalid trade search URL')
+    if (!marketViewManager) throw new Error('Market view is unavailable')
+    marketViewManager.openSource(realm, search.canonicalUrl)
+    event.sender.send('market:open-trade-center')
   })
   ipcMain.handle('market:list-leagues', async (event, value: unknown) => {
     requireMainWindowSender(event)
@@ -4895,6 +5158,20 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   const requireAgentQuickSender = (event: IpcMainInvokeEvent) => {
     if (!agentQuickWindow.owns(event)) throw new Error('Unauthorized quick question request')
   }
+  ipcMain.handle('agent:recognize-image',(event,data)=>{requireAgentMainSender(event);return recognizeScreenshot(data)})
+  ipcMain.handle('agent:grant-client',(event,name,build)=>{
+    requireAgentMainSender(event)
+    if(!workspaceEnabled)throw new Error('Workspace disabled')
+    return agentMcp.grant(name,build?parseAgentQuestion({text:'snapshot',build}).build:undefined)
+  })
+  ipcMain.handle('agent:clients',event=>{requireAgentMainSender(event);return agentMcp.list()})
+  ipcMain.handle('agent:revoke-client',(event,id)=>{requireAgentMainSender(event);agentMcp.revoke(id)})
+  const localizeKnowledge=createKnowledgeLocale(path.join(userDataPath,'agent','knowledge-i18n'),()=>agentSettings.getModelProvider())
+  ipcMain.handle('agent:localize-knowledge',(event,input,mode)=>{
+    requireAgentMainSender(event)
+    if(!workspaceEnabled && mode!=='cache')return {error:'unavailable'}
+    return localizeKnowledge(input,mode)
+  })
   agentSettings.start()
   ipcMain.handle('agent:get-settings', (event) => {
     requireAgentMainSender(event)
@@ -4912,11 +5189,24 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     requireAgentMainSender(event)
     return agentSettings.testModel(value)
   })
-  ipcMain.on('agent:update-context', (event, value: { language?: unknown; buildName?: unknown; comparisonSlots?: unknown } | undefined) => {
+  ipcMain.on('agent:update-context', (event, value: { online?:boolean;workspaceEnabled?:boolean;owner?:unknown; language?: unknown; buildName?: unknown; comparisonSlots?: unknown } | undefined) => {
     if (!isAgentMainSender(event) || !isUiLanguage(value?.language)) return
+    if(value.owner!==undefined&&(typeof value.owner!=='string'||!value.owner||value.owner.length>256))return
+    workspaceEnabled=value.workspaceEnabled!==false
+    agentService.setWorkspaceEnabled(workspaceEnabled)
+    if(!workspaceEnabled){
+      agentMcp.clear()
+      for(const finish of catalogRequests.values())finish({items:[],error:'catalog_unavailable'})
+    }
+    setAgentOwner(typeof value.owner==='string'?value.owner:'')
     const buildName = typeof value?.buildName === 'string' ? value.buildName.slice(0, 256) : undefined
     const comparisonSlots = Array.isArray(value.comparisonSlots) ? value.comparisonSlots.slice(0, 96).filter((slot): slot is string => typeof slot === 'string' && slot.length <= 120) : undefined
-    agentQuickWindow.updateContext({ buildName, comparisonSlots, language: value.language })
+    agentQuickWindow.updateContext({ buildName, comparisonSlots, language: value.language, online:value.online!==false })
+  })
+  ipcMain.on('agent:knowledge-result', (event, id: unknown, value: CatalogAnswer) => {
+    if (!isAgentMainSender(event) || typeof id !== 'string' || !catalogRequests.has(id)) return
+    if (!Array.isArray(value?.items) || value.items.length > 12 || JSON.stringify(value).length > 32000) return
+    catalogRequests.get(id)?.(value)
   })
   ipcMain.on('agent:snapshot', (event, id: unknown, build: unknown) => {
     if (!isAgentMainSender(event)) return
@@ -4931,12 +5221,17 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     const { sessionId } = agentService.getConversation()
     const build = mainWindow && gameOnly !== true ? await agentQuickWindow.requestSnapshot(mainWindow) : undefined
     if (sessionId !== agentService.getConversation().sessionId) throw new Error('Assistant session changed')
-    const question = parseAgentQuestion({ text, itemTexts, comparisonSlot, comparisonCode, build })
+    requireAgentQuickSender(event)
+    const question = parseAgentQuestion({ text, itemTexts, comparisonSlot, comparisonCode, build,
+      policy: {mode:'fast', online:agentQuickWindow.context.online===true, library:false, history:false, goal:'balanced', budget:0, currency:'divine'} })
     agentService.ask(question, agentQuickWindow.context.language)
   })
   ipcMain.handle('agent:quick-close', (event) => {
     requireAgentQuickSender(event)
+    const pid = agentQuickWindow.returnGamePid
     agentQuickWindow.close()
+    const state = gameWindowService?.getState()
+    if (pid && state && 'pid' in state && state.pid === pid) gameWindowService?.focusGame()
   })
   ipcMain.handle('agent:quick-open-panel', (event) => {
     requireAgentQuickSender(event)
@@ -4952,27 +5247,62 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (!agentQuickWindow.owns(event)) requireAgentMainSender(event)
     return agentService.getConversation()
   })
-  ipcMain.handle('agent:new-conversation', (event) => {
+  ipcMain.handle('agent:new-conversation', (event,localSessions:unknown) => {
     if (!agentQuickWindow.owns(event)) requireAgentMainSender(event)
-    agentService.newConversation()
+    const retained=Array.isArray(localSessions)&&!agentQuickWindow.owns(event)?localSessions.filter(id=>typeof id==='string').slice(0,100):[]
+    agentService.newConversation(retained)
   })
   ipcMain.handle('agent:switch-conversation', (event, id: unknown) => {
     if (!agentQuickWindow.owns(event)) requireAgentMainSender(event)
     if (typeof id !== 'string' || id.length > 64) throw new Error('Invalid assistant session')
     agentService.switchConversation(id)
   })
-  ipcMain.handle('agent:clear-conversation', (event, id: unknown) => {
+  ipcMain.handle('agent:clear-conversation', (event, id: unknown, nextId?: unknown) => {
     if (!agentQuickWindow.owns(event)) requireAgentMainSender(event)
     if (typeof id !== 'string' || id.length > 64) throw new Error('Invalid assistant session')
-    agentService.clearConversation(id)
+    if (nextId !== undefined && (typeof nextId !== 'string' || nextId.length > 64)) throw new Error('Invalid assistant session')
+    agentService.clearConversation(id, nextId)
   })
-  ipcMain.handle('agent:ask', (event, value: unknown) => {
+  ipcMain.handle('agent:preview',(event,value:unknown)=>{
     requireAgentMainSender(event)
-    agentService.ask(parseAgentQuestion(value), agentQuickWindow.context.language)
+    const preview=agentService.preview(parseAgentQuestion(value))
+    const base=agentSettings.get().model.baseUrl
+    if(preview.kind==='local'||!base)return preview
+    const url=new URL(base)
+    return {...preview,host:url.host,plain:url.protocol==='http:'&&!['127.0.0.1','localhost','[::1]'].includes(url.hostname)}
+  })
+  ipcMain.handle('agent:ask', (event, value: unknown, signature?:unknown) => {
+    requireAgentMainSender(event)
+    const question=parseAgentQuestion(value)
+    if(signature!==undefined&&agentService.preview(question).signature!==signature)throw new Error('Assistant preview expired')
+    agentService.ask(question, agentQuickWindow.context.language)
+  })
+  const gearJobs=new Map<string,AbortController>()
+  ipcMain.on('agent:stop-quote',(event,id:string)=>{
+    requireAgentMainSender(event)
+    gearJobs.get(id)?.abort()
+  })
+  ipcMain.handle('agent:quote-gear',async(event,id:string,base:string,unique:string,max:number)=>{
+    requireAgentMainSender(event)
+    if(typeof id!=='string'||!/^[\da-f-]{36}$/i.test(id)||gearJobs.size||!base||
+      ![base,unique].every(v=>typeof v==='string'&&/^[a-zA-Z0-9 '’.,()-]{0,100}$/.test(v))||
+      !Number.isFinite(max)||max<=0||max>100000)throw Error('请检查名称、预算，或等待当前查询完成')
+    const realm=defaultRealm
+    const local=(name:string)=>realm==='cn'&&name?getItemTranslationIndex('zh-rCN').toChinese(name)||name:name
+    const job=new AbortController()
+    const owner=agentOwner
+    gearJobs.set(id,job)
+    const timer=setTimeout(()=>job.abort(),30000)
+    try{
+      const result=await searchAgentOffers(realm,{base:local(base),unique:local(unique),category:'',maxPrice:max,currency:'divine',fire:false},job.signal)
+      job.signal.throwIfAborted()
+      if(owner!==agentOwner||realm!==defaultRealm)throw Error('账号或区服已切换')
+      return {...result,realm}
+    }finally{clearTimeout(timer);gearJobs.delete(id)}
   })
   ipcMain.handle('agent:open-source', (event, value: unknown) => {
     if (!agentQuickWindow.owns(event)) requireAgentMainSender(event)
-    if (typeof value !== 'string' || !agentService.hasSource(value)) throw new Error('Unknown assistant source')
+    if (typeof value !== 'string' || !value.startsWith('https://') || !agentService.hasSource(value)) throw new Error('Unknown assistant source')
     return shell.openExternal(value)
   })
   ipcMain.handle('agent:cancel', (event, id: unknown) => {
@@ -4980,12 +5310,19 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (typeof id !== 'string' || id.length > 64) throw new Error('Invalid assistant task')
     agentService.cancel(id)
   })
+  const labTrials = new Map<string, AbortController>()
+  ipcMain.on('agent:cancel-trial', (event, id: unknown) => {
+    if (typeof id === 'string' && id.length === 36) labTrials.get(event.sender.id + '/' + id)?.abort()
+  })
   ipcMain.handle('pob2:lua-calculate', (_event, value: unknown) => {
     if (!value || typeof value !== 'object' || typeof (value as { xml?: unknown }).xml !== 'string') {
       throw new Error('Invalid PoB Lua calculation payload')
     }
     const payload = value as {
       xml: string
+      agentTrial?:boolean
+      trialId?:string
+      configOverrides?:Record<string,boolean|number|string>
       skillGroupId?: string
       calcMode?: 'UNBUFFED' | 'BUFFED' | 'COMBAT' | 'EFFECTIVE'
       activeSkillIndex?: number
@@ -5001,6 +5338,23 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     }
     if (payload.actor && !['auto', 'player', 'minion'].includes(payload.actor)) {
       throw new Error('Invalid PoB calculation actor')
+    }
+    if(payload.agentTrial===true){
+      requireAgentMainSender(_event)
+      const {trialId,agentTrial,...input} = payload
+      if (typeof trialId !== 'string' || !/^[a-f0-9-]{36}$/i.test(trialId)) throw new Error('Invalid trial ID')
+      const key = _event.sender.id + '/' + trialId
+      if (labTrials.has(key)) throw new Error('Duplicate trial')
+      const controller = new AbortController()
+      labTrials.set(key, controller)
+      const cancel = () => controller.abort()
+      const sender = _event.sender
+      sender.once('destroyed', cancel)
+      return agentTrials({...input,xml,characterOnly:false,configOverrides:payload.configOverrides||{}},controller.signal)
+        .finally(() => {
+          sender.off('destroyed', cancel)
+          labTrials.delete(key)
+        })
     }
     return pobLuaService.calculate(payload)
   })
@@ -5146,7 +5500,37 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   } catch (error) {
     console.error('[Equipment library] custom item presentation enrichment failed; canonical items were left unchanged', error)
   }
-  createWindow()
+  const initialWindow=createWindow()
+  const evaluationDir=process.env.SUPERPOE_AGENT_EVALUATION
+  if(!app.isPackaged&&rendererUrl&&/^http:\/\/(localhost|127\.0\.0\.1):3000\/?$/.test(rendererUrl)&&evaluationDir){
+    initialWindow.webContents.once('did-finish-load',()=>{
+      void import('./agent/productEvaluation.js').then(m=>m.runProductEvaluation(createDesktopAgent,evaluationDir)).catch(e=>console.info('[evaluation] failed',e.name))
+    })
+  }
+  if(!app.isPackaged && !desktopTest && rendererUrl==='http://127.0.0.1:3000' && process.env.SUPERPOE_VISIBLE_KNOWLEDGE==='1'){
+    delete process.env.SUPERPOE_VISIBLE_KNOWLEDGE
+    initialWindow.webContents.once('did-finish-load',()=>{
+      void import('./agent/knowledgeJourney.js')
+        .then(m=>m.knowledgeJourney(initialWindow,agentService,agentSettings.get().model.model))
+        .catch(err=>console.error('[knowledge-test]',err.message))
+    })
+  }
+  if(desktopTest){
+    const output=desktopTest
+    initialWindow.webContents.once('did-finish-load',()=>{
+      void import('./agent/desktopJourney.js').then(m=>m.desktopJourney(initialWindow,agentService,output)).catch(e=>console.info('[desktop-journey] failed',String(e).slice(0,120)))
+    })
+  }
+  if(!app.isPackaged&&rendererUrl&&process.env.SUPERPOE_VERIFY_JOURNEYS==='1'){
+    initialWindow.webContents.once('did-finish-load',()=>{
+      void import('./agent/providerSmoke.js').then(({verifyJourneys})=>verifyJourneys(createDesktopAgent)).catch(()=>console.info('[agent-journey] unavailable'))
+    })
+  }
+  if (!app.isPackaged && rendererUrl && process.env.SUPERPOE_LIVE_AGENT_SMOKE==='1') {
+    initialWindow.webContents.once('did-finish-load',()=>{
+      void import('./agent/providerSmoke.js').then(({verifyProvider})=>verifyProvider(agentSettings,readAgentCatalog))
+    })
+  }
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
@@ -5167,10 +5551,15 @@ app.on('quit', (_event, exitCode) => {
 })
 
 app.on('before-quit', () => {
+  agentMcp.clear()
   isQuitting = true
   clientLogger.info('app', 'before-quit')
   autoPotionService?.dispose()
   autoPotionService = null
+  controllerCoop?.dispose()
+  controllerCoop = null
+  gamepads?.dispose()
+  gamepads = null
   macroService?.dispose()
   macroService = null
   disposeTimerServices()

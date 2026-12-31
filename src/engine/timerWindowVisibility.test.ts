@@ -133,14 +133,14 @@ describe('timer visibility linkage', () => {
     writeFileSync(settingsFile, JSON.stringify({ 'map-radar': 'toggle', 'map-timer': 'settings' }))
 
     const toolbar = new GameOverlayToolbar('', features, vi.fn(), settingsFile)
-    expect(toolbar.getClickActions()).toEqual({ 'map-radar': 'toggle', 'map-timer': 'settings', 'equipment-calculator': 'toggle', macros: 'settings' })
+    expect(toolbar.getClickActions()).toEqual({ 'map-radar': 'toggle', 'map-timer': 'settings', 'equipment-calculator': 'toggle', 'controller-coop': 'settings', macros: 'settings' })
     toolbar.setClickAction('map-radar', 'settings')
     expect(JSON.parse(readFileSync(settingsFile, 'utf8'))).toEqual({
       version: 2,
-      clickActions: { 'map-radar': 'settings', 'map-timer': 'settings', 'equipment-calculator': 'toggle', macros: 'settings' },
+      clickActions: { 'map-radar': 'settings', 'map-timer': 'settings', 'equipment-calculator': 'toggle', 'controller-coop': 'settings', macros: 'settings' },
       visibility: {
         'map-radar': true, 'map-timer': true, 'equipment-calculator': true,
-        macros: true, 'market-enhancement': true, 'reference-browser': true,
+        macros: true, 'controller-coop': true, 'market-enhancement': true, 'reference-browser': true,
       },
     })
   })
@@ -197,7 +197,7 @@ describe('timer visibility linkage', () => {
     expect(openMarket).toHaveBeenCalledOnce()
     expect(toggleRadar).not.toHaveBeenCalled()
     expect(() => toolbar.setClickAction('market-enhancement', 'toggle')).toThrow()
-    expect(toolbar.getClickActions()).toEqual({ 'map-radar': 'settings', 'map-timer': 'toggle', 'equipment-calculator': 'toggle', macros: 'settings' })
+    expect(toolbar.getClickActions()).toEqual({ 'map-radar': 'settings', 'map-timer': 'toggle', 'equipment-calculator': 'toggle', 'controller-coop': 'settings', macros: 'settings' })
 
     const client = { x: 100, y: 50, width: 800, height: 600 }
     toolbar.show(client, false)

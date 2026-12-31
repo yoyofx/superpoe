@@ -1,4 +1,4 @@
-import { ATTACK_METRICS, BUILD_METRICS, calculateBuildStats, type BuildMetric, type CharacterCalculation } from '../../src/agent/core/tools/buildSummary.js'
+import { BUILD_METRICS, calculateBuildStats, type BuildMetric, type CharacterCalculation } from '../../src/agent/core/tools/buildSummary.js'
 import { createAgentToolRegistry, defineAgentTool } from '../../src/agent/core/toolRegistry.js'
 import { getPowerStatValue } from '../../src/engine/calculationMetrics.js'
 import type { AgentAction, AgentBuildSnapshot, AgentContext, AgentEquipmentComparison, AgentKnowledgeEvidence, AgentMetricEvidence } from '../../src/types/agent.js'
@@ -6,7 +6,12 @@ import { KNOWLEDGE_TOPICS, lookupPoe2dbMechanic, searchPoe2db, type KnowledgeTop
 import { createAgentBuildTools } from './agentBuildTools.js'
 import { createAgentWorkflowTools, type AgentWorkflowDependencies } from './agentWorkflowTools.js'
 
-export function createAgentTools({ build, language, calculate, version, signal, publishStage, lookup, search = searchPoe2db, workflow }: {
+import { projectTools } from './projectTools.js'
+import { knowledgeTools } from './localKnowledge.js'
+
+export function createAgentTools({ question,build, language, calculate, version, signal, publishStage, lookup, search = searchPoe2db, workflow,policy }: {
+  policy?:import('../../src/types/agent.js').AgentPolicy
+  question?:string
   build?: AgentBuildSnapshot
   language: AgentContext['language']
   calculate: CharacterCalculation
@@ -18,7 +23,9 @@ export function createAgentTools({ build, language, calculate, version, signal, 
   workflow?: AgentWorkflowDependencies
 }) {
   const metrics = new Map<string, AgentMetricEvidence>()
+  let offers:import("../../src/types/agent.js").OfferReport|undefined
   const sources = new Map<string, AgentKnowledgeEvidence>()
+  const retrieved = new Map<string, AgentKnowledgeEvidence>()
   const calculations = new Map<boolean, ReturnType<typeof calculateBuildStats>>()
   const knowledgeCache = new Map<KnowledgeTopic, Awaited<ReturnType<typeof lookupPoe2dbMechanic>>>()
   const searches = new Map<string, Awaited<ReturnType<typeof searchPoe2db>>>()
@@ -73,9 +80,9 @@ export function createAgentTools({ build, language, calculate, version, signal, 
 
   const buildTool = build && defineAgentTool({
     name: 'get_build_summary',
-    description: 'Read requested metrics for the current PoB2 snapshot. TotalEHP is effective hit pool. MaximumHitTaken is single-hit survivability. Resist, Chance, Effect and DamageReduction are percentages. FullDPS only includes skills marked Include in Full DPS. Null means missing.',
+    description: 'Read requested metrics for the current PoB2 snapshot. TotalEHP is effective hit pool. MaximumHitTaken is single-hit survivability. Resist, Chance, Effect and DamageReduction are percentages. SkillDPS is not a summary metric. Use resolve_damage_basis or get_skill_breakdown for individual skills. FullDPS only includes skills marked Include in Full DPS. Null means missing.',
     parameters: {
-      type: 'object', properties: { metrics: { type: 'array', minItems: 1, maxItems: 12, items: { type: 'string', enum: BUILD_METRICS } } },
+      type: 'object', properties: { metrics: { type: 'array', minItems: 1, maxItems: 12, items: { type: 'string', enum: BUILD_METRICS, description:'Choose a summary metric. For SkillDPS use resolve_damage_basis or get_skill_breakdown instead.' } } },
       required: ['metrics'], additionalProperties: false,
     },
   }, (args) => {
@@ -86,18 +93,54 @@ export function createAgentTools({ build, language, calculate, version, signal, 
     const values: Record<string, number | null> = {}
     for (const metric of requestedMetrics) {
       signal.throwIfAborted()
-      const characterOnly = !ATTACK_METRICS.some((attack) => attack === metric)
-      const value = getPowerStatValue(await baseline(characterOnly), metric)
+      const data = await baseline(false)
+      const raw = getPowerStatValue(data, metric)
+      const value = metric==='FullDPS' && (!data?.FullSkillDPS?.some(s=>s.dps>0)||raw===null||raw<=0) ? null : raw
       values[metric] = value
       if (value !== null) metrics.set(metric, { metric, value, source: 'PoB2', version })
     }
-    return { values, source: 'PoB2', version, weaponSet: build.weaponSet }
+    return { values, source: 'PoB2', version, weaponSet: build.weaponSet, mode:'COMBAT' }
   })
 
-  const buildTools = build && buildTool ? [buildTool, ...createAgentBuildTools({ build, language, calculate, batch: workflow?.attributeProbeBatch, baseline, signal, addAction, publishStage: () => publishStage('pob'), localizeSkill: workflow?.localizeSkill })] : []
-  const workflowTools = createAgentWorkflowTools({ build, workflow, addAction, addComparison: (comparison) => comparisons.push(comparison), signal, publishStage: () => publishStage('pob') })
+  const project: import('../../src/types/agentProject.js').AgentProject = { assets:[], slides:[], plans:[] }
+  const craft=workflow?.craftPlan
+  const ids={type:'array',items:{type:'string'},maxItems:6}
+  const craftTools=craft?[defineAgentTool({
+    name:'plan_craft',description:'Check a hypothetical ordinary rare against local PoB base tags, ordered spawn weights, item level, exclusive groups and affix space. Supply exact English base and ModItem entityId values from search_entities. List all known existing affixes. Never infer a guaranteed method or cost.',
+    parameters:{type:'object',properties:{base:{type:'string'},level:{type:'integer',minimum:1,maximum:100},existing:ids,targets:{...ids,minItems:1}},required:['base','level','existing','targets'],additionalProperties:false}
+  },a=>{
+    const list=(v:unknown):v is string[]=>Array.isArray(v)&&v.length<=6&&v.every(x=>typeof x==='string'&&x.length>0&&x.length<=150)
+    if(typeof a.base==='string'&&a.base.length<=120&&typeof a.level==='number'&&Number.isInteger(a.level)&&a.level>=1&&a.level<=100&&list(a.existing)&&list(a.targets)&&a.targets.length)
+      return {base:a.base,level:a.level,existing:a.existing,targets:a.targets}
+  },async a=>{
+    signal.throwIfAborted()
+    const result=await craft(a.base,a.level,a.existing,a.targets)
+    signal.throwIfAborted()
+    return result
+  })]:[]
+  const revealed = new Map<string,import("../../src/types/market.js").EquipmentLibraryEntry>()
+  const extra = build && workflow?.tree ? projectTools(build,calculate,workflow.tree,signal,project,()=>publishStage('pob'),revealed,workflow.priorDraft,workflow.priorOffers,workflow.priorPlans,workflow.supports,workflow.rankSkills) : []
+  const local = workflow?.readCatalog ? knowledgeTools(workflow.readCatalog, signal, () => publishStage('knowledge'), (row,handle,preferred) => {
+    const url = 'entity:' + JSON.stringify(row.ref)
+    const source={ title: row.title, entity: row.ref, handle, url }
+    retrieved.set(handle,source)
+    if (preferred && sources.size < 10) sources.set(url,source)
+  },true) : []
+  const buildTools = build && buildTool ? [buildTool, ...createAgentBuildTools({ build, language, calculate, batch: workflow?.attributeProbeBatch, baseline, recordSkill:value=>metrics.set("SkillDPS",{metric:"SkillDPS",source:"PoB2",value,version}), recordEhp:value=>metrics.set("TotalEHP",{metric:"TotalEHP",source:"PoB2",value,version}), signal, addAction, publishStage: () => publishStage('pob'), localizeSkill: workflow?.localizeSkill })] : []
+  const workflowTools = createAgentWorkflowTools({ question,publishOffers:r=>{offers=r},build, workflow, revealed, addSource: (title,url) => sources.set(url,{title,url}), addAction, addComparison: (comparison) => comparisons.push(comparison), signal, publishStage: () => publishStage('pob') })
   return {
-    ...createAgentToolRegistry([...buildTools, knowledgeTool, searchTool, ...workflowTools]),
-    evidence: () => ({ metrics: [...metrics.values()], sources: [...sources.values()], ...(actions.size ? { actions: [...actions.values()] } : {}), ...(comparisons.length ? { comparisons } : {}) }),
+    ...createAgentToolRegistry([...extra, ...local, ...craftTools, ...buildTools, ...(policy?.online===false?[]:[knowledgeTool,searchTool]), ...workflowTools]),
+    citedEntries:(text:string)=>[...retrieved].filter(([id])=>text.includes('(entity:'+id+')')).map(([,source])=>source).slice(0,12),
+    publishLoadout:(plans:typeof project.plans,urls:string[])=>{
+      for(const p of plans){
+        p.target='revision-'+(project.plans.length+1)
+        project.plans.push(p)
+      }
+      urls.forEach((url,i)=>sources.set(url,{title:'Official trade · '+(i+1),url}))
+    },
+    chart:(chart:NonNullable<typeof project.charts>[number])=>{
+      project.charts=[...(project.charts||[]).filter(c=>c.title!==chart.title),chart].slice(-6)
+    },
+    evidence: () => ({ ...(offers?{offers}:{}), ...(project.exportCopy || project.charts?.length || project.assets.length || project.slides.length || project.plans.length ? {project} : {}), metrics: [...metrics.values()], sources: [...sources.values()], ...(actions.size ? { actions: [...actions.values()] } : {}), ...(comparisons.length ? { comparisons } : {}) }),
   }
 }

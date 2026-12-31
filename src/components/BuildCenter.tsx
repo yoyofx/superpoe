@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent, type Ref } from 'react'
 import { createPortal } from 'react-dom'
-import { ChartNoAxesCombined } from 'lucide-react'
+import { ChartNoAxesCombined, Sparkles } from 'lucide-react'
 import { AlertTriangle, Archive, BarChart3, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FileText, FolderOpen, Gamepad2, Headphones, Info, Keyboard, LayoutDashboard, Layers, ListFilter, MoreVertical, Plus, RefreshCw, RotateCcw, Search, Settings, Store, Trash2 } from 'lucide-react'
 import { BuildSource } from '@/components/BuildSource'
 import { useGlobalNavigation } from '@/components/GlobalNavigation'
@@ -20,6 +20,7 @@ import { GameOverlaysCommand } from '@/components/overlays/GameOverlaysCommand'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketMonitoringSnapshot } from '@/types/market'
 import { formatUiDate, uiText } from '@/i18n/uiLocale'
 import { AccountStatus } from '@/components/AuthGate'
+import {useWorkspaceEnabled} from '@/agent/workspaceFlag'
 import { AgentLauncher } from '@/agent/AgentWorkspace'
 
 interface BuildCenterProps {
@@ -104,6 +105,7 @@ interface RowMenuState {
 
 export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onCampaignStats, onGameOverlays, onMacros, onCommunity, onReference, onAbout }: BuildCenterNavProps) {
   const { lang } = useTranslation()
+  const enabled=useWorkspaceEnabled()
   const navigation = useGlobalNavigation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   return (
@@ -152,10 +154,10 @@ export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, 
           </span>
         </button>
         {navigation && <button type="button" className={active === 'controller-coop' ? 'active' : ''} aria-current={active === 'controller-coop' ? 'page' : undefined} onClick={() => navigation.onNavigate('controller-coop')}>
-          <span className="build-center-nav-main"><Gamepad2 aria-hidden="true" /><span>{l('Controller Co-op', '手柄双开', '手柄雙開', '컨트롤러 협동')}</span></span>
+          <span className="build-center-nav-main"><Gamepad2 aria-hidden="true" /><span>{l('Controller', '手柄', '手柄', '컨트롤러')}</span></span>
         </button>}
         <button className={active === 'macros' ? 'active' : ''} aria-current={active === 'macros' ? 'page' : undefined} onClick={onMacros}>
-          <span className="build-center-nav-main"><Keyboard aria-hidden="true" /><span>{l('Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Record and run keyboard or controller sequences.', '录制并执行键盘或手柄操作序列。', '錄製並執行鍵盤或手柄操作序列。', '키보드 또는 컨트롤러 순서를 녹화하고 실행합니다.')}</span></span>
+          <span className="build-center-nav-main"><Keyboard aria-hidden="true" /><span>{l('Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Record and run keyboard or mouse sequences.', '录制并执行键盘或鼠标操作序列。', '錄製並執行鍵盤或滑鼠操作序列。', '키보드 또는 마우스 순서를 녹화하고 실행합니다.')}</span></span>
         </button>
         <div className="build-center-nav-divider" role="separator" aria-hidden="true" />
         <button className={[active === 'community' ? 'active' : '', 'community-nav-entry'].filter(Boolean).join(' ')} aria-current={active === 'community' ? 'page' : undefined} onClick={onCommunity}>
@@ -164,6 +166,9 @@ export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, 
         <button className={active === 'reference' ? 'active' : ''} aria-current={active === 'reference' ? 'page' : undefined} onClick={onReference}>
           <span className="build-center-nav-main"><BookOpen aria-hidden="true" /><span>{l('Reference', '资料参考', '資料參考', '참고 자료')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Browse external build references and PoE2 game data.', '浏览外部构筑参考和 PoE2 游戏资料', '瀏覽外部構築參考與 PoE2 遊戲資料', '외부 빌드 참고 자료와 PoE2 게임 데이터를 확인합니다.')}</span></span>
         </button>
+        {enabled && navigation && <button type="button" onClick={() => navigation.onNavigate('ai-workbench')}>
+          <span className="build-center-nav-main"><Sparkles aria-hidden="true" /><span>{l('AI Workspace', 'AI 工作台', 'AI 工作台', 'AI 작업 공간')}</span></span>
+        </button>}
         {navigation && <button type="button" className={active === 'changelog' ? 'active' : ''} aria-current={active === 'changelog' ? 'page' : undefined} onClick={() => navigation.onNavigate('changelog')}>
           <span className="build-center-nav-main"><FileText aria-hidden="true" /><span>{l('Release Notes', '更新说明', '更新說明', '업데이트 내역')}</span></span>
         </button>}

@@ -842,9 +842,11 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
   const mountedRef = useRef(true)
   const busyRef = useRef(false)
   const pendingMutationRef = useRef<Promise<boolean> | null>(null)
+  const filterLoadRef = useRef<Promise<void> | null>(null)
+  const filterSyncVersionRef = useRef(0)
   const pickerRef = useRef<PickerTarget | null>(null)
   const buyoutEnsuredRef = useRef(false)
-  const itemOptionsHydrationRef = useRef(0)
+  const itemOptionsHydrationKeyRef = useRef('')
   const groupRefs = useRef(new Map<string, HTMLElement>())
   const tabBodyRef = useRef<HTMLDivElement>(null)
 
@@ -866,17 +868,29 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
       return
     }
     if (!canRead) return
-    if (!compact) setLoading(true)
+    if (busyRef.current || filterLoadRef.current) return
+
+    const syncVersion = filterSyncVersionRef.current
+    if (!compact && !silent) setLoading(true)
     if (!silent) setError(null)
-    try {
-      const next = await bridge.getFilterView(compact)
-      if (!mountedRef.current) return
-      setView((previous) => mergeCompactView(previous, next))
-    } catch (reason: unknown) {
-      if (mountedRef.current && !silent) setError(reason instanceof Error ? reason.message : String(reason))
-    } finally {
-      if (mountedRef.current && !compact) setLoading(false)
-    }
+    const pending = (async () => {
+      try {
+        const next = await bridge.getFilterView(compact)
+        if (!mountedRef.current || syncVersion !== filterSyncVersionRef.current) return
+        setView((previous) => mergeCompactView(previous, next))
+      } catch (reason: unknown) {
+        if (mountedRef.current && !silent && syncVersion === filterSyncVersionRef.current) {
+          setError(reason instanceof Error ? reason.message : String(reason))
+        }
+      } finally {
+        if (mountedRef.current && !compact && !silent) setLoading(false)
+      }
+    })()
+    filterLoadRef.current = pending
+    void pending.finally(() => {
+      if (filterLoadRef.current === pending) filterLoadRef.current = null
+    })
+    await pending
   }, [bridge, canRead, language])
 
   useEffect(() => {
@@ -888,12 +902,17 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
     const item = view?.controls.find((control) => control.field === 'items')
     if (!item || item.kind !== 'choice') return
     if (item.options.length > 0) {
-      itemOptionsHydrationRef.current = 0
+      itemOptionsHydrationKeyRef.current = ''
       return
     }
-    const now = Date.now()
-    if (now - itemOptionsHydrationRef.current < 5_000) return
-    itemOptionsHydrationRef.current = now
+    const hydrationKey = [
+      item.token,
+      item.selected.join(','),
+      view?.statContext?.category || '',
+      view?.statContext?.rarity || '',
+    ].join('|')
+    if (itemOptionsHydrationKeyRef.current === hydrationKey) return
+    itemOptionsHydrationKeyRef.current = hydrationKey
     void load(false, true)
   }, [loading, load, view])
 
@@ -904,19 +923,11 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
   useEffect(() => {
     if (!bridge || !canRead) return
     const timer = window.setInterval(() => {
-      if (busyRef.current || pickerRef.current || document.hidden || loading) return
+      if (busyRef.current || filterLoadRef.current || pickerRef.current || document.hidden) return
       void load(true, true)
     }, 2_600)
     return () => window.clearInterval(timer)
-  }, [bridge, canRead, load, loading])
-
-  useEffect(() => {
-    if (!canRead || !view || view.instantBuyout !== false || buyoutEnsuredRef.current || !bridge) return
-    buyoutEnsuredRef.current = true
-    void bridge.applyFilterMutation({ action: 'ensure-instant-buyout' })
-      .then((next) => { if (mountedRef.current) setView((previous) => mergeCompactView(previous, next)) })
-      .catch(() => {})
-  }, [bridge, canRead, view])
+  }, [bridge, canRead, load])
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -936,6 +947,7 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
 
   const applyMutation = useCallback(async (mutation: MarketFilterMutation): Promise<boolean> => {
     if (!bridge || busyRef.current) return false
+    filterSyncVersionRef.current += 1
     busyRef.current = true
     setBusy(true)
     setError(null)
@@ -951,6 +963,12 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
       if (mountedRef.current) setBusy(false)
     }
   }, [bridge])
+
+  useEffect(() => {
+    if (!canRead || !view || view.instantBuyout !== false || buyoutEnsuredRef.current || !bridge) return
+    buyoutEnsuredRef.current = true
+    void applyMutation({ action: 'ensure-instant-buyout' })
+  }, [applyMutation, bridge, canRead, view])
 
   const mutate = useCallback((mutation: MarketFilterMutation) => {
     if (busyRef.current || addingMonitor) return Promise.resolve(false)
@@ -1000,6 +1018,7 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
     try {
       if (!await waitForPendingMutation()) return
       busyRef.current = true
+      filterSyncVersionRef.current += 1
       setBusy(true)
       locked = true
       await bridge.marketPageCommand('clear')

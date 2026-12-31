@@ -43,7 +43,7 @@ import { GameOverlaysCommand } from '@/components/overlays/GameOverlaysCommand'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketMonitoringSnapshot } from '@/types/market'
 import { uiText } from '@/i18n/uiLocale'
 import { AccountStatus } from '@/components/AuthGate'
-import { AgentLauncher } from '@/agent/AgentWorkspace'
+import { AskAbout,AgentLauncher,CaptureButton } from '@/agent/AgentWorkspace'
 import { GlobalNavigation } from '@/components/GlobalNavigation'
 import {
   DEFAULT_ZOOM,
@@ -58,6 +58,7 @@ type ToolbarMenu = 'file' | 'export' | null
 interface ToolbarProps {
   activeView: WorkspaceView
   onViewChange: (view: WorkspaceView) => void
+  onBuildChat?: () => void
   onTradeCenter: () => void
   onCommunity: () => void
   monitoring?: MarketMonitoringSnapshot | null
@@ -125,9 +126,10 @@ function TreeZoomControls() {
   )
 }
 
-export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, monitoring, buildName, buildSource, buildSourceUrl, onBuildNameChange, saveStatus, onBack, onLibrary, onImport, onSave, onSaveCopy, onSettings, onTimer }: ToolbarProps) {
+export function Toolbar({ onBuildChat, activeView, onViewChange, onTradeCenter, onCommunity, monitoring, buildName, buildSource, buildSourceUrl, onBuildNameChange, saveStatus, onBack, onLibrary, onImport, onSave, onSaveCopy, onSettings, onTimer }: ToolbarProps) {
   const { t, lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
+  const selectedNode = useTreeStore(s=>s.selectedNodeId?s.treeData?.nodes[s.selectedNodeId]:undefined)
   const treeVersion = useTreeStore((state) => state.treeVersion)
   const selectedClassId = useTreeStore((state) => state.selectedClassId)
   const selectedAscendancyId = useTreeStore((state) => state.selectedAscendancyId)
@@ -349,6 +351,9 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
           <GameOverlaysCommand />
           <button className="icon-command" onClick={onTimer} title={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-label={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')}><Clock3 /></button>
           <button className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button>
+          {activeView==='equipment'&&<CaptureButton image={{kind:'equipment'}}/>}
+          {activeView==='passive'&&<CaptureButton image={{kind:'tree',nodes:selectedNode?[String(selectedNode.id)]:[]}}/>}
+          {activeView==='passive'&&selectedNode&&<AskAbout subject={l('Passive','天赋','天賦','패시브')+' '+selectedNode.id+' · '+selectedNode.name}/>}
           <AgentLauncher />
           <button className="icon-command" onClick={() => { setActiveMenu(null); onSettings() }} title={l('Global settings', '全局设置', '全域設定', '전역 설정')} aria-label={l('Global settings', '全局设置', '全域設定', '전역 설정')}><Settings /></button>
           <AccountStatus />
@@ -367,6 +372,17 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
             )
           })}
           <i className="workspace-tabs-divider" aria-hidden="true" />
+          {onBuildChat && (
+            <button
+              type="button"
+              className="workspace-global-entry build-chat-entry"
+              title={l('Open AI chat', '进入智能对话', '進入智慧對話', 'AI 대화 열기') + ' · ' + buildName}
+              onClick={onBuildChat}
+            >
+              <Sparkles aria-hidden="true" />
+              <span>{l('AI Workspace', 'AI 工作台', 'AI 工作台', 'AI 작업 공간')}</span>
+            </button>
+          )}
           <button className={`workspace-global-entry monitoring-entry${isActivelyMonitoring ? ' is-monitoring' : ''}`} onClick={onTradeCenter} aria-label={l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')} title={l('Open Marketplace Enhancements', '打开集市增强', '開啟市集增強', '거래소 강화 열기')}>
             <Store /><span>{l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}</span>{isActivelyMonitoring && <span className="monitoring-tab-icon" aria-hidden="true"><BellRing /></span>}{monitoring && <small className="monitoring-tab-count">{armedCount}/{MAX_ACTIVE_PURCHASE_TARGETS}</small>}{pendingCount > 0 && <small className="monitoring-tab-alert">{pendingCount}</small>}
           </button>

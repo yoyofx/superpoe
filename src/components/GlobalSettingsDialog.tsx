@@ -7,12 +7,10 @@ import { LANGUAGE_OPTIONS, type Language } from '@/i18n/translationLoader'
 import { useTranslation } from '@/i18n/useTranslation'
 import { uiText } from '@/i18n/uiLocale'
 import { triggerManualUpdateCheck } from '@/components/AppUpdateControl'
-import { AgentSettingsPane } from '@/agent/AgentSettingsPane'
 import { UpdateDownloadTest } from '@/components/UpdateDownloadTest'
 
 interface GlobalSettingsDialogProps {
   open: boolean
-  initialTab?: 'general' | 'agent'
   settings: AppSettings
   onChange: (settings: AppSettings) => void
   onClose: () => void
@@ -28,7 +26,7 @@ interface GlobalSettingsDialogProps {
   onDiagnosticOpenDirectory: () => void
 }
 
-export function GlobalSettingsDialog({ open, initialTab = 'general', settings, onChange, onClose, gameLaunching, onLaunchGame, backupBusy, backupNotice, onBackupExport, onBackupImport, diagnosticBusy, diagnosticNotice, onDiagnosticExport, onDiagnosticOpenDirectory }: GlobalSettingsDialogProps) {
+export function GlobalSettingsDialog({ open, settings, onChange, onClose, gameLaunching, onLaunchGame, backupBusy, backupNotice, onBackupExport, onBackupImport, diagnosticBusy, diagnosticNotice, onDiagnosticExport, onDiagnosticOpenDirectory }: GlobalSettingsDialogProps) {
   const { lang, setLanguage } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const [checking, setChecking] = useState(false)
@@ -37,14 +35,14 @@ export function GlobalSettingsDialog({ open, initialTab = 'general', settings, o
   const [registeringAssociation, setRegisteringAssociation] = useState(false)
   const [elevationResult, setElevationResult] = useState<string | null>(null)
   const [elevating, setElevating] = useState(false)
-  const [settingsTab, setSettingsTab] = useState<'general' | 'agent' | 'maintenance'>(initialTab)
+  const [settingsTab, setSettingsTab] = useState<'general' | 'maintenance'>('general')
   const [gameDirectoryChecking, setGameDirectoryChecking] = useState(false)
   const [gameDirectoryResult, setGameDirectoryResult] = useState<GameDirectoryDetectionResult | null>(null)
   const [gameDirectoryError, setGameDirectoryError] = useState<string | null>(null)
   const settingsRef = useRef(settings)
   useEffect(() => {
-    if (open) setSettingsTab(initialTab)
-  }, [open, initialTab])
+    if (open) setSettingsTab('general')
+  }, [open])
 
   const selectedRealm = settings.defaultRealm
   const selectedGameDirectory = settings.gameDirectories[selectedRealm]
@@ -183,15 +181,6 @@ export function GlobalSettingsDialog({ open, initialTab = 'general', settings, o
           <button
             type="button"
             role="tab"
-            aria-selected={settingsTab === 'agent'}
-            className={settingsTab === 'agent' ? 'active' : ''}
-            onClick={() => setSettingsTab('agent')}
-          >
-            {l('PoE2 assistant', 'PoE2 助手', 'PoE2 助手', 'PoE2 도우미')}
-          </button>
-          <button
-            type="button"
-            role="tab"
             aria-selected={settingsTab === 'maintenance'}
             className={settingsTab === 'maintenance' ? 'active' : ''}
             onClick={() => setSettingsTab('maintenance')}
@@ -200,7 +189,6 @@ export function GlobalSettingsDialog({ open, initialTab = 'general', settings, o
           </button>
         </div>
 
-        {settingsTab === 'agent' ? <AgentSettingsPane onClose={onClose} /> : <>
         <div className="settings-body">
           {settingsTab === 'general' && <section className="settings-section">
             <header><Keyboard /><h3>{l('Price checker', '查价器', '查價器', '가격 확인')}</h3></header>
@@ -452,7 +440,6 @@ export function GlobalSettingsDialog({ open, initialTab = 'general', settings, o
         <footer className="dialog-footer">
           <button type="button" className="primary-command" onClick={onClose}>{l('Done', '完成', '完成', '완료')}</button>
         </footer>
-        </>}
       </section>
     </div>
   )

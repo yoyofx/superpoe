@@ -161,6 +161,7 @@ function escapeRegExp(value: string): string {
 }
 
 function compileTemplate(source: string, translated: string): TranslationTemplate | null {
+  if (source === translated) return null
   const signedInteger = /\{(\d+):\+d\}/g
   source = source.replace(signedInteger, '{$1}')
   translated = translated.replace(signedInteger, '{$1}')
@@ -258,9 +259,9 @@ function applyTemplate(
 
   const values = match.slice(1).map((value) => translateValue?.(value) ?? value)
   let nextHash = 0
-  return template.translated
-    .replace(/\{(\d+)\}/g, (_, index: string) => values[Number(index)] ?? '')
-    .replace(/#/g, () => values[nextHash++] ?? '')
+  return template.translated.replace(/\{(\d+)\}|#/g, (token, index: string) =>
+    values[token === '#' ? nextHash++ : Number(index)] ?? '',
+  )
 }
 
 function buildTemplateIndex(templates: TranslationTemplate[]): TranslationTemplateIndex {
@@ -381,6 +382,12 @@ function translateText(value: string, language: Language, depth = 0): string {
   }
   const exact = dictionaries.get(language)?.get(key)
   if (exact) return remember(exact)
+
+  const bonded = key.match(/^(?:Bonded|羁绊|羈絆|결속)\s*[:：]\s*(.+)$/i)
+  if (bonded) {
+    const label = { 'zh-rCN': '羁绊：', 'zh-rTW': '羈絆：', 'ko-KR': '결속: ' }[language]
+    return remember(`${label}${translateText(bonded[1], language, depth + 1)}`)
+  }
 
   const numeric = applyNumericEntry(numericDictionaries.get(language), key)
   if (numeric) return remember(numeric)
@@ -604,7 +611,7 @@ export function getLocalizedNodeDisplay(node: TreeNode, language: Language): Loc
  * makes the first query block the UI. Exact and numeric dictionary entries
  * cover the searchable game text while keeping index construction bounded.
  */
-function translateSearchText(value: string, language: Language): string {
+export function translateSearchText(value: string, language: Language): string {
   if (language === 'en') return value
   const key = normalizeKey(value)
   const dictionary = dictionaries.get(language)

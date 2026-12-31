@@ -37,7 +37,9 @@
     "Belts",
     "Jewels",
     "Flasks",
-    "Charms"
+    "Charms",
+    "Delirium",
+    "Stackable_Currency"
   ],
   "items": [
     {
@@ -8588,6 +8590,48 @@
       "path": "/assets/items/poe2db/Art/2DItems/Charms/Uniques/TopazUniqueCharm.webp"
     },
     {
+      "slug": "Veridical_Starlit_Ore",
+      "name": "Veridical Starlit Ore",
+      "iconName": "VerisiumOre_Starlit_1x1",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_1x1.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_1x1.webp"
+    },
+    {
+      "slug": "Starlit_Ore",
+      "name": "Starlit Ore",
+      "iconName": "VerisiumOre_Starlit_2x2",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x2.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x2.webp"
+    },
+    {
+      "slug": "Venerable_Starlit_Ore",
+      "name": "Venerable Starlit Ore",
+      "iconName": "VerisiumOre_Starlit_2x3",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x3.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x3.webp"
+    },
+    {
+      "slug": "Revered_Starlit_Ore",
+      "name": "Revered Starlit Ore",
+      "iconName": "VerisiumOre_Starlit_2x4_Armour",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x4_Armour.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x4_Armour.webp"
+    },
+    {
+      "slug": "Warding_Starlit_Ore",
+      "name": "Warding Starlit Ore",
+      "iconName": "VerisiumOre_Starlit_2x4_Weapon",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x4_Weapon.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x4_Weapon.webp"
+    },
+    {
+      "slug": "Ancient_Collarbone",
+      "name": "Ancient Collarbone",
+      "iconName": "AncientClavicle",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Abyss/AncientClavicle.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/AncientClavicle.webp"
+    },
+    {
       "slug": "Ancient_Jawbone",
       "name": "",
       "iconName": "AncientJawbone",
@@ -8599,6 +8643,20 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/AncientJawbone.webp"
     },
     {
+      "slug": "Ancient_Rib",
+      "name": "Ancient Rib",
+      "iconName": "AncientRibs",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Abyss/AncientRibs.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/AncientRibs.webp"
+    },
+    {
+      "slug": "Gnawed_Collarbone",
+      "name": "Gnawed Collarbone",
+      "iconName": "GnawedClavicle",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Abyss/GnawedClavicle.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/GnawedClavicle.webp"
+    },
+    {
       "slug": "Gnawed_Jawbone",
       "name": "",
       "iconName": "GnawedJawbone",
@@ -8608,6 +8666,20 @@
         "GnawedJawbone"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/GnawedJawbone.webp"
+    },
+    {
+      "slug": "Gnawed_Rib",
+      "name": "Gnawed Rib",
+      "iconName": "GnawedRibs",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Abyss/GnawedRibs.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/GnawedRibs.webp"
+    },
+    {
+      "slug": "Preserved_Collarbone",
+      "name": "Preserved Collarbone",
+      "iconName": "PreservedCalvicle",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Abyss/PreservedCalvicle.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedCalvicle.webp"
     },
     {
       "slug": "Preserved_Cranium",
@@ -8630,6 +8702,20 @@
         "PreservedJawbone"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedJawbone.webp"
+    },
+    {
+      "slug": "Preserved_Rib",
+      "name": "Preserved Rib",
+      "iconName": "PreservedRibs",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Abyss/PreservedRibs.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedRibs.webp"
+    },
+    {
+      "slug": "Preserved_Vertebrae",
+      "name": "Preserved Vertebrae",
+      "iconName": "PreservedSpine",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Abyss/PreservedSpine.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedSpine.webp"
     },
     {
       "slug": "Amanamus_Gaze",
@@ -8660,6 +8746,510 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/AbyssalEyeSocketables/UlamansGaze.webp"
     },
     {
+      "slug": "Prime_Regrading_Lens",
+      "name": "Prime Regrading Lens",
+      "iconName": "AlternateSkillGemCurrency",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/AlternateSkillGemCurrency.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/AlternateSkillGemCurrency.webp"
+    },
+    {
+      "slug": "Secondary_Regrading_Lens",
+      "name": "Secondary Regrading Lens",
+      "iconName": "AlternateSupportGemCurrency",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/AlternateSupportGemCurrency.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/AlternateSupportGemCurrency.webp"
+    },
+    {
+      "slug": "Ancient_Orb",
+      "name": "Ancient Orb",
+      "iconName": "AncientOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/AncientOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/AncientOrb.webp"
+    },
+    {
+      "slug": "Ancient_Shard",
+      "name": "Ancient Shard",
+      "iconName": "AncientShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/AncientShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/AncientShard.webp"
+    },
+    {
+      "slug": "Orb_of_Annulment",
+      "name": "Orb of Annulment",
+      "iconName": "AnnullOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/AnnullOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/AnnullOrb.webp"
+    },
+    {
+      "slug": "Annulment_Shard",
+      "name": "Annulment Shard",
+      "iconName": "AnnullShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/AnnullShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/AnnullShard.webp"
+    },
+    {
+      "slug": "Crescent_Splinter",
+      "name": "Crescent Splinter",
+      "iconName": "MavenKeyFragment",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Atlas/MavenKeyFragment.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Atlas/MavenKeyFragment.webp"
+    },
+    {
+      "slug": "Unshaping_Orb",
+      "name": "Unshaping Orb",
+      "iconName": "AtlasDowngrade",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/AtlasDowngrade.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/AtlasDowngrade.webp"
+    },
+    {
+      "slug": "Simple_Sextant",
+      "name": "Simple Sextant",
+      "iconName": "AtlasRadiusTier1",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/AtlasRadiusTier1.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier1.webp"
+    },
+    {
+      "slug": "Prime_Sextant",
+      "name": "Prime Sextant",
+      "iconName": "AtlasRadiusTier2",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/AtlasRadiusTier2.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier2.webp"
+    },
+    {
+      "slug": "Awakened_Sextant",
+      "name": "Awakened Sextant",
+      "iconName": "AtlasRadiusTier3",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/AtlasRadiusTier3.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier3.webp"
+    },
+    {
+      "slug": "Elevated_Sextant",
+      "name": "Elevated Sextant",
+      "iconName": "AtlasRadiusTier4",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/AtlasRadiusTier4.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier4.webp"
+    },
+    {
+      "slug": "Bestiary_Orb",
+      "name": "Bestiary Orb",
+      "iconName": "BestiaryOrbEmpty",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BestiaryOrbEmpty.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryOrbEmpty.webp"
+    },
+    {
+      "slug": "Imprinted_Bestiary_Orb",
+      "name": "Imprinted Bestiary Orb",
+      "iconName": "BestiaryOrbFull",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BestiaryOrbFull.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryOrbFull.webp"
+    },
+    {
+      "slug": "Simple_Rope_Net",
+      "name": "Simple Rope Net",
+      "iconName": "BestiaryTrap1",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BestiaryTrap1.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap1.webp"
+    },
+    {
+      "slug": "Thaumaturgical_Net",
+      "name": "Thaumaturgical Net",
+      "iconName": "BestiaryTrap10",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BestiaryTrap10.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap10.webp"
+    },
+    {
+      "slug": "Reinforced_Rope_Net",
+      "name": "Reinforced Rope Net",
+      "iconName": "BestiaryTrap2",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BestiaryTrap2.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap2.webp"
+    },
+    {
+      "slug": "Strong_Rope_Net",
+      "name": "Strong Rope Net",
+      "iconName": "BestiaryTrap3",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BestiaryTrap3.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap3.webp"
+    },
+    {
+      "slug": "Simple_Iron_Net",
+      "name": "Simple Iron Net",
+      "iconName": "BestiaryTrap4",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BestiaryTrap4.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap4.webp"
+    },
+    {
+      "slug": "Reinforced_Iron_Net",
+      "name": "Reinforced Iron Net",
+      "iconName": "BestiaryTrap5",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BestiaryTrap5.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap5.webp"
+    },
+    {
+      "slug": "Strong_Iron_Net",
+      "name": "Strong Iron Net",
+      "iconName": "BestiaryTrap6",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BestiaryTrap6.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap6.webp"
+    },
+    {
+      "slug": "Simple_Steel_Net",
+      "name": "Simple Steel Net",
+      "iconName": "BestiaryTrap7",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BestiaryTrap7.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap7.webp"
+    },
+    {
+      "slug": "Reinforced_Steel_Net",
+      "name": "Reinforced Steel Net",
+      "iconName": "BestiaryTrap8",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BestiaryTrap8.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap8.webp"
+    },
+    {
+      "slug": "Strong_Steel_Net",
+      "name": "Strong Steel Net",
+      "iconName": "BestiaryTrap9",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BestiaryTrap9.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap9.webp"
+    },
+    {
+      "slug": "Orb_of_Binding",
+      "name": "Orb of Binding",
+      "iconName": "BindingOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BindingOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BindingOrb.webp"
+    },
+    {
+      "slug": "Binding_Shard",
+      "name": "Binding Shard",
+      "iconName": "BindingShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/BindingShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/BindingShard.webp"
+    },
+    {
+      "slug": "Reaver_Catalyst",
+      "name": "Reaver Catalyst",
+      "iconName": "BreachCatalystAttack",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystAttack.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystAttack.webp"
+    },
+    {
+      "slug": "Adaptive_Catalyst",
+      "name": "Adaptive Catalyst",
+      "iconName": "BreachCatalystAttribute",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystAttribute.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystAttribute.webp"
+    },
+    {
+      "slug": "Sibilant_Catalyst",
+      "name": "Sibilant Catalyst",
+      "iconName": "BreachCatalystCaster",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystCaster.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystCaster.webp"
+    },
+    {
+      "slug": "Chayula's_Catalyst",
+      "name": "Chayula's Catalyst",
+      "iconName": "BreachCatalystChaos",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystChaos.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystChaos.webp"
+    },
+    {
+      "slug": "Tul's_Catalyst",
+      "name": "Tul's Catalyst",
+      "iconName": "BreachCatalystCold",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystCold.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystCold.webp"
+    },
+    {
+      "slug": "Carapace_Catalyst",
+      "name": "Carapace Catalyst",
+      "iconName": "BreachCatalystDefences",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystDefences.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystDefences.webp"
+    },
+    {
+      "slug": "Xoph's_Catalyst",
+      "name": "Xoph's Catalyst",
+      "iconName": "BreachCatalystFire",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystFire.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystFire.webp"
+    },
+    {
+      "slug": "Flesh_Catalyst",
+      "name": "Flesh Catalyst",
+      "iconName": "BreachCatalystLife",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystLife.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystLife.webp"
+    },
+    {
+      "slug": "Esh's_Catalyst",
+      "name": "Esh's Catalyst",
+      "iconName": "BreachCatalystLightning",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystLightning.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystLightning.webp"
+    },
+    {
+      "slug": "Neural_Catalyst",
+      "name": "Neural Catalyst",
+      "iconName": "BreachCatalystMana",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystMana.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystMana.webp"
+    },
+    {
+      "slug": "Necrotic_Catalyst",
+      "name": "Necrotic Catalyst",
+      "iconName": "BreachCatalystNecrotic",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystNecrotic.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystNecrotic.webp"
+    },
+    {
+      "slug": "Uul-Netol's_Catalyst",
+      "name": "Uul-Netol's Catalyst",
+      "iconName": "BreachCatalystPhysical",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystPhysical.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystPhysical.webp"
+    },
+    {
+      "slug": "Skittering_Catalyst",
+      "name": "Skittering Catalyst",
+      "iconName": "BreachCatalystSpeed",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachCatalystSpeed.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystSpeed.webp"
+    },
+    {
+      "slug": "Altered_Collarbone",
+      "name": "Altered Collarbone",
+      "iconName": "BreachDesecration",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachDesecration.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachDesecration.webp"
+    },
+    {
+      "slug": "Splinter_of_Chayula",
+      "name": "Splinter of Chayula",
+      "iconName": "BreachShardChaos",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachShardChaos.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardChaos.webp"
+    },
+    {
+      "slug": "Splinter_of_Tul",
+      "name": "Splinter of Tul",
+      "iconName": "BreachShardCold",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachShardCold.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardCold.webp"
+    },
+    {
+      "slug": "Splinter_of_Xoph",
+      "name": "Splinter of Xoph",
+      "iconName": "BreachShardFire",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachShardFire.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardFire.webp"
+    },
+    {
+      "slug": "Splinter_of_Esh",
+      "name": "Splinter of Esh",
+      "iconName": "BreachShardLightning",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachShardLightning.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardLightning.webp"
+    },
+    {
+      "slug": "Splinter_of_Uul-Netol",
+      "name": "Splinter of Uul-Netol",
+      "iconName": "BreachShardPhysical",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachShardPhysical.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardPhysical.webp"
+    },
+    {
+      "slug": "Blessing_of_Chayula",
+      "name": "Blessing of Chayula",
+      "iconName": "BreachUpgraderChaos",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachUpgraderChaos.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderChaos.webp"
+    },
+    {
+      "slug": "Blessing_of_Tul",
+      "name": "Blessing of Tul",
+      "iconName": "BreachUpgraderCold",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachUpgraderCold.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderCold.webp"
+    },
+    {
+      "slug": "Blessing_of_Xoph",
+      "name": "Blessing of Xoph",
+      "iconName": "BreachUpgraderFire",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachUpgraderFire.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderFire.webp"
+    },
+    {
+      "slug": "Blessing_of_Esh",
+      "name": "Blessing of Esh",
+      "iconName": "BreachUpgraderLightning",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachUpgraderLightning.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderLightning.webp"
+    },
+    {
+      "slug": "Blessing_of_Uul-Netol",
+      "name": "Blessing of Uul-Netol",
+      "iconName": "BreachUpgraderPhysical",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachUpgraderPhysical.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderPhysical.webp"
+    },
+    {
+      "slug": "Breach_Splinter",
+      "name": "Breach Splinter",
+      "iconName": "BreachstoneSplinter",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/BreachstoneSplinter.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachstoneSplinter.webp"
+    },
+    {
+      "slug": "Refined_Reaver_Catalyst",
+      "name": "Refined Reaver Catalyst",
+      "iconName": "JewelCatalystAttack",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystAttack.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystAttack.webp"
+    },
+    {
+      "slug": "Refined_Adaptive_Catalyst",
+      "name": "Refined Adaptive Catalyst",
+      "iconName": "JewelCatalystAttribute",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystAttribute.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystAttribute.webp"
+    },
+    {
+      "slug": "Refined_Sibilant_Catalyst",
+      "name": "Refined Sibilant Catalyst",
+      "iconName": "JewelCatalystCaster",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystCaster.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystCaster.webp"
+    },
+    {
+      "slug": "Refined_Chayula's_Catalyst",
+      "name": "Refined Chayula's Catalyst",
+      "iconName": "JewelCatalystChaos",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystChaos.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystChaos.webp"
+    },
+    {
+      "slug": "Refined_Tul's_Catalyst",
+      "name": "Refined Tul's Catalyst",
+      "iconName": "JewelCatalystCold",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystCold.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystCold.webp"
+    },
+    {
+      "slug": "Refined_Carapace_Catalyst",
+      "name": "Refined Carapace Catalyst",
+      "iconName": "JewelCatalystDefences",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystDefences.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystDefences.webp"
+    },
+    {
+      "slug": "Refined_Xoph's_Catalyst",
+      "name": "Refined Xoph's Catalyst",
+      "iconName": "JewelCatalystFire",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystFire.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystFire.webp"
+    },
+    {
+      "slug": "Refined_Flesh_Catalyst",
+      "name": "Refined Flesh Catalyst",
+      "iconName": "JewelCatalystLife",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystLife.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystLife.webp"
+    },
+    {
+      "slug": "Refined_Esh's_Catalyst",
+      "name": "Refined Esh's Catalyst",
+      "iconName": "JewelCatalystLightning",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystLightning.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystLightning.webp"
+    },
+    {
+      "slug": "Refined_Neural_Catalyst",
+      "name": "Refined Neural Catalyst",
+      "iconName": "JewelCatalystMana",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystMana.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystMana.webp"
+    },
+    {
+      "slug": "Refined_Necrotic_Catalyst",
+      "name": "Refined Necrotic Catalyst",
+      "iconName": "JewelCatalystNecrotic",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystNecrotic.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystNecrotic.webp"
+    },
+    {
+      "slug": "Refined_Uul-Netol's_Catalyst",
+      "name": "Refined Uul-Netol's Catalyst",
+      "iconName": "JewelCatalystPhysical",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystPhysical.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystPhysical.webp"
+    },
+    {
+      "slug": "Refined_Skittering_Catalyst",
+      "name": "Refined Skittering Catalyst",
+      "iconName": "JewelCatalystSpeed",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Breach/JewelCatalystSpeed.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystSpeed.webp"
+    },
+    {
+      "slug": "Chaos_Shard",
+      "name": "Chaos Shard",
+      "iconName": "ChaosShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ChaosShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ChaosShard.webp"
+    },
+    {
+      "slug": "Charged_Compass",
+      "name": "Charged Compass",
+      "iconName": "ChargedCompass",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ChargedCompass.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ChargedCompass.webp"
+    },
+    {
+      "slug": "Lesser_Eldritch_Ember",
+      "name": "Lesser Eldritch Ember",
+      "iconName": "CleansingFireOrbRank1",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CleansingFireOrbRank1.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank1.webp"
+    },
+    {
+      "slug": "Greater_Eldritch_Ember",
+      "name": "Greater Eldritch Ember",
+      "iconName": "CleansingFireOrbRank2",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CleansingFireOrbRank2.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank2.webp"
+    },
+    {
+      "slug": "Grand_Eldritch_Ember",
+      "name": "Grand Eldritch Ember",
+      "iconName": "CleansingFireOrbRank3",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CleansingFireOrbRank3.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank3.webp"
+    },
+    {
+      "slug": "Exceptional_Eldritch_Ember",
+      "name": "Exceptional Eldritch Ember",
+      "iconName": "CleansingFireOrbRank4",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CleansingFireOrbRank4.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank4.webp"
+    },
+    {
+      "slug": "Orb_of_Conflict",
+      "name": "Orb of Conflict",
+      "iconName": "ConflictOrbRank1",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConflictOrbRank1.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConflictOrbRank1.webp"
+    },
+    {
+      "slug": "Mark_of_Silas",
+      "name": "Mark of Silas",
+      "iconName": "BloodmoonCurrencyItem",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/BloodmoonCurrencyItem.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/BloodmoonCurrencyItem.webp"
+    },
+    {
       "slug": "Crimson_Iron",
       "name": "",
       "iconName": "CrimsonIron",
@@ -8671,6 +9261,27 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/CrimsonIron.webp"
     },
     {
+      "slug": "Bloodvial_of_Eldra",
+      "name": "Bloodvial of Eldra",
+      "iconName": "EzomyteBossBloodVial",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/EzomyteBossBloodVial.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/EzomyteBossBloodVial.webp"
+    },
+    {
+      "slug": "Bloodvial_of_Komaki",
+      "name": "Bloodvial of Komaki",
+      "iconName": "KaruiBossBloodVial",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/KaruiBossBloodVial.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/KaruiBossBloodVial.webp"
+    },
+    {
+      "slug": "Bloodvial_of_Rithva",
+      "name": "Bloodvial of Rithva",
+      "iconName": "MarakethBossBloodVial",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/MarakethBossBloodVial.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/MarakethBossBloodVial.webp"
+    },
+    {
       "slug": "Sovereign_Iron",
       "name": "",
       "iconName": "PerfectCrimsonIron",
@@ -8680,6 +9291,20 @@
         "PerfectCrimsonIron"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectCrimsonIron.webp"
+    },
+    {
+      "slug": "Undying_Hide",
+      "name": "Undying Hide",
+      "iconName": "PerfectScarletHide",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectScarletHide.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectScarletHide.webp"
+    },
+    {
+      "slug": "Eternal_Gold",
+      "name": "Eternal Gold",
+      "iconName": "PerfectVermilionGold",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectVermilionGold.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectVermilionGold.webp"
     },
     {
       "slug": "Raw_Bloodstone",
@@ -8704,6 +9329,27 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedCrimsonIron.webp"
     },
     {
+      "slug": "Incurable_Hide",
+      "name": "Incurable Hide",
+      "iconName": "RefinedScarletHide",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedScarletHide.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedScarletHide.webp"
+    },
+    {
+      "slug": "Auric_Gold",
+      "name": "Auric Gold",
+      "iconName": "RefinedVermilionGold",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedVermilionGold.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedVermilionGold.webp"
+    },
+    {
+      "slug": "Sanguar_Oil",
+      "name": "Sanguar Oil",
+      "iconName": "SanguarOil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarOil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarOil.webp"
+    },
+    {
       "slug": "Sanguar_Resin",
       "name": "",
       "iconName": "SanguarResin",
@@ -8713,6 +9359,107 @@
         "SanguarResin"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarResin.webp"
+    },
+    {
+      "slug": "Sanguar_Thread",
+      "name": "Sanguar Thread",
+      "iconName": "SanguarThread",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarThread.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarThread.webp"
+    },
+    {
+      "slug": "Scarlet_Hide",
+      "name": "Scarlet Hide",
+      "iconName": "ScarletHide",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/ScarletHide.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/ScarletHide.webp"
+    },
+    {
+      "slug": "Bloodvial_of_Sevira",
+      "name": "Bloodvial of Sevira",
+      "iconName": "VampireBossBloodVial1",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/VampireBossBloodVial1.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/VampireBossBloodVial1.webp"
+    },
+    {
+      "slug": "Bloodstone_of_Sevira",
+      "name": "Bloodstone of Sevira",
+      "iconName": "VampireBossBloodVial2",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/VampireBossBloodVial2.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/VampireBossBloodVial2.webp"
+    },
+    {
+      "slug": "Vermilion_Gold",
+      "name": "Vermilion Gold",
+      "iconName": "VermilionGold",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/VermilionGold.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/VermilionGold.webp"
+    },
+    {
+      "slug": "Artificer's_Orb",
+      "name": "Artificer's Orb",
+      "iconName": "CurrencyAddEquipmentSocket",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyAddEquipmentSocket.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddEquipmentSocket.webp"
+    },
+    {
+      "slug": "Artificer's_Shard",
+      "name": "Artificer's Shard",
+      "iconName": "CurrencyAddEquipmentSocketShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyAddEquipmentSocketShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddEquipmentSocketShard.webp"
+    },
+    {
+      "slug": "Greater_Orb_of_Augmentation",
+      "name": "Greater Orb of Augmentation",
+      "iconName": "CurrencyAddModToMagic",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyAddModToMagic.webp",
+      "aliases": [
+        "Orb of Augmentation",
+        "CurrencyAddModToMagic",
+        "Perfect Orb of Augmentation"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddModToMagic.webp"
+    },
+    {
+      "slug": "Exalted_Orb",
+      "name": "Exalted Orb",
+      "iconName": "CurrencyAddModToRare",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyAddModToRare.webp",
+      "aliases": [
+        "Greater Exalted Orb",
+        "CurrencyAddModToRare",
+        "Perfect Exalted Orb"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddModToRare.webp"
+    },
+    {
+      "slug": "Armourer's_Scrap",
+      "name": "Armourer's Scrap",
+      "iconName": "CurrencyArmourQuality",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyArmourQuality.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyArmourQuality.webp"
+    },
+    {
+      "slug": "Perandus_Coin",
+      "name": "Perandus Coin",
+      "iconName": "CurrencyCoin",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyCoin.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyCoin.webp"
+    },
+    {
+      "slug": "Orb_of_Scouring",
+      "name": "Orb of Scouring",
+      "iconName": "CurrencyConvertToNormal",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyConvertToNormal.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyConvertToNormal.webp"
+    },
+    {
+      "slug": "Mirror_of_Kalandra",
+      "name": "Mirror of Kalandra",
+      "iconName": "CurrencyDuplicate",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyDuplicate.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyDuplicate.webp"
     },
     {
       "slug": "Glassblowers_Bauble",
@@ -8727,11 +9474,535 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyFlaskQuality.webp"
     },
     {
+      "slug": "Facetor's_Lens",
+      "name": "Facetor's Lens",
+      "iconName": "CurrencyGemExperience",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyGemExperience.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyGemExperience.webp"
+    },
+    {
+      "slug": "Gemcutter's_Prism",
+      "name": "Gemcutter's Prism",
+      "iconName": "CurrencyGemQuality",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyGemQuality.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyGemQuality.webp"
+    },
+    {
+      "slug": "Scroll_of_Wisdom",
+      "name": "Scroll of Wisdom",
+      "iconName": "CurrencyIdentification",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyIdentification.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyIdentification.webp"
+    },
+    {
+      "slug": "Scroll_Fragment",
+      "name": "Scroll Fragment",
+      "iconName": "CurrencyIdentificationFragment",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyIdentificationFragment.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyIdentificationFragment.webp"
+    },
+    {
+      "slug": "Blessed_Orb",
+      "name": "Blessed Orb",
+      "iconName": "CurrencyImplicitMod",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyImplicitMod.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyImplicitMod.webp"
+    },
+    {
+      "slug": "Imprint",
+      "name": "Imprint",
+      "iconName": "CurrencyImprint",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyImprint.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyImprint.webp"
+    },
+    {
+      "slug": "Eternal_Orb",
+      "name": "Eternal Orb",
+      "iconName": "CurrencyImprintOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyImprintOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyImprintOrb.webp"
+    },
+    {
+      "slug": "Cartographer's_Chisel",
+      "name": "Cartographer's Chisel",
+      "iconName": "CurrencyMapQuality",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyMapQuality.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyMapQuality.webp"
+    },
+    {
+      "slug": "Divine_Orb",
+      "name": "Divine Orb",
+      "iconName": "CurrencyModValues",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyModValues.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyModValues.webp"
+    },
+    {
+      "slug": "Orb_of_Regret",
+      "name": "Orb of Regret",
+      "iconName": "CurrencyPassiveSkillRefund",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyPassiveSkillRefund.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyPassiveSkillRefund.webp"
+    },
+    {
+      "slug": "Portal_Scroll",
+      "name": "Portal Scroll",
+      "iconName": "CurrencyPortal",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyPortal.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyPortal.webp"
+    },
+    {
+      "slug": "Orb_of_Alteration",
+      "name": "Orb of Alteration",
+      "iconName": "CurrencyRerollMagic",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyRerollMagic.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollMagic.webp"
+    },
+    {
+      "slug": "Alteration_Shard",
+      "name": "Alteration Shard",
+      "iconName": "CurrencyRerollMagicShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyRerollMagicShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollMagicShard.webp"
+    },
+    {
+      "slug": "Chaos_Orb",
+      "name": "Chaos Orb",
+      "iconName": "CurrencyRerollRare",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyRerollRare.webp",
+      "aliases": [
+        "Greater Chaos Orb",
+        "CurrencyRerollRare",
+        "Perfect Chaos Orb"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollRare.webp"
+    },
+    {
+      "slug": "Chromatic_Orb",
+      "name": "Chromatic Orb",
+      "iconName": "CurrencyRerollSocketColours",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyRerollSocketColours.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketColours.webp"
+    },
+    {
+      "slug": "Orb_of_Fusing",
+      "name": "Orb of Fusing",
+      "iconName": "CurrencyRerollSocketLinks",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyRerollSocketLinks.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketLinks.webp"
+    },
+    {
+      "slug": "Lesser_Jeweller's_Orb",
+      "name": "Lesser Jeweller's Orb",
+      "iconName": "CurrencyRerollSocketNumbers01",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyRerollSocketNumbers01.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketNumbers01.webp"
+    },
+    {
+      "slug": "Greater_Jeweller's_Orb",
+      "name": "Greater Jeweller's Orb",
+      "iconName": "CurrencyRerollSocketNumbers02",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyRerollSocketNumbers02.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketNumbers02.webp"
+    },
+    {
+      "slug": "Perfect_Jeweller's_Orb",
+      "name": "Perfect Jeweller's Orb",
+      "iconName": "CurrencyRerollSocketNumbers03",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyRerollSocketNumbers03.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketNumbers03.webp"
+    },
+    {
+      "slug": "Albino_Rhoa_Feather",
+      "name": "Albino Rhoa Feather",
+      "iconName": "CurrencyRhoaFeather",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyRhoaFeather.webp",
+      "aliases": [
+        "Golden Vulture Feather",
+        "CurrencyRhoaFeather",
+        "Jade Kiwi Feather",
+        "Rainbow Toucan Feather",
+        "Stygian Peacock Feather"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRhoaFeather.webp"
+    },
+    {
+      "slug": "Greater_Regal_Orb",
+      "name": "Greater Regal Orb",
+      "iconName": "CurrencyUpgradeMagicToRare",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyUpgradeMagicToRare.webp",
+      "aliases": [
+        "Perfect Regal Orb",
+        "CurrencyUpgradeMagicToRare",
+        "Regal Orb"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeMagicToRare.webp"
+    },
+    {
+      "slug": "Regal_Shard",
+      "name": "Regal Shard",
+      "iconName": "CurrencyUpgradeMagicToRareShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyUpgradeMagicToRareShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeMagicToRareShard.webp"
+    },
+    {
+      "slug": "Greater_Orb_of_Transmutation",
+      "name": "Greater Orb of Transmutation",
+      "iconName": "CurrencyUpgradeToMagic",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyUpgradeToMagic.webp",
+      "aliases": [
+        "Orb of Transmutation",
+        "CurrencyUpgradeToMagic",
+        "Perfect Orb of Transmutation"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToMagic.webp"
+    },
+    {
+      "slug": "Transmutation_Shard",
+      "name": "Transmutation Shard",
+      "iconName": "CurrencyUpgradeToMagicShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyUpgradeToMagicShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToMagicShard.webp"
+    },
+    {
+      "slug": "Orb_of_Alchemy",
+      "name": "Orb of Alchemy",
+      "iconName": "CurrencyUpgradeToRare",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyUpgradeToRare.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToRare.webp"
+    },
+    {
+      "slug": "Alchemy_Shard",
+      "name": "Alchemy Shard",
+      "iconName": "CurrencyUpgradeToRareShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyUpgradeToRareShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToRareShard.webp"
+    },
+    {
+      "slug": "Orb_of_Chance",
+      "name": "Orb of Chance",
+      "iconName": "CurrencyUpgradeToUnique",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyUpgradeToUnique.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToUnique.webp"
+    },
+    {
+      "slug": "Chance_Shard",
+      "name": "Chance Shard",
+      "iconName": "CurrencyUpgradeToUniqueShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyUpgradeToUniqueShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToUniqueShard.webp"
+    },
+    {
+      "slug": "Vaal_Orb",
+      "name": "Vaal Orb",
+      "iconName": "CurrencyVaal",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyVaal.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyVaal.webp"
+    },
+    {
+      "slug": "Arcanist's_Etcher",
+      "name": "Arcanist's Etcher",
+      "iconName": "CurrencyWeaponMagicQuality",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyWeaponMagicQuality.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyWeaponMagicQuality.webp"
+    },
+    {
+      "slug": "Blacksmith's_Whetstone",
+      "name": "Blacksmith's Whetstone",
+      "iconName": "CurrencyWeaponQuality",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/CurrencyWeaponQuality.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyWeaponQuality.webp"
+    },
+    {
       "slug": "Raven-Touched_Shard",
       "name": "Raven-Touched Shard",
       "iconName": "DeliriumEndgameSocketable",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delirium/DeliriumEndgameSocketable.webp",
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Delirium/DeliriumEndgameSocketable.webp"
+    },
+    {
+      "slug": "Aberrant_Fossil",
+      "name": "Aberrant Fossil",
+      "iconName": "AbberantFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/AbberantFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AbberantFossil.webp"
+    },
+    {
+      "slug": "Aetheric_Fossil",
+      "name": "Aetheric Fossil",
+      "iconName": "AethericFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/AethericFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AethericFossil.webp"
+    },
+    {
+      "slug": "Hollow_Fossil",
+      "name": "Hollow Fossil",
+      "iconName": "AmberEye",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/AmberEye.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AmberEye.webp"
+    },
+    {
+      "slug": "Frigid_Fossil",
+      "name": "Frigid Fossil",
+      "iconName": "AmberFang",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/AmberFang.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AmberFang.webp"
+    },
+    {
+      "slug": "Scorched_Fossil",
+      "name": "Scorched Fossil",
+      "iconName": "AmberFireFly",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/AmberFireFly.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AmberFireFly.webp"
+    },
+    {
+      "slug": "Bloodstained_Fossil",
+      "name": "Bloodstained Fossil",
+      "iconName": "BloodstainedFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/BloodstainedFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/BloodstainedFossil.webp"
+    },
+    {
+      "slug": "Corroded_Fossil",
+      "name": "Corroded Fossil",
+      "iconName": "CorrodedFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/CorrodedFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/CorrodedFossil.webp"
+    },
+    {
+      "slug": "Dense_Fossil",
+      "name": "Dense Fossil",
+      "iconName": "DenseFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/DenseFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/DenseFossil.webp"
+    },
+    {
+      "slug": "Deft_Fossil",
+      "name": "Deft Fossil",
+      "iconName": "EnchantedFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/EnchantedFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/EnchantedFossil.webp"
+    },
+    {
+      "slug": "Fundamental_Fossil",
+      "name": "Fundamental Fossil",
+      "iconName": "EncrustedFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/EncrustedFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/EncrustedFossil.webp"
+    },
+    {
+      "slug": "Faceted_Fossil",
+      "name": "Faceted Fossil",
+      "iconName": "FacetedFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/FacetedFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/FacetedFossil.webp"
+    },
+    {
+      "slug": "Fractured_Fossil",
+      "name": "Fractured Fossil",
+      "iconName": "FracturedFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/FracturedFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/FracturedFossil.webp"
+    },
+    {
+      "slug": "Sanctified_Fossil",
+      "name": "Sanctified Fossil",
+      "iconName": "GildedFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/GildedFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/GildedFossil.webp"
+    },
+    {
+      "slug": "Glyphic_Fossil",
+      "name": "Glyphic Fossil",
+      "iconName": "GlyphicFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/GlyphicFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/GlyphicFossil.webp"
+    },
+    {
+      "slug": "Jagged_Fossil",
+      "name": "Jagged Fossil",
+      "iconName": "JaggedFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/JaggedFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/JaggedFossil.webp"
+    },
+    {
+      "slug": "Lucent_Fossil",
+      "name": "Lucent Fossil",
+      "iconName": "LucentFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/LucentFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/LucentFossil.webp"
+    },
+    {
+      "slug": "Metallic_Fossil",
+      "name": "Metallic Fossil",
+      "iconName": "MetallicFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/MetallicFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/MetallicFossil.webp"
+    },
+    {
+      "slug": "Perfect_Fossil",
+      "name": "Perfect Fossil",
+      "iconName": "PerfectFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/PerfectFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/PerfectFossil.webp"
+    },
+    {
+      "slug": "Prismatic_Fossil",
+      "name": "Prismatic Fossil",
+      "iconName": "PrismaticFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/PrismaticFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/PrismaticFossil.webp"
+    },
+    {
+      "slug": "Pristine_Fossil",
+      "name": "Pristine Fossil",
+      "iconName": "PristineFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/PristineFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/PristineFossil.webp"
+    },
+    {
+      "slug": "Bound_Fossil",
+      "name": "Bound Fossil",
+      "iconName": "ResonatingFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/ResonatingFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/ResonatingFossil.webp"
+    },
+    {
+      "slug": "Gilded_Fossil",
+      "name": "Gilded Fossil",
+      "iconName": "SanctifiedFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/SanctifiedFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/SanctifiedFossil.webp"
+    },
+    {
+      "slug": "Serrated_Fossil",
+      "name": "Serrated Fossil",
+      "iconName": "SerratedFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/SerratedFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/SerratedFossil.webp"
+    },
+    {
+      "slug": "Shuddering_Fossil",
+      "name": "Shuddering Fossil",
+      "iconName": "ShudderingFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/ShudderingFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/ShudderingFossil.webp"
+    },
+    {
+      "slug": "Tangled_Fossil",
+      "name": "Tangled Fossil",
+      "iconName": "TangledFossil",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Delve/TangledFossil.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Delve/TangledFossil.webp"
+    },
+    {
+      "slug": "Concentrated_Liquid_Fear",
+      "name": "Concentrated Liquid Fear",
+      "iconName": "ConcentratedDistilledFear",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledFear.webp",
+      "aliases": [
+        "Concentrated Liquid Fear",
+        "ConcentratedDistilledFear"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledFear.webp"
+    },
+    {
+      "slug": "Concentrated_Liquid_Isolation",
+      "name": "Concentrated Liquid Isolation",
+      "iconName": "ConcentratedDistilledIsolation",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledIsolation.webp",
+      "aliases": [
+        "Concentrated Liquid Isolation",
+        "ConcentratedDistilledIsolation"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledIsolation.webp"
+    },
+    {
+      "slug": "Concentrated_Liquid_Suffering",
+      "name": "Concentrated Liquid Suffering",
+      "iconName": "ConcentratedDistilledSuffering",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledSuffering.webp",
+      "aliases": [
+        "Concentrated Liquid Suffering",
+        "ConcentratedDistilledSuffering"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledSuffering.webp"
+    },
+    {
+      "slug": "Diluted_Liquid_Greed",
+      "name": "Diluted Liquid Greed",
+      "iconName": "DilutedDistilledGreed",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledGreed.webp",
+      "aliases": [
+        "Diluted Liquid Greed",
+        "DilutedDistilledGreed"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledGreed.webp"
+    },
+    {
+      "slug": "Diluted_Liquid_Guilt",
+      "name": "Diluted Liquid Guilt",
+      "iconName": "DilutedDistilledGuilt",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledGuilt.webp",
+      "aliases": [
+        "Diluted Liquid Guilt",
+        "DilutedDistilledGuilt"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledGuilt.webp"
+    },
+    {
+      "slug": "Diluted_Liquid_Ire",
+      "name": "Diluted Liquid Ire",
+      "iconName": "DilutedDistilledIre",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledIre.webp",
+      "aliases": [
+        "Diluted Liquid Ire",
+        "DilutedDistilledIre"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledIre.webp"
+    },
+    {
+      "slug": "Liquid_Despair",
+      "name": "Liquid Despair",
+      "iconName": "DistilledDespair",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/DistilledDespair.webp",
+      "aliases": [
+        "Liquid Despair",
+        "DistilledDespair"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledDespair.webp"
+    },
+    {
+      "slug": "Liquid_Disgust",
+      "name": "Liquid Disgust",
+      "iconName": "DistilledDisgust",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/DistilledDisgust.webp",
+      "aliases": [
+        "Liquid Disgust",
+        "DistilledDisgust"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledDisgust.webp"
+    },
+    {
+      "slug": "Liquid_Envy",
+      "name": "Liquid Envy",
+      "iconName": "DistilledEnvy",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/DistilledEnvy.webp",
+      "aliases": [
+        "Liquid Envy",
+        "DistilledEnvy"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledEnvy.webp"
+    },
+    {
+      "slug": "Liquid_Paranoia",
+      "name": "Liquid Paranoia",
+      "iconName": "DistilledParanoia",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/DistilledParanoia.webp",
+      "aliases": [
+        "Liquid Paranoia",
+        "DistilledParanoia"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledParanoia.webp"
     },
     {
       "slug": "Ancient_Potent_Liquid_Contempt",
@@ -8877,6 +10148,95 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/TimlessUniqueConstructsEmotion.webp"
     },
     {
+      "slug": "Potent_Liquid_Contempt",
+      "name": "",
+      "iconName": "UniqueBeastEmotion",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/UniqueBeastEmotion.webp",
+      "aliases": [
+        "Potent Liquid Contempt",
+        "UniqueBeastEmotion"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/UniqueBeastEmotion.webp"
+    },
+    {
+      "slug": "Potent_Liquid_Ferocity",
+      "name": "",
+      "iconName": "UniqueConstructsEmotion",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/UniqueConstructsEmotion.webp",
+      "aliases": [
+        "Potent Liquid Ferocity",
+        "UniqueConstructsEmotion"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/UniqueConstructsEmotion.webp"
+    },
+    {
+      "slug": "Potent_Liquid_Melancholy",
+      "name": "",
+      "iconName": "UniqueHumansEmotion",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/UniqueHumansEmotion.webp",
+      "aliases": [
+        "Potent Liquid Melancholy",
+        "UniqueHumansEmotion"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/UniqueHumansEmotion.webp"
+    },
+    {
+      "slug": "Tempering_Orb",
+      "name": "Tempering Orb",
+      "iconName": "DivineEnchantBodyArmourCurrency",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DivineEnchantBodyArmourCurrency.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DivineEnchantBodyArmourCurrency.webp"
+    },
+    {
+      "slug": "Tailoring_Orb",
+      "name": "Tailoring Orb",
+      "iconName": "DivineEnchantWeaponCurrency",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/DivineEnchantWeaponCurrency.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/DivineEnchantWeaponCurrency.webp"
+    },
+    {
+      "slug": "Eldritch_Orb_of_Annulment",
+      "name": "Eldritch Orb of Annulment",
+      "iconName": "EldritchAnnulmentOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/EldritchAnnulmentOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/EldritchAnnulmentOrb.webp"
+    },
+    {
+      "slug": "Eldritch_Chaos_Orb",
+      "name": "Eldritch Chaos Orb",
+      "iconName": "EldritchChaosOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/EldritchChaosOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/EldritchChaosOrb.webp"
+    },
+    {
+      "slug": "Eldritch_Exalted_Orb",
+      "name": "Eldritch Exalted Orb",
+      "iconName": "EldritchExaltedOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/EldritchExaltedOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/EldritchExaltedOrb.webp"
+    },
+    {
+      "slug": "Engineer's_Orb",
+      "name": "Engineer's Orb",
+      "iconName": "EngineersOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/EngineersOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/EngineersOrb.webp"
+    },
+    {
+      "slug": "Engineer's_Shard",
+      "name": "Engineer's Shard",
+      "iconName": "EngineersShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/EngineersShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/EngineersShard.webp"
+    },
+    {
+      "slug": "Essence_of_the_Abyss",
+      "name": "Essence of the Abyss",
+      "iconName": "AbyssalEssence",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/AbyssalEssence.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AbyssalEssence.webp"
+    },
+    {
       "slug": "Essence_of_Command",
       "name": "",
       "iconName": "AllyEssence",
@@ -8910,6 +10270,20 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AllyEssencePerfect.webp"
     },
     {
+      "slug": "Essence_of_Battle",
+      "name": "Essence of Battle",
+      "iconName": "AttackEssence",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/AttackEssence.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttackEssence.webp"
+    },
+    {
+      "slug": "Lesser_Essence_of_Battle",
+      "name": "Lesser Essence of Battle",
+      "iconName": "AttackEssenceLesser",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/AttackEssenceLesser.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttackEssenceLesser.webp"
+    },
+    {
       "slug": "Perfect_Essence_of_Battle",
       "name": "",
       "iconName": "AttackEssencePerfect",
@@ -8941,6 +10315,27 @@
         "AttributeEssenceLesser"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttributeEssenceLesser.webp"
+    },
+    {
+      "slug": "Perfect_Essence_of_the_Infinite",
+      "name": "Perfect Essence of the Infinite",
+      "iconName": "AttributeEssencePerfect",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/AttributeEssencePerfect.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttributeEssencePerfect.webp"
+    },
+    {
+      "slug": "Bloodbound_Essence",
+      "name": "Bloodbound Essence",
+      "iconName": "BloodboundEssence",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/BloodboundEssence.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/BloodboundEssence.webp"
+    },
+    {
+      "slug": "Essence_of_the_Breach",
+      "name": "Essence of the Breach",
+      "iconName": "BreachEssence",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/BreachEssence.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/BreachEssence.webp"
     },
     {
       "slug": "Essence_of_Sorcery",
@@ -8990,6 +10385,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ChaosEssenceLesser.webp"
     },
     {
+      "slug": "Perfect_Essence_of_Ruin",
+      "name": "Perfect Essence of Ruin",
+      "iconName": "ChaosEssencePerfect",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/ChaosEssencePerfect.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ChaosEssencePerfect.webp"
+    },
+    {
       "slug": "Essence_of_Ice",
       "name": "",
       "iconName": "ColdEssence",
@@ -9037,6 +10439,20 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ColdResistanceEssenceLesser.webp"
     },
     {
+      "slug": "Perfect_Essence_of_Thawing",
+      "name": "Perfect Essence of Thawing",
+      "iconName": "ColdResistanceEssencePerfect",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/ColdResistanceEssencePerfect.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ColdResistanceEssencePerfect.webp"
+    },
+    {
+      "slug": "Essence_of_Delirium",
+      "name": "Essence of Delirium",
+      "iconName": "CorruptedEssenceDelirium",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/CorruptedEssenceDelirium.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceDelirium.webp"
+    },
+    {
       "slug": "Essence_of_Horror",
       "name": "Essence of Horror",
       "iconName": "CorruptedEssenceHorror",
@@ -9053,6 +10469,13 @@
         "CorruptedEssenceHysteria"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceHysteria.webp"
+    },
+    {
+      "slug": "Essence_of_Insanity",
+      "name": "Essence of Insanity",
+      "iconName": "CorruptedEssenceInsanity",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/CorruptedEssenceInsanity.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceInsanity.webp"
     },
     {
       "slug": "Essence_of_Seeking",
@@ -9077,6 +10500,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CriticalEssenceLesser.webp"
     },
     {
+      "slug": "Perfect_Essence_of_Seeking",
+      "name": "Perfect Essence of Seeking",
+      "iconName": "CriticalEssencePerfect",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/CriticalEssencePerfect.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CriticalEssencePerfect.webp"
+    },
+    {
       "slug": "Essence_of_Enhancement",
       "name": "Essence of Enhancement",
       "iconName": "DefencesEssence",
@@ -9097,6 +10527,13 @@
         "DefencesEssenceLesser"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/DefencesEssenceLesser.webp"
+    },
+    {
+      "slug": "Perfect_Essence_of_Enhancement",
+      "name": "Perfect Essence of Enhancement",
+      "iconName": "DefencesEssencePerfect",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/DefencesEssencePerfect.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/DefencesEssencePerfect.webp"
     },
     {
       "slug": "Essence_of_Flames",
@@ -9144,6 +10581,13 @@
       "iconName": "FireResistanceEssenceLesser",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/FireResistanceEssenceLesser.webp",
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/FireResistanceEssenceLesser.webp"
+    },
+    {
+      "slug": "Perfect_Essence_of_Insulation",
+      "name": "Perfect Essence of Insulation",
+      "iconName": "FireResistanceEssencePerfect",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/FireResistanceEssencePerfect.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/FireResistanceEssencePerfect.webp"
     },
     {
       "slug": "Greater_Essence_of_Command",
@@ -9320,6 +10764,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/GreaterSpeedCasterEssence.webp"
     },
     {
+      "slug": "Greater_Essence_of_Haste",
+      "name": "Greater Essence of Haste",
+      "iconName": "GreaterSpeedEssence",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/GreaterSpeedEssence.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/GreaterSpeedEssence.webp"
+    },
+    {
       "slug": "Essence_of_the_Body",
       "name": "",
       "iconName": "LifeEssence",
@@ -9336,6 +10787,13 @@
       "iconName": "LifeEssenceLesser",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/LifeEssenceLesser.webp",
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/LifeEssenceLesser.webp"
+    },
+    {
+      "slug": "Perfect_Essence_of_the_Body",
+      "name": "Perfect Essence of the Body",
+      "iconName": "LifeEssencePerfect",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/LifeEssencePerfect.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/LifeEssencePerfect.webp"
     },
     {
       "slug": "Essence_of_Electricity",
@@ -9406,6 +10864,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ManaEssenceLesser.webp"
     },
     {
+      "slug": "Perfect_Essence_of_the_Mind",
+      "name": "Perfect Essence of the Mind",
+      "iconName": "ManaEssencePerfect",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/ManaEssencePerfect.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ManaEssencePerfect.webp"
+    },
+    {
       "slug": "Essence_of_Abrasion",
       "name": "",
       "iconName": "PhysicalEssence",
@@ -9460,6 +10925,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/RarityResistanceEssencePerfect.webp"
     },
     {
+      "slug": "Essence_of_the_Sanguar",
+      "name": "Essence of the Sanguar",
+      "iconName": "SanguarEssence",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/SanguarEssence.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SanguarEssence.webp"
+    },
+    {
       "slug": "Essence_of_Alacrity",
       "name": "",
       "iconName": "SpeedCasterEssence",
@@ -9493,6 +10965,90 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedCasterEssencePerfect.webp"
     },
     {
+      "slug": "Essence_of_Haste",
+      "name": "Essence of Haste",
+      "iconName": "SpeedEssence",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/SpeedEssence.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedEssence.webp"
+    },
+    {
+      "slug": "Lesser_Essence_of_Haste",
+      "name": "Lesser Essence of Haste",
+      "iconName": "SpeedEssenceLesser",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/SpeedEssenceLesser.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedEssenceLesser.webp"
+    },
+    {
+      "slug": "Perfect_Essence_of_Haste",
+      "name": "Perfect Essence of Haste",
+      "iconName": "SpeedEssencePerfect",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Essence/SpeedEssencePerfect.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedEssencePerfect.webp"
+    },
+    {
+      "slug": "Exalted_Shard",
+      "name": "Exalted Shard",
+      "iconName": "ExaltedShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ExaltedShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ExaltedShard.webp"
+    },
+    {
+      "slug": "Exotic_Coinage",
+      "name": "Exotic Coinage",
+      "iconName": "BarterRefreshCurrency",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition/BarterRefreshCurrency.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/BarterRefreshCurrency.webp"
+    },
+    {
+      "slug": "Runic_Splinter",
+      "name": "Runic Splinter",
+      "iconName": "ExpeditionSplinter",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition/ExpeditionSplinter.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/ExpeditionSplinter.webp"
+    },
+    {
+      "slug": "Instilling_Orb",
+      "name": "Instilling Orb",
+      "iconName": "FlaskInjector",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition/FlaskInjector.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/FlaskInjector.webp"
+    },
+    {
+      "slug": "Enkindling_Orb",
+      "name": "Enkindling Orb",
+      "iconName": "FlaskPlate",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition/FlaskPlate.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/FlaskPlate.webp"
+    },
+    {
+      "slug": "Order_Artifact",
+      "name": "Order Artifact",
+      "iconName": "Rune13",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition/Rune13.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune13.webp"
+    },
+    {
+      "slug": "Broken_Circle_Artifact",
+      "name": "Broken Circle Artifact",
+      "iconName": "Rune16",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition/Rune16.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune16.webp"
+    },
+    {
+      "slug": "Sun_Artifact",
+      "name": "Sun Artifact",
+      "iconName": "Rune17",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition/Rune17.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune17.webp"
+    },
+    {
+      "slug": "Black_Scythe_Artifact",
+      "name": "Black Scythe Artifact",
+      "iconName": "Rune6",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition/Rune6.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune6.webp"
+    },
+    {
       "slug": "Greater_Ward_Rune",
       "name": "Greater Ward Rune",
       "iconName": "AddedWardGreater",
@@ -9519,6 +11075,13 @@
       "iconName": "AddedWardPerfect",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/AddedWardPerfect.webp",
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/AddedWardPerfect.webp"
+    },
+    {
+      "slug": "Sovereign_Alloy",
+      "name": "Sovereign Alloy",
+      "iconName": "Alloy1",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/Alloy1.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy1.webp"
     },
     {
       "slug": "The_Runebinders_Alloy",
@@ -9565,6 +11128,34 @@
         "Alloy5"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy5.webp"
+    },
+    {
+      "slug": "Void_Flux",
+      "name": "Void Flux",
+      "iconName": "ArcaneFlux",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/ArcaneFlux.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFlux.webp"
+    },
+    {
+      "slug": "Chilling_Flux",
+      "name": "Chilling Flux",
+      "iconName": "ArcaneFluxCold",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/ArcaneFluxCold.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFluxCold.webp"
+    },
+    {
+      "slug": "Blazing_Flux",
+      "name": "Blazing Flux",
+      "iconName": "ArcaneFluxFire",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/ArcaneFluxFire.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFluxFire.webp"
+    },
+    {
+      "slug": "Crackling_Flux",
+      "name": "Crackling Flux",
+      "iconName": "ArcaneFluxLightning",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/ArcaneFluxLightning.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFluxLightning.webp"
     },
     {
       "slug": "Mystic_Alloy",
@@ -9811,6 +11402,42 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/EndgameRune9.webp"
     },
     {
+      "slug": "Thaumaturgic_Flux_(Level_1)",
+      "name": "Thaumaturgic Flux (Level 1)",
+      "iconName": "ExpeditionGemCurrency",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+      "aliases": [
+        "Thaumaturgic Flux (Level 10)",
+        "ExpeditionGemCurrency",
+        "Thaumaturgic Flux (Level 11)",
+        "Thaumaturgic Flux (Level 12)",
+        "Thaumaturgic Flux (Level 13)",
+        "Thaumaturgic Flux (Level 14)",
+        "Thaumaturgic Flux (Level 15)",
+        "Thaumaturgic Flux (Level 16)",
+        "Thaumaturgic Flux (Level 17)",
+        "Thaumaturgic Flux (Level 18)",
+        "Thaumaturgic Flux (Level 19)",
+        "Thaumaturgic Flux (Level 2)",
+        "Thaumaturgic Flux (Level 20)",
+        "Thaumaturgic Flux (Level 3)",
+        "Thaumaturgic Flux (Level 4)",
+        "Thaumaturgic Flux (Level 5)",
+        "Thaumaturgic Flux (Level 6)",
+        "Thaumaturgic Flux (Level 7)",
+        "Thaumaturgic Flux (Level 8)",
+        "Thaumaturgic Flux (Level 9)"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp"
+    },
+    {
+      "slug": "Perfect_Flux",
+      "name": "Perfect Flux",
+      "iconName": "ExpeditionGemCurrencyPowerful",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrencyPowerful.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrencyPowerful.webp"
+    },
+    {
       "slug": "Emergent_Vigour",
       "name": "Emergent Vigour",
       "iconName": "ExpeditionReligionAncientAugment",
@@ -10010,6 +11637,40 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ImpureVerisium.webp"
     },
     {
+      "slug": "Liquid_Verisium",
+      "name": "Liquid Verisium",
+      "iconName": "LiquidMetalVerisium",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/LiquidMetalVerisium.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/LiquidMetalVerisium.webp"
+    },
+    {
+      "slug": "Uhtred's_Crest_of_the_Chalice",
+      "name": "Uhtred's Crest of the Chalice",
+      "iconName": "MedvedCrest",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/MedvedCrest.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/MedvedCrest.webp"
+    },
+    {
+      "slug": "Olroth's_Crest_of_the_Sun",
+      "name": "Olroth's Crest of the Sun",
+      "iconName": "OlrothCrest",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/OlrothCrest.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/OlrothCrest.webp"
+    },
+    {
+      "slug": "Corrupted_Verisium",
+      "name": "Corrupted Verisium",
+      "iconName": "PerfectVerisium",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/PerfectVerisium.webp",
+      "aliases": [
+        "Exceptional Verisium",
+        "PerfectVerisium",
+        "Founders Verisium",
+        "Mutated Verisium"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/PerfectVerisium.webp"
+    },
+    {
       "slug": "Swift_Alloy",
       "name": "",
       "iconName": "PureVerisium",
@@ -10019,6 +11680,13 @@
         "PureVerisium"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/PureVerisium.webp"
+    },
+    {
+      "slug": "Verisium",
+      "name": "Verisium",
+      "iconName": "RefinedVerisium",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/RefinedVerisium.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/RefinedVerisium.webp"
     },
     {
       "slug": "Warding_Rune_of_Reinforcement",
@@ -10140,6 +11808,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/RunicWard9.webp"
     },
     {
+      "slug": "Runic_Alloy",
+      "name": "Runic Alloy",
+      "iconName": "ScrapVerisium",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/ScrapVerisium.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ScrapVerisium.webp"
+    },
+    {
       "slug": "Prismatic_Alloy",
       "name": "",
       "iconName": "SovereignVerisium",
@@ -10158,11 +11833,25 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/StandardVerisium.webp"
     },
     {
+      "slug": "Medved's_Crest_of_the_Circle",
+      "name": "Medved's Crest of the Circle",
+      "iconName": "UhtredCrest",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/UhtredCrest.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/UhtredCrest.webp"
+    },
+    {
       "slug": "Masterwork_Rune",
       "name": "Masterwork Rune",
       "iconName": "UpgradeRune",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/UpgradeRune.webp",
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/UpgradeRune.webp"
+    },
+    {
+      "slug": "Vorana's_Crest_of_the_Scythe",
+      "name": "Vorana's Crest of the Scythe",
+      "iconName": "VoranaCrest",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Expedition2/VoranaCrest.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/VoranaCrest.webp"
     },
     {
       "slug": "Greater_Charging_Rune",
@@ -10193,6 +11882,223 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/WardRegenerationPerfect.webp"
     },
     {
+      "slug": "Fracturing_Orb",
+      "name": "Fracturing Orb",
+      "iconName": "FracturingOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/FracturingOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/FracturingOrb.webp"
+    },
+    {
+      "slug": "Fracturing_Shard",
+      "name": "Fracturing Shard",
+      "iconName": "FracturingOrbShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/FracturingOrbShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/FracturingOrbShard.webp"
+    },
+    {
+      "slug": "Harbinger's_Orb",
+      "name": "Harbinger's Orb",
+      "iconName": "HarbingerOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/HarbingerOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/HarbingerOrb.webp"
+    },
+    {
+      "slug": "Harbinger's_Shard",
+      "name": "Harbinger's Shard",
+      "iconName": "HarbingerShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/HarbingerShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/HarbingerShard.webp"
+    },
+    {
+      "slug": "Time-light_Scroll",
+      "name": "Time-light Scroll",
+      "iconName": "HarbingerTokenBelt",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Harvest/HarbingerTokenBelt.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenBelt.webp"
+    },
+    {
+      "slug": "Deregulation_Scroll",
+      "name": "Deregulation Scroll",
+      "iconName": "HarbingerTokenHelm",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Harvest/HarbingerTokenHelm.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenHelm.webp"
+    },
+    {
+      "slug": "Fragmentation_Scroll",
+      "name": "Fragmentation Scroll",
+      "iconName": "HarbingerTokenQuiver",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Harvest/HarbingerTokenQuiver.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenQuiver.webp"
+    },
+    {
+      "slug": "Specularity_Scroll",
+      "name": "Specularity Scroll",
+      "iconName": "HarbingerTokenShield",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Harvest/HarbingerTokenShield.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenShield.webp"
+    },
+    {
+      "slug": "Haemocombustion_Scroll",
+      "name": "Haemocombustion Scroll",
+      "iconName": "HarbingerTokenStaff",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Harvest/HarbingerTokenStaff.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenStaff.webp"
+    },
+    {
+      "slug": "Electroshock_Scroll",
+      "name": "Electroshock Scroll",
+      "iconName": "HarbingerTokenSword",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Harvest/HarbingerTokenSword.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenSword.webp"
+    },
+    {
+      "slug": "Primal_Crystallised_Lifeforce",
+      "name": "Primal Crystallised Lifeforce",
+      "iconName": "PrimalLifeforce",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Harvest/PrimalLifeforce.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/PrimalLifeforce.webp"
+    },
+    {
+      "slug": "Sacred_Crystallised_Lifeforce",
+      "name": "Sacred Crystallised Lifeforce",
+      "iconName": "SacredLifeforce",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Harvest/SacredLifeforce.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/SacredLifeforce.webp"
+    },
+    {
+      "slug": "Vivid_Crystallised_Lifeforce",
+      "name": "Vivid Crystallised Lifeforce",
+      "iconName": "VividLifeforce",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Harvest/VividLifeforce.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/VividLifeforce.webp"
+    },
+    {
+      "slug": "Wild_Crystallised_Lifeforce",
+      "name": "Wild Crystallised Lifeforce",
+      "iconName": "WildLifeforce",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Harvest/WildLifeforce.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/WildLifeforce.webp"
+    },
+    {
+      "slug": "Rogue's_Marker",
+      "name": "Rogue's Marker",
+      "iconName": "HeistCoinCurrency",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Heist/HeistCoinCurrency.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Heist/HeistCoinCurrency.webp"
+    },
+    {
+      "slug": "Tainted_Armourer's_Scrap",
+      "name": "Tainted Armourer's Scrap",
+      "iconName": "HellscapeArmourersScrap",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Hellscape/HellscapeArmourersScrap.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeArmourersScrap.webp"
+    },
+    {
+      "slug": "Tainted_Blacksmith's_Whetstone",
+      "name": "Tainted Blacksmith's Whetstone",
+      "iconName": "HellscapeBlacksmithWhetstone",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Hellscape/HellscapeBlacksmithWhetstone.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeBlacksmithWhetstone.webp"
+    },
+    {
+      "slug": "Tainted_Chaos_Orb",
+      "name": "Tainted Chaos Orb",
+      "iconName": "HellscapeChaosOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Hellscape/HellscapeChaosOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeChaosOrb.webp"
+    },
+    {
+      "slug": "Tainted_Chromatic_Orb",
+      "name": "Tainted Chromatic Orb",
+      "iconName": "HellscapeChromaticOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Hellscape/HellscapeChromaticOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeChromaticOrb.webp"
+    },
+    {
+      "slug": "Tainted_Exalted_Orb",
+      "name": "Tainted Exalted Orb",
+      "iconName": "HellscapeExaltedOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Hellscape/HellscapeExaltedOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeExaltedOrb.webp"
+    },
+    {
+      "slug": "Tainted_Jeweller's_Orb",
+      "name": "Tainted Jeweller's Orb",
+      "iconName": "HellscapeJewellersOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Hellscape/HellscapeJewellersOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeJewellersOrb.webp"
+    },
+    {
+      "slug": "Tainted_Mythic_Orb",
+      "name": "Tainted Mythic Orb",
+      "iconName": "HellscapeMythicOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Hellscape/HellscapeMythicOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeMythicOrb.webp"
+    },
+    {
+      "slug": "Tainted_Orb_of_Fusing",
+      "name": "Tainted Orb of Fusing",
+      "iconName": "HellscapeOrbOfFusing",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Hellscape/HellscapeOrbOfFusing.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeOrbOfFusing.webp"
+    },
+    {
+      "slug": "Tainted_Divine_Teardrop",
+      "name": "Tainted Divine Teardrop",
+      "iconName": "HellscapeTeardropOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Hellscape/HellscapeTeardropOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeTeardropOrb.webp"
+    },
+    {
+      "slug": "Hinekora's_Lock",
+      "name": "Hinekora's Lock",
+      "iconName": "HinekorasLock",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/HinekorasLock.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/HinekorasLock.webp"
+    },
+    {
+      "slug": "Orb_of_Horizons",
+      "name": "Orb of Horizons",
+      "iconName": "HorizonOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/HorizonOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/HorizonOrb.webp"
+    },
+    {
+      "slug": "Horizon_Shard",
+      "name": "Horizon Shard",
+      "iconName": "HorizonShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/HorizonShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/HorizonShard.webp"
+    },
+    {
+      "slug": "Ancient_Infuser",
+      "name": "Ancient Infuser",
+      "iconName": "IncursionAncientInfusion",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionAncientInfusion.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionAncientInfusion.webp"
+    },
+    {
+      "slug": "Core_Destabiliser",
+      "name": "Core Destabiliser",
+      "iconName": "IncursionCoreDestabliser",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCoreDestabliser.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCoreDestabliser.webp"
+    },
+    {
+      "slug": "Yaomac's_Orb_of_Sacrifice",
+      "name": "Yaomac's Orb of Sacrifice",
+      "iconName": "IncursionCorruptionOrb1",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb1.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb1.webp"
+    },
+    {
+      "slug": "Kopec's_Orb_of_Sacrifice",
+      "name": "Kopec's Orb of Sacrifice",
+      "iconName": "IncursionCorruptionOrb2",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb2.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb2.webp"
+    },
+    {
       "slug": "Kamasas_Orb_of_Sacrifice",
       "name": "Kamasa's Orb of Sacrifice",
       "iconName": "IncursionCorruptionOrb3",
@@ -10203,6 +12109,20 @@
         "IncursionCorruptionOrb3"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb3.webp"
+    },
+    {
+      "slug": "Yugul's_Orb_of_Sacrifice",
+      "name": "Yugul's Orb of Sacrifice",
+      "iconName": "IncursionCorruptionOrb4",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb4.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb4.webp"
+    },
+    {
+      "slug": "Crystallised_Corruption",
+      "name": "Crystallised Corruption",
+      "iconName": "IncursionCrystallisedCorruption",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCrystallisedCorruption.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCrystallisedCorruption.webp"
     },
     {
       "slug": "Architects_Orb",
@@ -10226,6 +12146,111 @@
         "IncursionHistoricVaalOrb"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionHistoricVaalOrb.webp"
+    },
+    {
+      "slug": "Orb_of_Extraction",
+      "name": "Orb of Extraction",
+      "iconName": "IncursionSocketableExtractorCurrency",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionSocketableExtractorCurrency.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionSocketableExtractorCurrency.webp"
+    },
+    {
+      "slug": "Vaal_Armourer's_Infuser",
+      "name": "Vaal Armourer's Infuser",
+      "iconName": "VaakArmourersScrap",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/IncursionCraftingOrbs/VaakArmourersScrap.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaakArmourersScrap.webp"
+    },
+    {
+      "slug": "Vaal_Arcanist's_Infuser",
+      "name": "Vaal Arcanist's Infuser",
+      "iconName": "VaalArcanistsEtcher",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/IncursionCraftingOrbs/VaalArcanistsEtcher.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaalArcanistsEtcher.webp"
+    },
+    {
+      "slug": "Vaal_Blacksmith's_Infuser",
+      "name": "Vaal Blacksmith's Infuser",
+      "iconName": "VaalBlacksmithsWhetstone",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/IncursionCraftingOrbs/VaalBlacksmithsWhetstone.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaalBlacksmithsWhetstone.webp"
+    },
+    {
+      "slug": "Vaal_Catalysing_Infuser",
+      "name": "Vaal Catalysing Infuser",
+      "iconName": "VaalCatalyst",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/IncursionCraftingOrbs/VaalCatalyst.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaalCatalyst.webp"
+    },
+    {
+      "slug": "Corrupt",
+      "name": "Corrupt",
+      "iconName": "IncursionItemCorruption",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/IncursionItemCorruption.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/IncursionItemCorruption.webp"
+    },
+    {
+      "slug": "Hunter's_Exalted_Orb",
+      "name": "Hunter's Exalted Orb",
+      "iconName": "BasiliskOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Influence%20Exalts/BasiliskOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/BasiliskOrb.webp"
+    },
+    {
+      "slug": "Warlord's_Exalted_Orb",
+      "name": "Warlord's Exalted Orb",
+      "iconName": "ConquerorOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Influence%20Exalts/ConquerorOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/ConquerorOrb.webp"
+    },
+    {
+      "slug": "Crusader's_Exalted_Orb",
+      "name": "Crusader's Exalted Orb",
+      "iconName": "CrusaderOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Influence%20Exalts/CrusaderOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/CrusaderOrb.webp"
+    },
+    {
+      "slug": "Redeemer's_Exalted_Orb",
+      "name": "Redeemer's Exalted Orb",
+      "iconName": "EyrieOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Influence%20Exalts/EyrieOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/EyrieOrb.webp"
+    },
+    {
+      "slug": "Infused_Engineer's_Orb",
+      "name": "Infused Engineer's Orb",
+      "iconName": "InfusedEngineersOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/InfusedEngineersOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/InfusedEngineersOrb.webp"
+    },
+    {
+      "slug": "Orb_of_Dominance",
+      "name": "Orb of Dominance",
+      "iconName": "MavenOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/MavenOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/MavenOrb.webp"
+    },
+    {
+      "slug": "Mirror_Shard",
+      "name": "Mirror Shard",
+      "iconName": "MirrorShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/MirrorShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/MirrorShard.webp"
+    },
+    {
+      "slug": "Necromancy_Net",
+      "name": "Necromancy Net",
+      "iconName": "Necronet",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Necronet.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Necronet.webp"
+    },
+    {
+      "slug": "Oil_Extractor",
+      "name": "Oil Extractor",
+      "iconName": "IchorExtractor",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Oils/IchorExtractor.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Oils/IchorExtractor.webp"
     },
     {
       "slug": "Guatelitzi's_Thesis",
@@ -10324,6 +12349,38 @@
       "iconName": "PrecursorTabletVampireUnique1",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletVampireUnique1.webp",
       "path": "/assets/items/poe2db/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletVampireUnique1.webp"
+    },
+    {
+      "slug": "Prophecy",
+      "name": "Prophecy",
+      "iconName": "ProphecyOrbRed",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ProphecyOrbRed.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ProphecyOrbRed.webp"
+    },
+    {
+      "slug": "Orb_of_Unmaking",
+      "name": "Orb of Unmaking",
+      "iconName": "RegretOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/RegretOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/RegretOrb.webp"
+    },
+    {
+      "slug": "Ritual_Vessel",
+      "name": "Ritual Vessel",
+      "iconName": "Effigy",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Ritual/Effigy.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Ritual/Effigy.webp"
+    },
+    {
+      "slug": "Petition_Splinter",
+      "name": "Petition Splinter",
+      "iconName": "NewRitualSplinter",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Ritual/NewRitualSplinter.webp",
+      "aliases": [
+        "Ritual Splinter",
+        "NewRitualSplinter"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Ritual/NewRitualSplinter.webp"
     },
     {
       "slug": "Carved_Cunning",
@@ -10914,6 +12971,80 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/Runes/StunRuneTier2.webp"
     },
     {
+      "slug": "Gold",
+      "name": "Gold",
+      "iconName": "CoinPileTier2",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Ruthless/CoinPileTier2.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Ruthless/CoinPileTier2.webp"
+    },
+    {
+      "slug": "Sacred_Orb",
+      "name": "Sacred Orb",
+      "iconName": "SacredOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/SacredOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/SacredOrb.webp"
+    },
+    {
+      "slug": "Bronze_Key",
+      "name": "Bronze Key",
+      "iconName": "SanctumKeyBronze",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Sanctum/SanctumKeyBronze.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Sanctum/SanctumKeyBronze.webp"
+    },
+    {
+      "slug": "Gold_Key",
+      "name": "Gold Key",
+      "iconName": "SanctumKeyGold",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Sanctum/SanctumKeyGold.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Sanctum/SanctumKeyGold.webp"
+    },
+    {
+      "slug": "Silver_Key",
+      "name": "Silver Key",
+      "iconName": "SanctumKeySilver",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Sanctum/SanctumKeySilver.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Sanctum/SanctumKeySilver.webp"
+    },
+    {
+      "slug": "Blighted_Scouting_Report",
+      "name": "Blighted Scouting Report",
+      "iconName": "ScoutingReport",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ScoutingReport.webp",
+      "aliases": [
+        "Comprehensive Scouting Report",
+        "ScoutingReport",
+        "Delirious Scouting Report",
+        "Explorer's Scouting Report",
+        "Influenced Scouting Report",
+        "Operative's Scouting Report",
+        "Otherworldly Scouting Report",
+        "Singular Scouting Report",
+        "Vaal Scouting Report"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ScoutingReport.webp"
+    },
+    {
+      "slug": "Master_Cartographer's_Seal",
+      "name": "Master Cartographer's Seal",
+      "iconName": "SealRed",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/SealRed.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/SealRed.webp"
+    },
+    {
+      "slug": "Apprentice_Cartographer's_Seal",
+      "name": "Apprentice Cartographer's Seal",
+      "iconName": "SealWhite",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/SealWhite.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/SealWhite.webp"
+    },
+    {
+      "slug": "Journeyman_Cartographer's_Seal",
+      "name": "Journeyman Cartographer's Seal",
+      "iconName": "SealYellow",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/SealYellow.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/SealYellow.webp"
+    },
+    {
       "slug": "Soul_Core_of_Tacati",
       "name": "Soul Core of Tacati",
       "iconName": "GreaterSoulCoreChaos",
@@ -11236,6 +13367,62 @@
       "path": "/assets/items/poe2db/Art/2DItems/Currency/SoulCores/SoulCoreSpecialHelmet.webp"
     },
     {
+      "slug": "Cryptic_Key",
+      "name": "Cryptic Key",
+      "iconName": "StrongboxSkeletonKey",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/StrongboxSkeletonKey.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/StrongboxSkeletonKey.webp"
+    },
+    {
+      "slug": "Surveyor's_Compass",
+      "name": "Surveyor's Compass",
+      "iconName": "SurveyorsCompass",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/SurveyorsCompass.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/SurveyorsCompass.webp"
+    },
+    {
+      "slug": "Lesser_Eldritch_Ichor",
+      "name": "Lesser Eldritch Ichor",
+      "iconName": "TangleOrbRank1",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/TangleOrbRank1.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank1.webp"
+    },
+    {
+      "slug": "Greater_Eldritch_Ichor",
+      "name": "Greater Eldritch Ichor",
+      "iconName": "TangleOrbRank2",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/TangleOrbRank2.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank2.webp"
+    },
+    {
+      "slug": "Grand_Eldritch_Ichor",
+      "name": "Grand Eldritch Ichor",
+      "iconName": "TangleOrbRank3",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/TangleOrbRank3.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank3.webp"
+    },
+    {
+      "slug": "Exceptional_Eldritch_Ichor",
+      "name": "Exceptional Eldritch Ichor",
+      "iconName": "TangleOrbRank4",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/TangleOrbRank4.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank4.webp"
+    },
+    {
+      "slug": "Silver_Coin",
+      "name": "Silver Coin",
+      "iconName": "NavaliSilverCoin",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/Tattoos/NavaliSilverCoin.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/Tattoos/NavaliSilverCoin.webp"
+    },
+    {
+      "slug": "Red_Packet",
+      "name": "Red Packet",
+      "iconName": "TencentFirstAnniversary",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/TencentFirstAnniversary.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/TencentFirstAnniversary.webp"
+    },
+    {
       "slug": "Bear_Idol",
       "name": "Bear Idol",
       "iconName": "AzmeriSocketableBear",
@@ -11462,6 +13649,76 @@
       "iconName": "RitualCorruptedIdol3",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/TormentedSpiritSocketables/RitualCorruptedIdol3.webp",
       "path": "/assets/items/poe2db/Art/2DItems/Currency/TormentedSpiritSocketables/RitualCorruptedIdol3.webp"
+    },
+    {
+      "slug": "Awakener's_Orb",
+      "name": "Awakener's Orb",
+      "iconName": "TransferOrb",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/TransferOrb.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/TransferOrb.webp"
+    },
+    {
+      "slug": "Vial_of_Dominance",
+      "name": "Vial of Dominance",
+      "iconName": "VialArchitectsHand",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/VialArchitectsHand.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/VialArchitectsHand.webp"
+    },
+    {
+      "slug": "Vial_of_Consequence",
+      "name": "Vial of Consequence",
+      "iconName": "VialCowardsChains",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/VialCowardsChains.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/VialCowardsChains.webp"
+    },
+    {
+      "slug": "Vial_of_the_Ritual",
+      "name": "Vial of the Ritual",
+      "iconName": "VialDanceOffered",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/VialDanceOffered.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/VialDanceOffered.webp"
+    },
+    {
+      "slug": "Vial_of_Sacrifice",
+      "name": "Vial of Sacrifice",
+      "iconName": "VialSacrificialHeart",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/VialSacrificialHeart.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/VialSacrificialHeart.webp"
+    },
+    {
+      "slug": "Vial_of_Awakening",
+      "name": "Vial of Awakening",
+      "iconName": "VialSlumber",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/VialSlumber.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/VialSlumber.webp"
+    },
+    {
+      "slug": "Vial_of_the_Ghost",
+      "name": "Vial of the Ghost",
+      "iconName": "VialSoulCatcher",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/VialSoulCatcher.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/VialSoulCatcher.webp"
+    },
+    {
+      "slug": "Vial_of_Summoning",
+      "name": "Vial of Summoning",
+      "iconName": "VialSpiritDrinker",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/VialSpiritDrinker.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/VialSpiritDrinker.webp"
+    },
+    {
+      "slug": "Vial_of_Fate",
+      "name": "Vial of Fate",
+      "iconName": "VialStoryVaal",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/VialStoryVaal.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/VialStoryVaal.webp"
+    },
+    {
+      "slug": "Vial_of_Transcendence",
+      "name": "Vial of Transcendence",
+      "iconName": "VialTemperedFlesh",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/VialTemperedFlesh.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/VialTemperedFlesh.webp"
     },
     {
       "slug": "Lesser_Life_Flask",
@@ -11746,6 +14003,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Jewels/ExpeditionJewel.webp"
     },
     {
+      "slug": "Uncarved_Gemstone",
+      "name": "Uncarved Gemstone",
+      "iconName": "RedCorrupt4",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Jewels/RedCorrupt4.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Jewels/RedCorrupt4.webp"
+    },
+    {
       "slug": "From_Nothing",
       "name": "",
       "iconName": "RitualJewel",
@@ -11936,6 +14200,41 @@
       "path": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/Voices.webp"
     },
     {
+      "slug": "Simulacrum_Splinter",
+      "name": "Simulacrum Splinter",
+      "iconName": "DeliriumSplinter",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Maps/DeliriumSplinter.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Maps/DeliriumSplinter.webp"
+    },
+    {
+      "slug": "Timeless_Eternal_Empire_Splinter",
+      "name": "Timeless Eternal Empire Splinter",
+      "iconName": "EternalEmpireShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Maps/EternalEmpireShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Maps/EternalEmpireShard.webp"
+    },
+    {
+      "slug": "Timeless_Karui_Splinter",
+      "name": "Timeless Karui Splinter",
+      "iconName": "KaruiShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Maps/KaruiShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Maps/KaruiShard.webp"
+    },
+    {
+      "slug": "Timeless_Maraketh_Splinter",
+      "name": "Timeless Maraketh Splinter",
+      "iconName": "MarakethShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Maps/MarakethShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Maps/MarakethShard.webp"
+    },
+    {
+      "slug": "Timeless_Templar_Splinter",
+      "name": "Timeless Templar Splinter",
+      "iconName": "TemplarShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Maps/TemplarShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Maps/TemplarShard.webp"
+    },
+    {
       "slug": "Calm_Leg",
       "name": "Calm Leg",
       "iconName": "TempleMap",
@@ -11955,6 +14254,13 @@
         "Surefooted Leg"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Maps/TempleMap.webp"
+    },
+    {
+      "slug": "Timeless_Vaal_Splinter",
+      "name": "Timeless Vaal Splinter",
+      "iconName": "VaalShard",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Maps/VaalShard.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Maps/VaalShard.webp"
     },
     {
       "slug": "Twig_Focus",
@@ -13310,6 +15616,13 @@
       "iconName": "WingbeatTalisman",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Offhand/Talismans/WingbeatTalisman.webp",
       "path": "/assets/items/poe2db/Art/2DItems/Offhand/Talismans/WingbeatTalisman.webp"
+    },
+    {
+      "slug": "Shattered_Triskelion",
+      "name": "Shattered Triskelion",
+      "iconName": "DamagedKalguuranTriskellion",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/QuestItems/DamagedKalguuranTriskellion.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/QuestItems/DamagedKalguuranTriskellion.webp"
     },
     {
       "slug": "Blunt_Quiver",
@@ -19880,25 +22193,354 @@
     "thawinguniquecharm": "/assets/items/poe2db/Art/2DItems/Charms/Uniques/ThawingUniqueCharm.webp",
     "topazuniquecharm": "/assets/items/poe2db/Art/2DItems/Charms/Uniques/TopazUniqueCharm.webp",
     "valakosroar": "/assets/items/poe2db/Art/2DItems/Charms/Uniques/TopazUniqueCharm.webp",
+    "veridicalstarlitore": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_1x1.webp",
+    "verisiumorestarlit1x1": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_1x1.webp",
+    "starlitore": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x2.webp",
+    "verisiumorestarlit2x2": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x2.webp",
+    "venerablestarlitore": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x3.webp",
+    "verisiumorestarlit2x3": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x3.webp",
+    "reveredstarlitore": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x4_Armour.webp",
+    "verisiumorestarlit2x4armour": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x4_Armour.webp",
+    "verisiumorestarlit2x4weapon": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x4_Weapon.webp",
+    "wardingstarlitore": "/assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x4_Weapon.webp",
+    "ancientclavicle": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/AncientClavicle.webp",
+    "ancientcollarbone": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/AncientClavicle.webp",
     "ancientjawbone": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/AncientJawbone.webp",
+    "ancientrib": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/AncientRibs.webp",
+    "ancientribs": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/AncientRibs.webp",
+    "gnawedclavicle": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/GnawedClavicle.webp",
+    "gnawedcollarbone": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/GnawedClavicle.webp",
     "gnawedjawbone": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/GnawedJawbone.webp",
+    "gnawedrib": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/GnawedRibs.webp",
+    "gnawedribs": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/GnawedRibs.webp",
+    "preservedcalvicle": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedCalvicle.webp",
+    "preservedcollarbone": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedCalvicle.webp",
     "preservedcranium": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedCranium.webp",
     "preservedjawbone": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedJawbone.webp",
+    "preservedrib": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedRibs.webp",
+    "preservedribs": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedRibs.webp",
+    "preservedspine": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedSpine.webp",
+    "preservedvertebrae": "/assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedSpine.webp",
     "amanamusgaze": "/assets/items/poe2db/Art/2DItems/Currency/AbyssalEyeSocketables/AmanamusGaze.webp",
     "kurgalsgaze": "/assets/items/poe2db/Art/2DItems/Currency/AbyssalEyeSocketables/KurgalsGaze.webp",
     "tecrodsgaze": "/assets/items/poe2db/Art/2DItems/Currency/AbyssalEyeSocketables/TecrodsGaze.webp",
     "ulamansgaze": "/assets/items/poe2db/Art/2DItems/Currency/AbyssalEyeSocketables/UlamansGaze.webp",
+    "alternateskillgemcurrency": "/assets/items/poe2db/Art/2DItems/Currency/AlternateSkillGemCurrency.webp",
+    "primeregradinglens": "/assets/items/poe2db/Art/2DItems/Currency/AlternateSkillGemCurrency.webp",
+    "alternatesupportgemcurrency": "/assets/items/poe2db/Art/2DItems/Currency/AlternateSupportGemCurrency.webp",
+    "secondaryregradinglens": "/assets/items/poe2db/Art/2DItems/Currency/AlternateSupportGemCurrency.webp",
+    "ancientorb": "/assets/items/poe2db/Art/2DItems/Currency/AncientOrb.webp",
+    "ancientshard": "/assets/items/poe2db/Art/2DItems/Currency/AncientShard.webp",
+    "annullorb": "/assets/items/poe2db/Art/2DItems/Currency/AnnullOrb.webp",
+    "orbofannulment": "/assets/items/poe2db/Art/2DItems/Currency/AnnullOrb.webp",
+    "annullshard": "/assets/items/poe2db/Art/2DItems/Currency/AnnullShard.webp",
+    "annulmentshard": "/assets/items/poe2db/Art/2DItems/Currency/AnnullShard.webp",
+    "crescentsplinter": "/assets/items/poe2db/Art/2DItems/Currency/Atlas/MavenKeyFragment.webp",
+    "mavenkeyfragment": "/assets/items/poe2db/Art/2DItems/Currency/Atlas/MavenKeyFragment.webp",
+    "atlasdowngrade": "/assets/items/poe2db/Art/2DItems/Currency/AtlasDowngrade.webp",
+    "unshapingorb": "/assets/items/poe2db/Art/2DItems/Currency/AtlasDowngrade.webp",
+    "atlasradiustier1": "/assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier1.webp",
+    "simplesextant": "/assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier1.webp",
+    "atlasradiustier2": "/assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier2.webp",
+    "primesextant": "/assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier2.webp",
+    "atlasradiustier3": "/assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier3.webp",
+    "awakenedsextant": "/assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier3.webp",
+    "atlasradiustier4": "/assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier4.webp",
+    "elevatedsextant": "/assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier4.webp",
+    "bestiaryorb": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryOrbEmpty.webp",
+    "bestiaryorbempty": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryOrbEmpty.webp",
+    "bestiaryorbfull": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryOrbFull.webp",
+    "imprintedbestiaryorb": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryOrbFull.webp",
+    "bestiarytrap1": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap1.webp",
+    "simpleropenet": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap1.webp",
+    "bestiarytrap10": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap10.webp",
+    "thaumaturgicalnet": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap10.webp",
+    "bestiarytrap2": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap2.webp",
+    "reinforcedropenet": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap2.webp",
+    "bestiarytrap3": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap3.webp",
+    "strongropenet": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap3.webp",
+    "bestiarytrap4": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap4.webp",
+    "simpleironnet": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap4.webp",
+    "bestiarytrap5": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap5.webp",
+    "reinforcedironnet": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap5.webp",
+    "bestiarytrap6": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap6.webp",
+    "strongironnet": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap6.webp",
+    "bestiarytrap7": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap7.webp",
+    "simplesteelnet": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap7.webp",
+    "bestiarytrap8": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap8.webp",
+    "reinforcedsteelnet": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap8.webp",
+    "bestiarytrap9": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap9.webp",
+    "strongsteelnet": "/assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap9.webp",
+    "bindingorb": "/assets/items/poe2db/Art/2DItems/Currency/BindingOrb.webp",
+    "orbofbinding": "/assets/items/poe2db/Art/2DItems/Currency/BindingOrb.webp",
+    "bindingshard": "/assets/items/poe2db/Art/2DItems/Currency/BindingShard.webp",
+    "breachcatalystattack": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystAttack.webp",
+    "reavercatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystAttack.webp",
+    "adaptivecatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystAttribute.webp",
+    "breachcatalystattribute": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystAttribute.webp",
+    "breachcatalystcaster": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystCaster.webp",
+    "sibilantcatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystCaster.webp",
+    "breachcatalystchaos": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystChaos.webp",
+    "chayulascatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystChaos.webp",
+    "breachcatalystcold": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystCold.webp",
+    "tulscatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystCold.webp",
+    "breachcatalystdefences": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystDefences.webp",
+    "carapacecatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystDefences.webp",
+    "breachcatalystfire": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystFire.webp",
+    "xophscatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystFire.webp",
+    "breachcatalystlife": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystLife.webp",
+    "fleshcatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystLife.webp",
+    "breachcatalystlightning": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystLightning.webp",
+    "eshscatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystLightning.webp",
+    "breachcatalystmana": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystMana.webp",
+    "neuralcatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystMana.webp",
+    "breachcatalystnecrotic": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystNecrotic.webp",
+    "necroticcatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystNecrotic.webp",
+    "breachcatalystphysical": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystPhysical.webp",
+    "uulnetolscatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystPhysical.webp",
+    "breachcatalystspeed": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystSpeed.webp",
+    "skitteringcatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystSpeed.webp",
+    "alteredcollarbone": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachDesecration.webp",
+    "breachdesecration": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachDesecration.webp",
+    "breachshardchaos": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardChaos.webp",
+    "splinterofchayula": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardChaos.webp",
+    "breachshardcold": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardCold.webp",
+    "splinteroftul": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardCold.webp",
+    "breachshardfire": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardFire.webp",
+    "splinterofxoph": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardFire.webp",
+    "breachshardlightning": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardLightning.webp",
+    "splinterofesh": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardLightning.webp",
+    "breachshardphysical": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardPhysical.webp",
+    "splinterofuulnetol": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardPhysical.webp",
+    "blessingofchayula": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderChaos.webp",
+    "breachupgraderchaos": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderChaos.webp",
+    "blessingoftul": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderCold.webp",
+    "breachupgradercold": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderCold.webp",
+    "blessingofxoph": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderFire.webp",
+    "breachupgraderfire": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderFire.webp",
+    "blessingofesh": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderLightning.webp",
+    "breachupgraderlightning": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderLightning.webp",
+    "blessingofuulnetol": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderPhysical.webp",
+    "breachupgraderphysical": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderPhysical.webp",
+    "breachsplinter": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachstoneSplinter.webp",
+    "breachstonesplinter": "/assets/items/poe2db/Art/2DItems/Currency/Breach/BreachstoneSplinter.webp",
+    "jewelcatalystattack": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystAttack.webp",
+    "refinedreavercatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystAttack.webp",
+    "jewelcatalystattribute": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystAttribute.webp",
+    "refinedadaptivecatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystAttribute.webp",
+    "jewelcatalystcaster": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystCaster.webp",
+    "refinedsibilantcatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystCaster.webp",
+    "jewelcatalystchaos": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystChaos.webp",
+    "refinedchayulascatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystChaos.webp",
+    "jewelcatalystcold": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystCold.webp",
+    "refinedtulscatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystCold.webp",
+    "jewelcatalystdefences": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystDefences.webp",
+    "refinedcarapacecatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystDefences.webp",
+    "jewelcatalystfire": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystFire.webp",
+    "refinedxophscatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystFire.webp",
+    "jewelcatalystlife": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystLife.webp",
+    "refinedfleshcatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystLife.webp",
+    "jewelcatalystlightning": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystLightning.webp",
+    "refinedeshscatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystLightning.webp",
+    "jewelcatalystmana": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystMana.webp",
+    "refinedneuralcatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystMana.webp",
+    "jewelcatalystnecrotic": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystNecrotic.webp",
+    "refinednecroticcatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystNecrotic.webp",
+    "jewelcatalystphysical": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystPhysical.webp",
+    "refineduulnetolscatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystPhysical.webp",
+    "jewelcatalystspeed": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystSpeed.webp",
+    "refinedskitteringcatalyst": "/assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystSpeed.webp",
+    "chaosshard": "/assets/items/poe2db/Art/2DItems/Currency/ChaosShard.webp",
+    "chargedcompass": "/assets/items/poe2db/Art/2DItems/Currency/ChargedCompass.webp",
+    "cleansingfireorbrank1": "/assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank1.webp",
+    "lessereldritchember": "/assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank1.webp",
+    "cleansingfireorbrank2": "/assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank2.webp",
+    "greatereldritchember": "/assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank2.webp",
+    "cleansingfireorbrank3": "/assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank3.webp",
+    "grandeldritchember": "/assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank3.webp",
+    "cleansingfireorbrank4": "/assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank4.webp",
+    "exceptionaleldritchember": "/assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank4.webp",
+    "conflictorbrank1": "/assets/items/poe2db/Art/2DItems/Currency/ConflictOrbRank1.webp",
+    "orbofconflict": "/assets/items/poe2db/Art/2DItems/Currency/ConflictOrbRank1.webp",
+    "bloodmooncurrencyitem": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/BloodmoonCurrencyItem.webp",
+    "markofsilas": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/BloodmoonCurrencyItem.webp",
     "crimsoniron": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/CrimsonIron.webp",
+    "bloodvialofeldra": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/EzomyteBossBloodVial.webp",
+    "ezomytebossbloodvial": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/EzomyteBossBloodVial.webp",
+    "bloodvialofkomaki": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/KaruiBossBloodVial.webp",
+    "karuibossbloodvial": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/KaruiBossBloodVial.webp",
+    "bloodvialofrithva": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/MarakethBossBloodVial.webp",
+    "marakethbossbloodvial": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/MarakethBossBloodVial.webp",
     "perfectcrimsoniron": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectCrimsonIron.webp",
     "sovereigniron": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectCrimsonIron.webp",
+    "perfectscarlethide": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectScarletHide.webp",
+    "undyinghide": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectScarletHide.webp",
+    "eternalgold": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectVermilionGold.webp",
+    "perfectvermiliongold": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectVermilionGold.webp",
     "rawbloodstone": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RawBloodstone.webp",
     "refinedcrimsoniron": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedCrimsonIron.webp",
     "sanguineiron": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedCrimsonIron.webp",
+    "incurablehide": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedScarletHide.webp",
+    "refinedscarlethide": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedScarletHide.webp",
+    "auricgold": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedVermilionGold.webp",
+    "refinedvermiliongold": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedVermilionGold.webp",
+    "sanguaroil": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarOil.webp",
     "sanguarresin": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarResin.webp",
+    "sanguarthread": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarThread.webp",
+    "scarlethide": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/ScarletHide.webp",
+    "bloodvialofsevira": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/VampireBossBloodVial1.webp",
+    "vampirebossbloodvial1": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/VampireBossBloodVial1.webp",
+    "bloodstoneofsevira": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/VampireBossBloodVial2.webp",
+    "vampirebossbloodvial2": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/VampireBossBloodVial2.webp",
+    "vermiliongold": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/VermilionGold.webp",
+    "artificersorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddEquipmentSocket.webp",
+    "currencyaddequipmentsocket": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddEquipmentSocket.webp",
+    "artificersshard": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddEquipmentSocketShard.webp",
+    "currencyaddequipmentsocketshard": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddEquipmentSocketShard.webp",
+    "currencyaddmodtomagic": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddModToMagic.webp",
+    "greaterorbofaugmentation": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddModToMagic.webp",
+    "orbofaugmentation": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddModToMagic.webp",
+    "perfectorbofaugmentation": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddModToMagic.webp",
+    "currencyaddmodtorare": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddModToRare.webp",
+    "exaltedorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddModToRare.webp",
+    "greaterexaltedorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddModToRare.webp",
+    "perfectexaltedorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyAddModToRare.webp",
+    "armourersscrap": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyArmourQuality.webp",
+    "currencyarmourquality": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyArmourQuality.webp",
+    "currencycoin": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyCoin.webp",
+    "peranduscoin": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyCoin.webp",
+    "currencyconverttonormal": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyConvertToNormal.webp",
+    "orbofscouring": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyConvertToNormal.webp",
+    "currencyduplicate": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyDuplicate.webp",
+    "mirrorofkalandra": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyDuplicate.webp",
     "currencyflaskquality": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyFlaskQuality.webp",
     "glassblowersbauble": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyFlaskQuality.webp",
+    "currencygemexperience": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyGemExperience.webp",
+    "facetorslens": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyGemExperience.webp",
+    "currencygemquality": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyGemQuality.webp",
+    "gemcuttersprism": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyGemQuality.webp",
+    "currencyidentification": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyIdentification.webp",
+    "scrollofwisdom": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyIdentification.webp",
+    "currencyidentificationfragment": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyIdentificationFragment.webp",
+    "scrollfragment": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyIdentificationFragment.webp",
+    "blessedorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyImplicitMod.webp",
+    "currencyimplicitmod": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyImplicitMod.webp",
+    "currencyimprint": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyImprint.webp",
+    "imprint": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyImprint.webp",
+    "currencyimprintorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyImprintOrb.webp",
+    "eternalorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyImprintOrb.webp",
+    "cartographerschisel": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyMapQuality.webp",
+    "currencymapquality": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyMapQuality.webp",
+    "currencymodvalues": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyModValues.webp",
+    "divineorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyModValues.webp",
+    "currencypassiveskillrefund": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyPassiveSkillRefund.webp",
+    "orbofregret": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyPassiveSkillRefund.webp",
+    "currencyportal": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyPortal.webp",
+    "portalscroll": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyPortal.webp",
+    "currencyrerollmagic": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollMagic.webp",
+    "orbofalteration": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollMagic.webp",
+    "alterationshard": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollMagicShard.webp",
+    "currencyrerollmagicshard": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollMagicShard.webp",
+    "chaosorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollRare.webp",
+    "currencyrerollrare": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollRare.webp",
+    "greaterchaosorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollRare.webp",
+    "perfectchaosorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollRare.webp",
+    "chromaticorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketColours.webp",
+    "currencyrerollsocketcolours": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketColours.webp",
+    "currencyrerollsocketlinks": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketLinks.webp",
+    "orboffusing": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketLinks.webp",
+    "currencyrerollsocketnumbers01": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketNumbers01.webp",
+    "lesserjewellersorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketNumbers01.webp",
+    "currencyrerollsocketnumbers02": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketNumbers02.webp",
+    "greaterjewellersorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketNumbers02.webp",
+    "currencyrerollsocketnumbers03": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketNumbers03.webp",
+    "perfectjewellersorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketNumbers03.webp",
+    "albinorhoafeather": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRhoaFeather.webp",
+    "currencyrhoafeather": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRhoaFeather.webp",
+    "goldenvulturefeather": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRhoaFeather.webp",
+    "jadekiwifeather": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRhoaFeather.webp",
+    "rainbowtoucanfeather": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRhoaFeather.webp",
+    "stygianpeacockfeather": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyRhoaFeather.webp",
+    "currencyupgrademagictorare": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeMagicToRare.webp",
+    "greaterregalorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeMagicToRare.webp",
+    "perfectregalorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeMagicToRare.webp",
+    "regalorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeMagicToRare.webp",
+    "currencyupgrademagictorareshard": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeMagicToRareShard.webp",
+    "regalshard": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeMagicToRareShard.webp",
+    "currencyupgradetomagic": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToMagic.webp",
+    "greaterorboftransmutation": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToMagic.webp",
+    "orboftransmutation": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToMagic.webp",
+    "perfectorboftransmutation": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToMagic.webp",
+    "currencyupgradetomagicshard": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToMagicShard.webp",
+    "transmutationshard": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToMagicShard.webp",
+    "currencyupgradetorare": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToRare.webp",
+    "orbofalchemy": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToRare.webp",
+    "alchemyshard": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToRareShard.webp",
+    "currencyupgradetorareshard": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToRareShard.webp",
+    "currencyupgradetounique": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToUnique.webp",
+    "orbofchance": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToUnique.webp",
+    "chanceshard": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToUniqueShard.webp",
+    "currencyupgradetouniqueshard": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToUniqueShard.webp",
+    "currencyvaal": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyVaal.webp",
+    "vaalorb": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyVaal.webp",
+    "arcanistsetcher": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyWeaponMagicQuality.webp",
+    "currencyweaponmagicquality": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyWeaponMagicQuality.webp",
+    "blacksmithswhetstone": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyWeaponQuality.webp",
+    "currencyweaponquality": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyWeaponQuality.webp",
     "deliriumendgamesocketable": "/assets/items/poe2db/Art/2DItems/Currency/Delirium/DeliriumEndgameSocketable.webp",
     "raventouchedshard": "/assets/items/poe2db/Art/2DItems/Currency/Delirium/DeliriumEndgameSocketable.webp",
+    "abberantfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AbberantFossil.webp",
+    "aberrantfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AbberantFossil.webp",
+    "aethericfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AethericFossil.webp",
+    "ambereye": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AmberEye.webp",
+    "hollowfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AmberEye.webp",
+    "amberfang": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AmberFang.webp",
+    "frigidfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AmberFang.webp",
+    "amberfirefly": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AmberFireFly.webp",
+    "scorchedfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/AmberFireFly.webp",
+    "bloodstainedfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/BloodstainedFossil.webp",
+    "corrodedfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/CorrodedFossil.webp",
+    "densefossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/DenseFossil.webp",
+    "deftfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/EnchantedFossil.webp",
+    "enchantedfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/EnchantedFossil.webp",
+    "encrustedfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/EncrustedFossil.webp",
+    "fundamentalfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/EncrustedFossil.webp",
+    "facetedfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/FacetedFossil.webp",
+    "fracturedfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/FracturedFossil.webp",
+    "gildedfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/SanctifiedFossil.webp",
+    "sanctifiedfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/GildedFossil.webp",
+    "glyphicfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/GlyphicFossil.webp",
+    "jaggedfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/JaggedFossil.webp",
+    "lucentfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/LucentFossil.webp",
+    "metallicfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/MetallicFossil.webp",
+    "perfectfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/PerfectFossil.webp",
+    "prismaticfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/PrismaticFossil.webp",
+    "pristinefossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/PristineFossil.webp",
+    "boundfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/ResonatingFossil.webp",
+    "resonatingfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/ResonatingFossil.webp",
+    "serratedfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/SerratedFossil.webp",
+    "shudderingfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/ShudderingFossil.webp",
+    "tangledfossil": "/assets/items/poe2db/Art/2DItems/Currency/Delve/TangledFossil.webp",
+    "concentrateddistilledfear": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledFear.webp",
+    "concentratedliquidfear": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledFear.webp",
+    "concentrateddistilledisolation": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledIsolation.webp",
+    "concentratedliquidisolation": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledIsolation.webp",
+    "concentrateddistilledsuffering": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledSuffering.webp",
+    "concentratedliquidsuffering": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledSuffering.webp",
+    "diluteddistilledgreed": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledGreed.webp",
+    "dilutedliquidgreed": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledGreed.webp",
+    "diluteddistilledguilt": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledGuilt.webp",
+    "dilutedliquidguilt": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledGuilt.webp",
+    "diluteddistilledire": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledIre.webp",
+    "dilutedliquidire": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledIre.webp",
+    "distilleddespair": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledDespair.webp",
+    "liquiddespair": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledDespair.webp",
+    "distilleddisgust": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledDisgust.webp",
+    "liquiddisgust": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledDisgust.webp",
+    "distilledenvy": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledEnvy.webp",
+    "liquidenvy": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledEnvy.webp",
+    "distilledparanoia": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledParanoia.webp",
+    "liquidparanoia": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledParanoia.webp",
     "ancientpotentliquidcontempt": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/TimelessUniqueBeastEmotion.webp",
     "timelessuniquebeastemotion": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/TimelessUniqueBeastEmotion.webp",
     "ancientpotentliquidmelancholy": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/TimelessUniqueHumansEmotion.webp",
@@ -19925,18 +22567,45 @@
     "timelostdistilledparanoia": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/TimelostDistilledParanoia.webp",
     "ancientpotentliquidferocity": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/TimlessUniqueConstructsEmotion.webp",
     "timlessuniqueconstructsemotion": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/TimlessUniqueConstructsEmotion.webp",
+    "potentliquidcontempt": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/UniqueBeastEmotion.webp",
+    "uniquebeastemotion": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/UniqueBeastEmotion.webp",
+    "potentliquidferocity": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/UniqueConstructsEmotion.webp",
+    "uniqueconstructsemotion": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/UniqueConstructsEmotion.webp",
+    "potentliquidmelancholy": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/UniqueHumansEmotion.webp",
+    "uniquehumansemotion": "/assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/UniqueHumansEmotion.webp",
+    "divineenchantbodyarmourcurrency": "/assets/items/poe2db/Art/2DItems/Currency/DivineEnchantBodyArmourCurrency.webp",
+    "temperingorb": "/assets/items/poe2db/Art/2DItems/Currency/DivineEnchantBodyArmourCurrency.webp",
+    "divineenchantweaponcurrency": "/assets/items/poe2db/Art/2DItems/Currency/DivineEnchantWeaponCurrency.webp",
+    "tailoringorb": "/assets/items/poe2db/Art/2DItems/Currency/DivineEnchantWeaponCurrency.webp",
+    "eldritchannulmentorb": "/assets/items/poe2db/Art/2DItems/Currency/EldritchAnnulmentOrb.webp",
+    "eldritchorbofannulment": "/assets/items/poe2db/Art/2DItems/Currency/EldritchAnnulmentOrb.webp",
+    "eldritchchaosorb": "/assets/items/poe2db/Art/2DItems/Currency/EldritchChaosOrb.webp",
+    "eldritchexaltedorb": "/assets/items/poe2db/Art/2DItems/Currency/EldritchExaltedOrb.webp",
+    "engineersorb": "/assets/items/poe2db/Art/2DItems/Currency/EngineersOrb.webp",
+    "engineersshard": "/assets/items/poe2db/Art/2DItems/Currency/EngineersShard.webp",
+    "abyssalessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AbyssalEssence.webp",
+    "essenceoftheabyss": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AbyssalEssence.webp",
     "allyessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AllyEssence.webp",
     "essenceofcommand": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AllyEssence.webp",
     "allyessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AllyEssenceLesser.webp",
     "lesseressenceofcommand": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AllyEssenceLesser.webp",
     "allyessenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AllyEssencePerfect.webp",
     "perfectessenceofcommand": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AllyEssencePerfect.webp",
+    "attackessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttackEssence.webp",
+    "essenceofbattle": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttackEssence.webp",
+    "attackessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttackEssenceLesser.webp",
+    "lesseressenceofbattle": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttackEssenceLesser.webp",
     "attackessenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttackEssencePerfect.webp",
     "perfectessenceofbattle": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttackEssencePerfect.webp",
     "attributeessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttributeEssence.webp",
     "essenceoftheinfinite": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttributeEssence.webp",
     "attributeessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttributeEssenceLesser.webp",
     "lesseressenceoftheinfinite": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttributeEssenceLesser.webp",
+    "attributeessenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttributeEssencePerfect.webp",
+    "perfectessenceoftheinfinite": "/assets/items/poe2db/Art/2DItems/Currency/Essence/AttributeEssencePerfect.webp",
+    "bloodboundessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/BloodboundEssence.webp",
+    "breachessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/BreachEssence.webp",
+    "essenceofthebreach": "/assets/items/poe2db/Art/2DItems/Currency/Essence/BreachEssence.webp",
     "casteressence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CasterEssence.webp",
     "essenceofsorcery": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CasterEssence.webp",
     "casteressencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CasterEssenceLesser.webp",
@@ -19947,6 +22616,8 @@
     "essenceofruin": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ChaosEssence.webp",
     "chaosessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ChaosEssenceLesser.webp",
     "lesseressenceofruin": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ChaosEssenceLesser.webp",
+    "chaosessenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ChaosEssencePerfect.webp",
+    "perfectessenceofruin": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ChaosEssencePerfect.webp",
     "coldessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ColdEssence.webp",
     "essenceofice": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ColdEssence.webp",
     "coldessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ColdEssenceLesser.webp",
@@ -19957,18 +22628,28 @@
     "essenceofthawing": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ColdResistanceEssence.webp",
     "coldresistanceessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ColdResistanceEssenceLesser.webp",
     "lesseressenceofthawing": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ColdResistanceEssenceLesser.webp",
+    "coldresistanceessenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ColdResistanceEssencePerfect.webp",
+    "perfectessenceofthawing": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ColdResistanceEssencePerfect.webp",
+    "corruptedessencedelirium": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceDelirium.webp",
+    "essenceofdelirium": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceDelirium.webp",
     "corruptedessencehorror": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceHorror.webp",
     "essenceofhorror": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceHorror.webp",
     "corruptedessencehysteria": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceHysteria.webp",
     "essenceofhysteria": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceHysteria.webp",
+    "corruptedessenceinsanity": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceInsanity.webp",
+    "essenceofinsanity": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceInsanity.webp",
     "criticalessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CriticalEssence.webp",
     "essenceofseeking": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CriticalEssence.webp",
     "criticalessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CriticalEssenceLesser.webp",
     "lesseressenceofseeking": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CriticalEssenceLesser.webp",
+    "criticalessenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CriticalEssencePerfect.webp",
+    "perfectessenceofseeking": "/assets/items/poe2db/Art/2DItems/Currency/Essence/CriticalEssencePerfect.webp",
     "defencesessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/DefencesEssence.webp",
     "essenceofenhancement": "/assets/items/poe2db/Art/2DItems/Currency/Essence/DefencesEssence.webp",
     "defencesessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/DefencesEssenceLesser.webp",
     "lesseressenceofenhancement": "/assets/items/poe2db/Art/2DItems/Currency/Essence/DefencesEssenceLesser.webp",
+    "defencesessenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/DefencesEssencePerfect.webp",
+    "perfectessenceofenhancement": "/assets/items/poe2db/Art/2DItems/Currency/Essence/DefencesEssencePerfect.webp",
     "essenceofflames": "/assets/items/poe2db/Art/2DItems/Currency/Essence/FireEssence.webp",
     "fireessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/FireEssence.webp",
     "fireessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/FireEssenceLesser.webp",
@@ -19979,6 +22660,8 @@
     "fireresistanceessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/FireResistanceEssence.webp",
     "fireresistanceessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/FireResistanceEssenceLesser.webp",
     "lesseressenceofinsulation": "/assets/items/poe2db/Art/2DItems/Currency/Essence/FireResistanceEssenceLesser.webp",
+    "fireresistanceessenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/FireResistanceEssencePerfect.webp",
+    "perfectessenceofinsulation": "/assets/items/poe2db/Art/2DItems/Currency/Essence/FireResistanceEssencePerfect.webp",
     "greaterallyessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/GreaterAllyEssence.webp",
     "greateressenceofcommand": "/assets/items/poe2db/Art/2DItems/Currency/Essence/GreaterAllyEssence.webp",
     "greaterattackessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/GreaterAttackEssence.webp",
@@ -20015,10 +22698,14 @@
     "greaterrarityresistanceessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/GreaterRarityResistanceEssence.webp",
     "greateressenceofalacrity": "/assets/items/poe2db/Art/2DItems/Currency/Essence/GreaterSpeedCasterEssence.webp",
     "greaterspeedcasteressence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/GreaterSpeedCasterEssence.webp",
+    "greateressenceofhaste": "/assets/items/poe2db/Art/2DItems/Currency/Essence/GreaterSpeedEssence.webp",
+    "greaterspeedessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/GreaterSpeedEssence.webp",
     "essenceofthebody": "/assets/items/poe2db/Art/2DItems/Currency/Essence/LifeEssence.webp",
     "lifeessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/LifeEssence.webp",
     "lesseressenceofthebody": "/assets/items/poe2db/Art/2DItems/Currency/Essence/LifeEssenceLesser.webp",
     "lifeessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/LifeEssenceLesser.webp",
+    "lifeessenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/LifeEssencePerfect.webp",
+    "perfectessenceofthebody": "/assets/items/poe2db/Art/2DItems/Currency/Essence/LifeEssencePerfect.webp",
     "essenceofelectricity": "/assets/items/poe2db/Art/2DItems/Currency/Essence/LightningEssence.webp",
     "lightningessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/LightningEssence.webp",
     "lesseressenceofelectricity": "/assets/items/poe2db/Art/2DItems/Currency/Essence/LightningEssenceLesser.webp",
@@ -20035,6 +22722,8 @@
     "manaessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ManaEssence.webp",
     "lesseressenceofthemind": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ManaEssenceLesser.webp",
     "manaessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ManaEssenceLesser.webp",
+    "manaessenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ManaEssencePerfect.webp",
+    "perfectessenceofthemind": "/assets/items/poe2db/Art/2DItems/Currency/Essence/ManaEssencePerfect.webp",
     "essenceofabrasion": "/assets/items/poe2db/Art/2DItems/Currency/Essence/PhysicalEssence.webp",
     "physicalessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/PhysicalEssence.webp",
     "lesseressenceofabrasion": "/assets/items/poe2db/Art/2DItems/Currency/Essence/PhysicalEssenceLesser.webp",
@@ -20047,12 +22736,37 @@
     "rarityresistanceessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/RarityResistanceEssenceLesser.webp",
     "perfectessenceofopulence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/RarityResistanceEssencePerfect.webp",
     "rarityresistanceessenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/RarityResistanceEssencePerfect.webp",
+    "essenceofthesanguar": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SanguarEssence.webp",
+    "sanguaressence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SanguarEssence.webp",
     "essenceofalacrity": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedCasterEssence.webp",
     "speedcasteressence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedCasterEssence.webp",
     "lesseressenceofalacrity": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedCasterEssenceLesser.webp",
     "speedcasteressencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedCasterEssenceLesser.webp",
     "perfectessenceofalacrity": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedCasterEssencePerfect.webp",
     "speedcasteressenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedCasterEssencePerfect.webp",
+    "essenceofhaste": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedEssence.webp",
+    "speedessence": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedEssence.webp",
+    "lesseressenceofhaste": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedEssenceLesser.webp",
+    "speedessencelesser": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedEssenceLesser.webp",
+    "perfectessenceofhaste": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedEssencePerfect.webp",
+    "speedessenceperfect": "/assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedEssencePerfect.webp",
+    "exaltedshard": "/assets/items/poe2db/Art/2DItems/Currency/ExaltedShard.webp",
+    "barterrefreshcurrency": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/BarterRefreshCurrency.webp",
+    "exoticcoinage": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/BarterRefreshCurrency.webp",
+    "expeditionsplinter": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/ExpeditionSplinter.webp",
+    "runicsplinter": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/ExpeditionSplinter.webp",
+    "flaskinjector": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/FlaskInjector.webp",
+    "instillingorb": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/FlaskInjector.webp",
+    "enkindlingorb": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/FlaskPlate.webp",
+    "flaskplate": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/FlaskPlate.webp",
+    "orderartifact": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune13.webp",
+    "rune13": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune13.webp",
+    "brokencircleartifact": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune16.webp",
+    "rune16": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune16.webp",
+    "rune17": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune17.webp",
+    "sunartifact": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune17.webp",
+    "blackscytheartifact": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune6.webp",
+    "rune6": "/assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune6.webp",
     "addedwardgreater": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/AddedWardGreater.webp",
     "greaterwardrune": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/AddedWardGreater.webp",
     "addedwardlesser": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/AddedWardLesser.webp",
@@ -20061,6 +22775,8 @@
     "wardrune": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/AddedWardNormal.webp",
     "addedwardperfect": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/AddedWardPerfect.webp",
     "perfectwardrune": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/AddedWardPerfect.webp",
+    "alloy1": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy1.webp",
+    "sovereignalloy": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy1.webp",
     "alloy2": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy2.webp",
     "therunebindersalloy": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy2.webp",
     "alloy3": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy3.webp",
@@ -20069,6 +22785,14 @@
     "celestialalloy": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy4.webp",
     "alloy5": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy5.webp",
     "transcendentalloy": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy5.webp",
+    "arcaneflux": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFlux.webp",
+    "voidflux": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFlux.webp",
+    "arcanefluxcold": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFluxCold.webp",
+    "chillingflux": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFluxCold.webp",
+    "arcanefluxfire": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFluxFire.webp",
+    "blazingflux": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFluxFire.webp",
+    "arcanefluxlightning": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFluxLightning.webp",
+    "cracklingflux": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFluxLightning.webp",
     "celestialverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/CelestialVerisium.webp",
     "mysticalloy": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/CelestialVerisium.webp",
     "adaptivealloy": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ChippedVerisium.webp",
@@ -20136,6 +22860,29 @@
     "endgamerune8": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/EndgameRune8.webp",
     "ancientruneofwitchcraft": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/EndgameRune9.webp",
     "endgamerune9": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/EndgameRune9.webp",
+    "expeditiongemcurrency": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel1": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel10": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel11": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel12": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel13": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel14": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel15": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel16": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel17": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel18": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel19": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel2": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel20": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel3": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel4": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel5": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel6": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel7": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel8": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "thaumaturgicfluxlevel9": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+    "expeditiongemcurrencypowerful": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrencyPowerful.webp",
+    "perfectflux": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrencyPowerful.webp",
     "emergentvigour": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionReligionAncientAugment.webp",
     "expeditionreligionancientaugment": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionReligionAncientAugment.webp",
     "emergentpossibility": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionScienceAncientAugment.webp",
@@ -20243,8 +22990,21 @@
     "imbuedverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ImbuedVerisium.webp",
     "impureverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ImpureVerisium.webp",
     "protectivealloy": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ImpureVerisium.webp",
+    "liquidmetalverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/LiquidMetalVerisium.webp",
+    "liquidverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/LiquidMetalVerisium.webp",
+    "medvedcrest": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/MedvedCrest.webp",
+    "uhtredscrestofthechalice": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/MedvedCrest.webp",
+    "olrothcrest": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/OlrothCrest.webp",
+    "olrothscrestofthesun": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/OlrothCrest.webp",
+    "corruptedverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/PerfectVerisium.webp",
+    "exceptionalverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/PerfectVerisium.webp",
+    "foundersverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/PerfectVerisium.webp",
+    "mutatedverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/PerfectVerisium.webp",
+    "perfectverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/PerfectVerisium.webp",
     "pureverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/PureVerisium.webp",
     "swiftalloy": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/PureVerisium.webp",
+    "refinedverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/RefinedVerisium.webp",
+    "verisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/RefinedVerisium.webp",
     "runicward1": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/RunicWard1.webp",
     "wardingruneofreinforcement": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/RunicWard1.webp",
     "runicward10": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/RunicWard10.webp",
@@ -20279,12 +23039,18 @@
     "wardingruneofsymbiosis": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/RunicWard8.webp",
     "runicward9": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/RunicWard9.webp",
     "wardingruneofcourage": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/RunicWard9.webp",
+    "runicalloy": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ScrapVerisium.webp",
+    "scrapverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/ScrapVerisium.webp",
     "prismaticalloy": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/SovereignVerisium.webp",
     "sovereignverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/SovereignVerisium.webp",
     "expansivealloy": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/StandardVerisium.webp",
     "standardverisium": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/StandardVerisium.webp",
+    "medvedscrestofthecircle": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/UhtredCrest.webp",
+    "uhtredcrest": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/UhtredCrest.webp",
     "masterworkrune": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/UpgradeRune.webp",
     "upgraderune": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/UpgradeRune.webp",
+    "voranacrest": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/VoranaCrest.webp",
+    "voranascrestofthescythe": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/VoranaCrest.webp",
     "greaterchargingrune": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/WardRegenerationGreater.webp",
     "wardregenerationgreater": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/WardRegenerationGreater.webp",
     "lesserchargingrune": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/WardRegenerationLesser.webp",
@@ -20293,12 +23059,103 @@
     "wardregenerationnormal": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/WardRegenerationNormal.webp",
     "perfectchargingrune": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/WardRegenerationPerfect.webp",
     "wardregenerationperfect": "/assets/items/poe2db/Art/2DItems/Currency/Expedition2/WardRegenerationPerfect.webp",
+    "fracturingorb": "/assets/items/poe2db/Art/2DItems/Currency/FracturingOrb.webp",
+    "fracturingorbshard": "/assets/items/poe2db/Art/2DItems/Currency/FracturingOrbShard.webp",
+    "fracturingshard": "/assets/items/poe2db/Art/2DItems/Currency/FracturingOrbShard.webp",
+    "harbingerorb": "/assets/items/poe2db/Art/2DItems/Currency/HarbingerOrb.webp",
+    "harbingersorb": "/assets/items/poe2db/Art/2DItems/Currency/HarbingerOrb.webp",
+    "harbingershard": "/assets/items/poe2db/Art/2DItems/Currency/HarbingerShard.webp",
+    "harbingersshard": "/assets/items/poe2db/Art/2DItems/Currency/HarbingerShard.webp",
+    "harbingertokenbelt": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenBelt.webp",
+    "timelightscroll": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenBelt.webp",
+    "deregulationscroll": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenHelm.webp",
+    "harbingertokenhelm": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenHelm.webp",
+    "fragmentationscroll": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenQuiver.webp",
+    "harbingertokenquiver": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenQuiver.webp",
+    "harbingertokenshield": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenShield.webp",
+    "specularityscroll": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenShield.webp",
+    "haemocombustionscroll": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenStaff.webp",
+    "harbingertokenstaff": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenStaff.webp",
+    "electroshockscroll": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenSword.webp",
+    "harbingertokensword": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenSword.webp",
+    "primalcrystallisedlifeforce": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/PrimalLifeforce.webp",
+    "primallifeforce": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/PrimalLifeforce.webp",
+    "sacredcrystallisedlifeforce": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/SacredLifeforce.webp",
+    "sacredlifeforce": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/SacredLifeforce.webp",
+    "vividcrystallisedlifeforce": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/VividLifeforce.webp",
+    "vividlifeforce": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/VividLifeforce.webp",
+    "wildcrystallisedlifeforce": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/WildLifeforce.webp",
+    "wildlifeforce": "/assets/items/poe2db/Art/2DItems/Currency/Harvest/WildLifeforce.webp",
+    "heistcoincurrency": "/assets/items/poe2db/Art/2DItems/Currency/Heist/HeistCoinCurrency.webp",
+    "roguesmarker": "/assets/items/poe2db/Art/2DItems/Currency/Heist/HeistCoinCurrency.webp",
+    "hellscapearmourersscrap": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeArmourersScrap.webp",
+    "taintedarmourersscrap": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeArmourersScrap.webp",
+    "hellscapeblacksmithwhetstone": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeBlacksmithWhetstone.webp",
+    "taintedblacksmithswhetstone": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeBlacksmithWhetstone.webp",
+    "hellscapechaosorb": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeChaosOrb.webp",
+    "taintedchaosorb": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeChaosOrb.webp",
+    "hellscapechromaticorb": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeChromaticOrb.webp",
+    "taintedchromaticorb": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeChromaticOrb.webp",
+    "hellscapeexaltedorb": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeExaltedOrb.webp",
+    "taintedexaltedorb": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeExaltedOrb.webp",
+    "hellscapejewellersorb": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeJewellersOrb.webp",
+    "taintedjewellersorb": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeJewellersOrb.webp",
+    "hellscapemythicorb": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeMythicOrb.webp",
+    "taintedmythicorb": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeMythicOrb.webp",
+    "hellscapeorboffusing": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeOrbOfFusing.webp",
+    "taintedorboffusing": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeOrbOfFusing.webp",
+    "hellscapeteardroporb": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeTeardropOrb.webp",
+    "tainteddivineteardrop": "/assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeTeardropOrb.webp",
+    "hinekoraslock": "/assets/items/poe2db/Art/2DItems/Currency/HinekorasLock.webp",
+    "horizonorb": "/assets/items/poe2db/Art/2DItems/Currency/HorizonOrb.webp",
+    "orbofhorizons": "/assets/items/poe2db/Art/2DItems/Currency/HorizonOrb.webp",
+    "horizonshard": "/assets/items/poe2db/Art/2DItems/Currency/HorizonShard.webp",
+    "ancientinfuser": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionAncientInfusion.webp",
+    "incursionancientinfusion": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionAncientInfusion.webp",
+    "coredestabiliser": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCoreDestabliser.webp",
+    "incursioncoredestabliser": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCoreDestabliser.webp",
+    "incursioncorruptionorb1": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb1.webp",
+    "yaomacsorbofsacrifice": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb1.webp",
+    "incursioncorruptionorb2": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb2.webp",
+    "kopecsorbofsacrifice": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb2.webp",
     "incursioncorruptionorb3": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb3.webp",
     "kamasasorbofsacrifice": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb3.webp",
+    "incursioncorruptionorb4": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb4.webp",
+    "yugulsorbofsacrifice": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb4.webp",
+    "crystallisedcorruption": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCrystallisedCorruption.webp",
+    "incursioncrystallisedcorruption": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCrystallisedCorruption.webp",
     "architectsorb": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionGreaterVaalOrb.webp",
     "incursiongreatervaalorb": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionGreaterVaalOrb.webp",
     "incursionhistoricvaalorb": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionHistoricVaalOrb.webp",
     "vaalcultivationorb": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionHistoricVaalOrb.webp",
+    "incursionsocketableextractorcurrency": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionSocketableExtractorCurrency.webp",
+    "orbofextraction": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionSocketableExtractorCurrency.webp",
+    "vaakarmourersscrap": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaakArmourersScrap.webp",
+    "vaalarmourersinfuser": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaakArmourersScrap.webp",
+    "vaalarcanistsetcher": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaalArcanistsEtcher.webp",
+    "vaalarcanistsinfuser": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaalArcanistsEtcher.webp",
+    "vaalblacksmithsinfuser": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaalBlacksmithsWhetstone.webp",
+    "vaalblacksmithswhetstone": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaalBlacksmithsWhetstone.webp",
+    "vaalcatalysinginfuser": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaalCatalyst.webp",
+    "vaalcatalyst": "/assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaalCatalyst.webp",
+    "corrupt": "/assets/items/poe2db/Art/2DItems/Currency/IncursionItemCorruption.webp",
+    "incursionitemcorruption": "/assets/items/poe2db/Art/2DItems/Currency/IncursionItemCorruption.webp",
+    "basiliskorb": "/assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/BasiliskOrb.webp",
+    "huntersexaltedorb": "/assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/BasiliskOrb.webp",
+    "conquerororb": "/assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/ConquerorOrb.webp",
+    "warlordsexaltedorb": "/assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/ConquerorOrb.webp",
+    "crusaderorb": "/assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/CrusaderOrb.webp",
+    "crusadersexaltedorb": "/assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/CrusaderOrb.webp",
+    "eyrieorb": "/assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/EyrieOrb.webp",
+    "redeemersexaltedorb": "/assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/EyrieOrb.webp",
+    "infusedengineersorb": "/assets/items/poe2db/Art/2DItems/Currency/InfusedEngineersOrb.webp",
+    "mavenorb": "/assets/items/poe2db/Art/2DItems/Currency/MavenOrb.webp",
+    "orbofdominance": "/assets/items/poe2db/Art/2DItems/Currency/MavenOrb.webp",
+    "mirrorshard": "/assets/items/poe2db/Art/2DItems/Currency/MirrorShard.webp",
+    "necromancynet": "/assets/items/poe2db/Art/2DItems/Currency/Necronet.webp",
+    "necronet": "/assets/items/poe2db/Art/2DItems/Currency/Necronet.webp",
+    "ichorextractor": "/assets/items/poe2db/Art/2DItems/Currency/Oils/IchorExtractor.webp",
+    "oilextractor": "/assets/items/poe2db/Art/2DItems/Currency/Oils/IchorExtractor.webp",
     "guatelitzisthesis": "/assets/items/poe2db/Art/2DItems/Currency/PerfectSoulCores/SoulCoreBlood.webp",
     "soulcoreblood": "/assets/items/poe2db/Art/2DItems/Currency/PerfectSoulCores/SoulCoreBlood.webp",
     "citaqualotlsthesis": "/assets/items/poe2db/Art/2DItems/Currency/PerfectSoulCores/SoulCoreSacrifice.webp",
@@ -20327,6 +23184,15 @@
     "precursortabletritualunique1": "/assets/items/poe2db/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletRitualUnique1.webp",
     "anointinblood": "/assets/items/poe2db/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletVampireUnique1.webp",
     "precursortabletvampireunique1": "/assets/items/poe2db/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletVampireUnique1.webp",
+    "prophecy": "/assets/items/poe2db/Art/2DItems/Currency/ProphecyOrbRed.webp",
+    "prophecyorbred": "/assets/items/poe2db/Art/2DItems/Currency/ProphecyOrbRed.webp",
+    "orbofunmaking": "/assets/items/poe2db/Art/2DItems/Currency/RegretOrb.webp",
+    "regretorb": "/assets/items/poe2db/Art/2DItems/Currency/RegretOrb.webp",
+    "effigy": "/assets/items/poe2db/Art/2DItems/Currency/Ritual/Effigy.webp",
+    "ritualvessel": "/assets/items/poe2db/Art/2DItems/Currency/Ritual/Effigy.webp",
+    "newritualsplinter": "/assets/items/poe2db/Art/2DItems/Currency/Ritual/NewRitualSplinter.webp",
+    "petitionsplinter": "/assets/items/poe2db/Art/2DItems/Currency/Ritual/NewRitualSplinter.webp",
+    "ritualsplinter": "/assets/items/poe2db/Art/2DItems/Currency/Ritual/NewRitualSplinter.webp",
     "carvedcunning": "/assets/items/poe2db/Art/2DItems/Currency/Ritual/RitualAmbushPredators.webp",
     "ritualambushpredators": "/assets/items/poe2db/Art/2DItems/Currency/Ritual/RitualAmbushPredators.webp",
     "carvedmajesty": "/assets/items/poe2db/Art/2DItems/Currency/Ritual/RitualMajesticBeasts.webp",
@@ -20495,6 +23361,31 @@
     "stunrunetier1": "/assets/items/poe2db/Art/2DItems/Currency/Runes/StunRuneTier1.webp",
     "greaterstonerune": "/assets/items/poe2db/Art/2DItems/Currency/Runes/StunRuneTier2.webp",
     "stunrunetier2": "/assets/items/poe2db/Art/2DItems/Currency/Runes/StunRuneTier2.webp",
+    "coinpiletier2": "/assets/items/poe2db/Art/2DItems/Currency/Ruthless/CoinPileTier2.webp",
+    "gold": "/assets/items/poe2db/Art/2DItems/Currency/Ruthless/CoinPileTier2.webp",
+    "sacredorb": "/assets/items/poe2db/Art/2DItems/Currency/SacredOrb.webp",
+    "bronzekey": "/assets/items/poe2db/Art/2DItems/Currency/Sanctum/SanctumKeyBronze.webp",
+    "sanctumkeybronze": "/assets/items/poe2db/Art/2DItems/Currency/Sanctum/SanctumKeyBronze.webp",
+    "goldkey": "/assets/items/poe2db/Art/2DItems/Currency/Sanctum/SanctumKeyGold.webp",
+    "sanctumkeygold": "/assets/items/poe2db/Art/2DItems/Currency/Sanctum/SanctumKeyGold.webp",
+    "sanctumkeysilver": "/assets/items/poe2db/Art/2DItems/Currency/Sanctum/SanctumKeySilver.webp",
+    "silverkey": "/assets/items/poe2db/Art/2DItems/Currency/Sanctum/SanctumKeySilver.webp",
+    "blightedscoutingreport": "/assets/items/poe2db/Art/2DItems/Currency/ScoutingReport.webp",
+    "comprehensivescoutingreport": "/assets/items/poe2db/Art/2DItems/Currency/ScoutingReport.webp",
+    "deliriousscoutingreport": "/assets/items/poe2db/Art/2DItems/Currency/ScoutingReport.webp",
+    "explorersscoutingreport": "/assets/items/poe2db/Art/2DItems/Currency/ScoutingReport.webp",
+    "influencedscoutingreport": "/assets/items/poe2db/Art/2DItems/Currency/ScoutingReport.webp",
+    "operativesscoutingreport": "/assets/items/poe2db/Art/2DItems/Currency/ScoutingReport.webp",
+    "otherworldlyscoutingreport": "/assets/items/poe2db/Art/2DItems/Currency/ScoutingReport.webp",
+    "scoutingreport": "/assets/items/poe2db/Art/2DItems/Currency/ScoutingReport.webp",
+    "singularscoutingreport": "/assets/items/poe2db/Art/2DItems/Currency/ScoutingReport.webp",
+    "vaalscoutingreport": "/assets/items/poe2db/Art/2DItems/Currency/ScoutingReport.webp",
+    "mastercartographersseal": "/assets/items/poe2db/Art/2DItems/Currency/SealRed.webp",
+    "sealred": "/assets/items/poe2db/Art/2DItems/Currency/SealRed.webp",
+    "apprenticecartographersseal": "/assets/items/poe2db/Art/2DItems/Currency/SealWhite.webp",
+    "sealwhite": "/assets/items/poe2db/Art/2DItems/Currency/SealWhite.webp",
+    "journeymancartographersseal": "/assets/items/poe2db/Art/2DItems/Currency/SealYellow.webp",
+    "sealyellow": "/assets/items/poe2db/Art/2DItems/Currency/SealYellow.webp",
     "greatersoulcorechaos": "/assets/items/poe2db/Art/2DItems/Currency/SoulCores/GreaterSoulCoreChaos.webp",
     "soulcoreoftacati": "/assets/items/poe2db/Art/2DItems/Currency/SoulCores/GreaterSoulCoreChaos.webp",
     "greatersoulcorecold": "/assets/items/poe2db/Art/2DItems/Currency/SoulCores/GreaterSoulCoreCold.webp",
@@ -20587,6 +23478,21 @@
     "soulcorespecialgloves": "/assets/items/poe2db/Art/2DItems/Currency/SoulCores/SoulCoreSpecialGloves.webp",
     "atzirissoulcoreofdevotion": "/assets/items/poe2db/Art/2DItems/Currency/SoulCores/SoulCoreSpecialHelmet.webp",
     "soulcorespecialhelmet": "/assets/items/poe2db/Art/2DItems/Currency/SoulCores/SoulCoreSpecialHelmet.webp",
+    "cryptickey": "/assets/items/poe2db/Art/2DItems/Currency/StrongboxSkeletonKey.webp",
+    "strongboxskeletonkey": "/assets/items/poe2db/Art/2DItems/Currency/StrongboxSkeletonKey.webp",
+    "surveyorscompass": "/assets/items/poe2db/Art/2DItems/Currency/SurveyorsCompass.webp",
+    "lessereldritchichor": "/assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank1.webp",
+    "tangleorbrank1": "/assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank1.webp",
+    "greatereldritchichor": "/assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank2.webp",
+    "tangleorbrank2": "/assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank2.webp",
+    "grandeldritchichor": "/assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank3.webp",
+    "tangleorbrank3": "/assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank3.webp",
+    "exceptionaleldritchichor": "/assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank4.webp",
+    "tangleorbrank4": "/assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank4.webp",
+    "navalisilvercoin": "/assets/items/poe2db/Art/2DItems/Currency/Tattoos/NavaliSilverCoin.webp",
+    "silvercoin": "/assets/items/poe2db/Art/2DItems/Currency/Tattoos/NavaliSilverCoin.webp",
+    "redpacket": "/assets/items/poe2db/Art/2DItems/Currency/TencentFirstAnniversary.webp",
+    "tencentfirstanniversary": "/assets/items/poe2db/Art/2DItems/Currency/TencentFirstAnniversary.webp",
     "azmerisocketablebear": "/assets/items/poe2db/Art/2DItems/Currency/TormentedSpiritSocketables/AzmeriSocketableBear.webp",
     "bearidol": "/assets/items/poe2db/Art/2DItems/Currency/TormentedSpiritSocketables/AzmeriSocketableBear.webp",
     "azmerisocketablebearspecial": "/assets/items/poe2db/Art/2DItems/Currency/TormentedSpiritSocketables/AzmeriSocketableBearSpecial.webp",
@@ -20646,6 +23552,26 @@
     "ritualcorruptedidol2": "/assets/items/poe2db/Art/2DItems/Currency/TormentedSpiritSocketables/RitualCorruptedIdol2.webp",
     "idolofthepharisee": "/assets/items/poe2db/Art/2DItems/Currency/TormentedSpiritSocketables/RitualCorruptedIdol3.webp",
     "ritualcorruptedidol3": "/assets/items/poe2db/Art/2DItems/Currency/TormentedSpiritSocketables/RitualCorruptedIdol3.webp",
+    "awakenersorb": "/assets/items/poe2db/Art/2DItems/Currency/TransferOrb.webp",
+    "transferorb": "/assets/items/poe2db/Art/2DItems/Currency/TransferOrb.webp",
+    "vialarchitectshand": "/assets/items/poe2db/Art/2DItems/Currency/VialArchitectsHand.webp",
+    "vialofdominance": "/assets/items/poe2db/Art/2DItems/Currency/VialArchitectsHand.webp",
+    "vialcowardschains": "/assets/items/poe2db/Art/2DItems/Currency/VialCowardsChains.webp",
+    "vialofconsequence": "/assets/items/poe2db/Art/2DItems/Currency/VialCowardsChains.webp",
+    "vialdanceoffered": "/assets/items/poe2db/Art/2DItems/Currency/VialDanceOffered.webp",
+    "vialoftheritual": "/assets/items/poe2db/Art/2DItems/Currency/VialDanceOffered.webp",
+    "vialofsacrifice": "/assets/items/poe2db/Art/2DItems/Currency/VialSacrificialHeart.webp",
+    "vialsacrificialheart": "/assets/items/poe2db/Art/2DItems/Currency/VialSacrificialHeart.webp",
+    "vialofawakening": "/assets/items/poe2db/Art/2DItems/Currency/VialSlumber.webp",
+    "vialslumber": "/assets/items/poe2db/Art/2DItems/Currency/VialSlumber.webp",
+    "vialoftheghost": "/assets/items/poe2db/Art/2DItems/Currency/VialSoulCatcher.webp",
+    "vialsoulcatcher": "/assets/items/poe2db/Art/2DItems/Currency/VialSoulCatcher.webp",
+    "vialofsummoning": "/assets/items/poe2db/Art/2DItems/Currency/VialSpiritDrinker.webp",
+    "vialspiritdrinker": "/assets/items/poe2db/Art/2DItems/Currency/VialSpiritDrinker.webp",
+    "vialoffate": "/assets/items/poe2db/Art/2DItems/Currency/VialStoryVaal.webp",
+    "vialstoryvaal": "/assets/items/poe2db/Art/2DItems/Currency/VialStoryVaal.webp",
+    "vialoftranscendence": "/assets/items/poe2db/Art/2DItems/Currency/VialTemperedFlesh.webp",
+    "vialtemperedflesh": "/assets/items/poe2db/Art/2DItems/Currency/VialTemperedFlesh.webp",
     "flasklife01": "/assets/items/poe2db/Art/2DItems/Flasks/Basetypes/FlaskLife01.webp",
     "lesserlifeflask": "/assets/items/poe2db/Art/2DItems/Flasks/Basetypes/FlaskLife01.webp",
     "flasklife02": "/assets/items/poe2db/Art/2DItems/Flasks/Basetypes/FlaskLife02.webp",
@@ -20711,6 +23637,8 @@
     "emeraldjewel": "/assets/items/poe2db/Art/2DItems/Jewels/EmeraldJewel.webp",
     "expeditionjewel": "/assets/items/poe2db/Art/2DItems/Jewels/ExpeditionJewel.webp",
     "heroictragedy": "/assets/items/poe2db/Art/2DItems/Jewels/ExpeditionJewel.webp",
+    "redcorrupt4": "/assets/items/poe2db/Art/2DItems/Jewels/RedCorrupt4.webp",
+    "uncarvedgemstone": "/assets/items/poe2db/Art/2DItems/Jewels/RedCorrupt4.webp",
     "fromnothing": "/assets/items/poe2db/Art/2DItems/Jewels/RitualJewel.webp",
     "ritualjewel": "/assets/items/poe2db/Art/2DItems/Jewels/RitualJewel.webp",
     "ruby": "/assets/items/poe2db/Art/2DItems/Jewels/RubyJewel.webp",
@@ -20749,6 +23677,16 @@
     "fleshcrucible": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/Vivisection.webp",
     "vivisection": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/Vivisection.webp",
     "voices": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/Voices.webp",
+    "deliriumsplinter": "/assets/items/poe2db/Art/2DItems/Maps/DeliriumSplinter.webp",
+    "simulacrumsplinter": "/assets/items/poe2db/Art/2DItems/Maps/DeliriumSplinter.webp",
+    "eternalempireshard": "/assets/items/poe2db/Art/2DItems/Maps/EternalEmpireShard.webp",
+    "timelesseternalempiresplinter": "/assets/items/poe2db/Art/2DItems/Maps/EternalEmpireShard.webp",
+    "karuishard": "/assets/items/poe2db/Art/2DItems/Maps/KaruiShard.webp",
+    "timelesskaruisplinter": "/assets/items/poe2db/Art/2DItems/Maps/KaruiShard.webp",
+    "marakethshard": "/assets/items/poe2db/Art/2DItems/Maps/MarakethShard.webp",
+    "timelessmarakethsplinter": "/assets/items/poe2db/Art/2DItems/Maps/MarakethShard.webp",
+    "templarshard": "/assets/items/poe2db/Art/2DItems/Maps/TemplarShard.webp",
+    "timelesstemplarsplinter": "/assets/items/poe2db/Art/2DItems/Maps/TemplarShard.webp",
     "calmleg": "/assets/items/poe2db/Art/2DItems/Maps/TempleMap.webp",
     "casterarm": "/assets/items/poe2db/Art/2DItems/Maps/TempleMap.webp",
     "combatarm": "/assets/items/poe2db/Art/2DItems/Maps/TempleMap.webp",
@@ -20762,6 +23700,8 @@
     "sturdyleg": "/assets/items/poe2db/Art/2DItems/Maps/TempleMap.webp",
     "surefootedleg": "/assets/items/poe2db/Art/2DItems/Maps/TempleMap.webp",
     "templemap": "/assets/items/poe2db/Art/2DItems/Maps/TempleMap.webp",
+    "timelessvaalsplinter": "/assets/items/poe2db/Art/2DItems/Maps/VaalShard.webp",
+    "vaalshard": "/assets/items/poe2db/Art/2DItems/Maps/VaalShard.webp",
     "focus01": "/assets/items/poe2db/Art/2DItems/Offhand/Foci/Basetypes/Focus01.webp",
     "runeforgedtwigfocus": "/assets/items/poe2db/Art/2DItems/Offhand/Foci/Basetypes/Focus01.webp",
     "runemasteredtwigfocus": "/assets/items/poe2db/Art/2DItems/Offhand/Foci/Basetypes/Focus01.webp",
@@ -21158,6 +24098,8 @@
     "thundertalisman": "/assets/items/poe2db/Art/2DItems/Offhand/Talismans/VoltfangTalisman.webp",
     "voltfangtalisman": "/assets/items/poe2db/Art/2DItems/Offhand/Talismans/VoltfangTalisman.webp",
     "wingbeattalisman": "/assets/items/poe2db/Art/2DItems/Offhand/Talismans/WingbeatTalisman.webp",
+    "damagedkalguurantriskellion": "/assets/items/poe2db/Art/2DItems/QuestItems/DamagedKalguuranTriskellion.webp",
+    "shatteredtriskelion": "/assets/items/poe2db/Art/2DItems/QuestItems/DamagedKalguuranTriskellion.webp",
     "bluntquiver": "/assets/items/poe2db/Art/2DItems/Quivers/Basetypes/QuiverBlunt.webp",
     "quiverblunt": "/assets/items/poe2db/Art/2DItems/Quivers/Basetypes/QuiverBlunt.webp",
     "broadheadquiver": "/assets/items/poe2db/Art/2DItems/Quivers/Basetypes/QuiverBroadhead.webp",
@@ -22141,5 +25083,5 @@
     "Forbidden Gaze": "Chain Tiara",
     "Caged Mammoth": "Titan Mitts"
   },
-  "contentHash": "b916d3363109051476670d51265a0b071b6aa69970ba61ee4bfa898ca4dc0206"
+  "contentHash": "911870b65621fa11922c75570fccbc7985db60fceea8b7241cb4a1f5e4c05094"
 }

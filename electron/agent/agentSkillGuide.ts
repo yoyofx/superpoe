@@ -7,16 +7,19 @@ interface SkillGuideEntry {
 
 let builtinGuide: ReadonlyMap<string, SkillGuideEntry> | undefined
 
-export function loadBuiltinSkillGuide(): ReadonlyMap<string, SkillGuideEntry> {
-  if (builtinGuide) return builtinGuide
-
+export function builtinSkillFile() {
   const paths = [
     new URL('../../../src/agent/core/skills/SKILL.md', import.meta.url), // Compiled desktop app.
     new URL('../../src/agent/core/skills/SKILL.md', import.meta.url), // Source runtime and tests.
   ]
+  return paths.find(path=>existsSync(path))
+}
+
+export function loadBuiltinSkillGuide(): ReadonlyMap<string, SkillGuideEntry> {
+  if (builtinGuide) return builtinGuide
   const guide = new Map<string, SkillGuideEntry>()
   try {
-    const file = paths.find((path) => existsSync(path))
+    const file = builtinSkillFile()
     if (!file) throw new Error('Built-in SKILL.md is missing')
 
     const markdown = readFileSync(file, 'utf8').replace(/\r\n/g, '\n')

@@ -3,6 +3,8 @@ import './gameRadarPreload.js'
 import type { AgentBridge, AgentConversation } from '../src/types/agent.js'
 import type { GameOverlayClickAction, GameOverlayClickActions, GameOverlayClickFeatureId, GameOverlayFeatureId, GameOverlayToolbarVisibility } from '../src/types/gameOverlays.js'
 
+contextBridge.exposeInMainWorld('readKnowledgePage', (path: string) => ipcRenderer.invoke('knowledge:read-page', path))
+
 contextBridge.exposeInMainWorld('pob2GameOverlays', {
   getToolbarActions: () => ipcRenderer.invoke('game-overlays:get-toolbar-actions') as Promise<GameOverlayClickActions | null>,
   setToolbarAction: (id: GameOverlayClickFeatureId, action: GameOverlayClickAction) =>
@@ -10,6 +12,7 @@ contextBridge.exposeInMainWorld('pob2GameOverlays', {
   getToolbarVisibility: () => ipcRenderer.invoke('game-overlays:get-toolbar-visibility') as Promise<GameOverlayToolbarVisibility | null>,
   setToolbarVisibility: (id: GameOverlayFeatureId, visible: boolean) =>
     ipcRenderer.invoke('game-overlays:set-toolbar-visibility', id, visible) as Promise<GameOverlayToolbarVisibility>,
+  setControllerCoopEnabled: (enabled: boolean) => ipcRenderer.invoke('game-overlays:set-controller-coop-enabled', enabled) as Promise<void>,
   setEnabled: (enabled: boolean) => ipcRenderer.invoke('game-overlays:set-enabled', enabled) as Promise<void>,
   openReferenceOverlay: () => ipcRenderer.invoke('reference-overlay:open') as Promise<void>,
   openEquipmentCalculator: () => ipcRenderer.invoke('equipment-calculator:open') as Promise<void>,
@@ -17,6 +20,11 @@ contextBridge.exposeInMainWorld('pob2GameOverlays', {
     const handler = () => callback()
     ipcRenderer.on('game-overlays:open-requested', handler)
     return () => { ipcRenderer.removeListener('game-overlays:open-requested', handler) }
+  },
+  onOpenControllerCoopRequested: (callback: () => void) => {
+    const handler = () => callback()
+    ipcRenderer.on('game-overlays:open-controller-coop-requested', handler)
+    return () => { ipcRenderer.removeListener('game-overlays:open-controller-coop-requested', handler) }
   },
   onOpenMacrosRequested: (callback: () => void) => {
     const handler = () => callback()
@@ -26,13 +34,29 @@ contextBridge.exposeInMainWorld('pob2GameOverlays', {
 })
 
 const agent: AgentBridge = {
+  onKnowledgeQuery(callback) {
+    const handler = (_event: Electron.IpcRendererEvent, id: string, query: Parameters<typeof callback>[0]) => {
+      void callback(query).then(value => ipcRenderer.send('agent:knowledge-result', id, value),
+        () => ipcRenderer.send('agent:knowledge-result', id, { items: [], error: 'catalog_unavailable' }))
+    }
+    ipcRenderer.on('agent:knowledge-query', handler)
+    return () => ipcRenderer.removeListener('agent:knowledge-query', handler)
+  },
   getConversation: () => ipcRenderer.invoke('agent:get-conversation'),
-  ask: (request) => ipcRenderer.invoke('agent:ask', request),
+  preview: request=>ipcRenderer.invoke('agent:preview',request),
+  ask: (request,signature) => ipcRenderer.invoke('agent:ask', request,signature),
   cancel: (id) => ipcRenderer.invoke('agent:cancel', id),
+  quoteGear:(id,base,unique,max)=>ipcRenderer.invoke('agent:quote-gear',id,base,unique,max),
+  stopQuote:id=>ipcRenderer.send('agent:stop-quote',id),
   openSource: (url) => ipcRenderer.invoke('agent:open-source', url),
-  newConversation: () => ipcRenderer.invoke('agent:new-conversation'),
+  newConversation: (localSessions?:string[]) => ipcRenderer.invoke('agent:new-conversation',localSessions),
   switchConversation: (id) => ipcRenderer.invoke('agent:switch-conversation', id),
-  clearConversation: (id) => ipcRenderer.invoke('agent:clear-conversation', id),
+  clearConversation: (id, nextId) => ipcRenderer.invoke('agent:clear-conversation', id, nextId),
+  recognizeImage:data=>ipcRenderer.invoke('agent:recognize-image',data),
+  grantClient:(name,build)=>ipcRenderer.invoke('agent:grant-client',name,build),
+  listClients:()=>ipcRenderer.invoke('agent:clients'),
+  revokeClient:id=>ipcRenderer.invoke('agent:revoke-client',id),
+  localizeKnowledge: (input, mode) => ipcRenderer.invoke('agent:localize-knowledge',input,mode),
   getSettings: () => ipcRenderer.invoke('agent:get-settings'),
   saveShortcut: (value) => ipcRenderer.invoke('agent:save-shortcut', value),
   saveModel: (value) => ipcRenderer.invoke('agent:save-model', value),
@@ -132,6 +156,7 @@ contextBridge.exposeInMainWorld('pob2Desktop', {
   launchGame: (request: import('../src/types/gameDirectory.js').GameLaunchRequest) => ipcRenderer.invoke('pob2:launch-game', request) as Promise<import('../src/types/gameDirectory.js').GameLaunchResult>,
   setAppContext: (context: { defaultRealm: 'cn' | 'global'; language: 'en' | 'zh-rCN' | 'zh-rTW' | 'ko-KR'; priceCheckEnabled: boolean; priceCheckHotkey: string; gameDirectory?: string }) => ipcRenderer.invoke('pob2:set-app-context', context),
   initPobLua: () => ipcRenderer.invoke('pob2:lua-init'),
+  cancelAgentTrial: (id:string) => ipcRenderer.send('agent:cancel-trial',id),
   calculatePobLua: (payload: import('../src/types/calc.js').SkillCalculationSelection & { xml: string }) => ipcRenderer.invoke('pob2:lua-calculate', payload),
   calculatePobLuaBatch: (payload: import('../src/types/calc.js').AttributeProbeBatchInput) => ipcRenderer.invoke('pob2:lua-calculate-batch', payload),
   rankPobLuaSkills: (payload: import('../src/types/calc.js').RankSkillsInput) => ipcRenderer.invoke('pob2:lua-rank-skills', payload),
@@ -139,12 +164,23 @@ contextBridge.exposeInMainWorld('pob2Desktop', {
   openEquipmentTryOn: (payload: import('../src/types/tryOn.js').EquipmentTryOnOpenRequest) => ipcRenderer.invoke('equipment-try-on:open', payload),
 })
 
+const controllerCoop: import('../src/types/controllerCoop.js').CoopBridge = {
+  getState: () => ipcRenderer.invoke('controller-coop:get-state'),
+  installVirtualGamepadDriver: () => ipcRenderer.invoke('controller-coop:install-driver'),
+  captureTrigger: mode => ipcRenderer.invoke('controller-coop:capture-trigger', mode),
+  recordSteps: (mode, trigger) => ipcRenderer.invoke('controller-coop:record-steps', mode, trigger),
+  cancelCapture: () => ipcRenderer.invoke('controller-coop:cancel-capture'),
+  command: command => ipcRenderer.invoke('controller-coop:command', command),
+  onStateChanged: callback => {
+    const handler = (_event: unknown, state: import('../src/types/controllerCoop.js').CoopState) => callback(state)
+    ipcRenderer.on('controller-coop:state-changed', handler)
+    return () => { ipcRenderer.removeListener('controller-coop:state-changed', handler) }
+  },
+}
+contextBridge.exposeInMainWorld('pob2ControllerCoop', controllerCoop)
+
 contextBridge.exposeInMainWorld('pob2Macros', {
   getState: () => ipcRenderer.invoke('macro:get-state') as Promise<import('../src/types/macro.js').MacroState>,
-  reconnectVirtualGamepad: () => ipcRenderer.invoke('macro:reconnect-gamepad') as Promise<import('../src/types/macro.js').MacroState>,
-  setVirtualGamepadEnabled: (enabled: boolean) => ipcRenderer.invoke('macro:set-gamepad-enabled', enabled) as Promise<import('../src/types/macro.js').MacroState>,
-  openDriverDownload: () => ipcRenderer.invoke('macro:open-driver-download') as Promise<void>,
-  installVirtualGamepadDriver: () => ipcRenderer.invoke('macro:install-driver') as Promise<void>,
   setGlobalEnabled: (enabled: boolean) => ipcRenderer.invoke('macro:set-global-enabled', enabled) as Promise<import('../src/types/macro.js').MacroState>,
   setGameOnly: (enabled: boolean) => ipcRenderer.invoke('macro:set-game-only', enabled) as Promise<import('../src/types/macro.js').MacroState>,
   save: (macro: import('../src/types/macro.js').MacroDefinition) => ipcRenderer.invoke('macro:save', macro) as Promise<import('../src/types/macro.js').MacroState>,
@@ -241,7 +277,9 @@ contextBridge.exposeInMainWorld('pob2Market', {
   searchEquipmentItem: (input: import('../src/types/market.js').EquipmentTradeSearchRequest) => ipcRenderer.invoke('market:search-equipment', input) as Promise<import('../src/types/market.js').TradeSearchResult>,
   searchLibrary: (input: import('../src/types/market.js').TradeSearchRequest) => ipcRenderer.invoke('market:search-library', input) as Promise<import('../src/types/market.js').TradeSearchResult>,
   preparePriceCheck: (input: import('../src/types/market.js').TradePriceCheckPrepareRequest) => ipcRenderer.invoke('market:prepare-price-check', input) as Promise<import('../src/types/market.js').TradePriceCheckDraft>,
+  openPriceCheckSearch: (realm: import('../src/types/market.js').MarketRealm, url: string): Promise<void> => ipcRenderer.invoke('market:open-price-check-search', realm, url),
   runPriceCheck: (input: import('../src/types/market.js').TradePriceCheckSearchRequest) => ipcRenderer.invoke('market:run-price-check', input) as Promise<import('../src/types/market.js').TradeSearchResult>,
+  visitPriceCheckHideout: (contextId: string, listingId: string) => ipcRenderer.invoke('market:visit-price-check-hideout', contextId, listingId) as Promise<import('../src/types/market.js').MarketVisitHideoutResult>,
   listLeagues: (realm: import('../src/types/market.js').MarketRealm) => ipcRenderer.invoke('market:list-leagues', realm) as Promise<import('../src/types/market.js').TradeLeague[]>,
   getMonitoring: () => ipcRenderer.invoke('market:get-monitoring') as Promise<import('../src/types/market.js').MarketMonitoringSnapshot>,
   copySavedSearchToMonitoring: (searchId: string) => ipcRenderer.invoke('market:copy-saved-search-to-monitoring', searchId) as Promise<import('../src/types/market.js').PurchaseTarget>,

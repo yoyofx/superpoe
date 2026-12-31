@@ -1,0 +1,223 @@
+{
+ "text": "这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。",
+ "answer": "先补物理抗大击能力，再补混沌抗性。火、冰、雷抗目前都显示 75%，不是这次防御调整的优先项。\n\n- 单次承伤：PoB2 当前设置下，五类最大承伤从低到高是物理 2,349 → 混沌 3,177 → 火、冰、雷各 8,089。物理是最明显的短板，混沌第二。这是扛住单次命中的门槛，不是有效生命。\n- 抗性缺口：火、冰、雷都是 75%，混沌是 44%。按默认 75% 参考线，混沌差 31 个百分点；快照没返回角色的实际抗性上限，不能把这 31 点当成确切的封顶缺口。\n- 有效生命（EHP）：同一套装备和配置下，无增益（UNBUFFED）约 4,351，战斗（COMBAT）约 5,031。战斗模式的 EHP 更高，但不代表实战增益一直在线，也不代表你能扛住 5,031 的物理单击。快照未勾选任何技能计入 Full DPS，因此这次没有可用的总输出对照。\n\n选防御升级时，先看「物理最大承伤」有没有提高，别只看 EHP 涨了多少；然后把混沌抗性往 75% 参考线补。如果你是在某个首领招式或地图词缀下反复暴毙，告诉我具体场景；这些数值能定位短板，但不能单独确认死因。",
+ "events": [
+  {
+   "loaded": [
+    "check_build"
+   ],
+   "available": [
+    "update_goal",
+    "design_build",
+    "probe_modifier",
+    "skill_explain_build",
+    "skill_check_build",
+    "compare_supports",
+    "resolve_damage_basis",
+    "evaluate_passive_path",
+    "plan_passives",
+    "plan_growth",
+    "plan_refunds",
+    "get_build_summary",
+    "get_skill_breakdown",
+    "get_damage_structure",
+    "inspect_build_health",
+    "compare_combat_scenarios",
+    "compare_affix_investment",
+    "find_build_passive",
+    "inspect_equipped_item",
+    "list_build_gems",
+    "evaluate_equipment_removal",
+    "prepare_trade_query"
+   ]
+  },
+  {
+   "checks": [
+    "skill_check_build",
+    "compare_combat_scenarios"
+   ],
+   "pending": [
+    "skill_check_build",
+    "compare_combat_scenarios"
+   ],
+   "requirements": [
+    "单次承伤最弱的两种伤害",
+    "抗性缺口",
+    "有效生命",
+    "对比无增益和战斗状态",
+    "告诉我先补什么"
+   ]
+  },
+  {
+   "source": "PoB2",
+   "resistance": [
+    {
+     "type": "Fire",
+     "current": 75,
+     "total": 88,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": false
+    },
+    {
+     "type": "Cold",
+     "current": 75,
+     "total": 106,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": false
+    },
+    {
+     "type": "Lightning",
+     "current": 75,
+     "total": 88,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": false
+    },
+    {
+     "type": "Chaos",
+     "current": 44,
+     "total": 44,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": true
+    }
+   ],
+   "ehp": 5031.0363050521,
+   "fullDps": null,
+   "fullDpsCount": 0,
+   "maximumHits": {
+    "PhysicalMaximumHitTaken": 2349,
+    "FireMaximumHitTaken": 8089,
+    "ColdMaximumHitTaken": 8089,
+    "LightningMaximumHitTaken": 8089,
+    "ChaosMaximumHitTaken": 3177
+   },
+   "resources": {
+    "totalMana": 1530,
+    "reservedMana": 0,
+    "unreservedMana": 1530,
+    "manaRegen": 74.7,
+    "unreservedLife": 1293,
+    "lifeRegen": 25.9,
+    "spirit": 232
+   }
+  },
+  {
+   "source": "PoB2",
+   "comparison": "same settings, PoB2 UNBUFFED vs COMBAT calculation mode",
+   "scenarios": [
+    {
+     "mode": "UNBUFFED",
+     "skillDps": null,
+     "fullDps": null,
+     "averageHit": null,
+     "ehp": 4351.1665340991
+    },
+    {
+     "mode": "COMBAT",
+     "skillDps": null,
+     "fullDps": null,
+     "averageHit": null,
+     "ehp": 5031.0363050521
+    }
+   ]
+  }
+ ],
+ "trace": {
+  "goals": [
+   {
+    "version": 1,
+    "requirements": [
+     "单次承伤最弱的两种伤害",
+     "抗性缺口",
+     "有效生命",
+     "对比无增益和战斗状态",
+     "告诉我先补什么"
+    ]
+   }
+  ],
+  "plan": [
+   "skill_check_build",
+   "compare_combat_scenarios"
+  ],
+  "attempts": [
+   {
+    "tool": "update_goal",
+    "ok": true
+   },
+   {
+    "tool": "inspect_build_health",
+    "ok": true
+   },
+   {
+    "tool": "skill_check_build",
+    "ok": true
+   },
+   {
+    "tool": "compare_combat_scenarios",
+    "ok": true
+   }
+  ],
+  "pending": [],
+  "revised": false
+ },
+ "reason": null,
+ "status": "answered",
+ "model": "gpt-6.2-sol",
+ "snapshot": "16ff9979beae3ddfe8ecdea2d4980c3f149b8ac809799c4537dcab65b8bb3ad9",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 25480,
+ "providerError": null,
+ "requests": [
+  {
+   "ms": 2,
+   "prompt": "4e6530acd45fc6e567b02487b91a30b047b8742249ebe9e0906d164850f53cd9",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "activate_skills",
+     "arguments": "{\"domains\":[\"check_build\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 2972,
+   "prompt": "a64d854c949c7c2e0ddf1e7b0bbe25f941e9f73801331a9f520f4c2a4e8b8760",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "update_goal",
+     "arguments": "{\"requirements\": [\"单次承伤最弱的两种伤害\", \"抗性缺口\", \"有效生命\", \"对比无增益和战斗状态\", \"告诉我先补什么\"], \"checks\": [\"skill_check_build\", \"compare_combat_scenarios\"]}"
+    },
+    {
+     "name": "skill_check_build",
+     "arguments": "{}"
+    },
+    {
+     "name": "compare_combat_scenarios",
+     "arguments": "{}"
+    }
+   ]
+  },
+  {
+   "ms": 13437,
+   "prompt": "838f45c3abef4cf355f272d46c98255fd8c299adc47716abbb5e540c06eb934b",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c"
+  }
+ ],
+ "assessment": {
+  "id": "2723b020",
+  "sample": "control",
+  "engine": "host",
+  "round": 2,
+  "question": 2,
+  "status": "answered",
+  "seconds": 25.48,
+  "requests": 3,
+  "score": "0010",
+  "review": "漏掉无增益火抗，据战斗面板判断元素抗性",
+  "replay": true
+ }
+}

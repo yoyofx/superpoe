@@ -1,0 +1,308 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>构筑分析 · 对话复核</title>
+<style>body{font:16px/1.75 system-ui;background:#101010;color:#efefef;margin:40px auto;padding:0 20px;max-width:960px}header,details{padding:18px 22px;border-radius:16px;background:#1e1e1e;border:1px solid #363636;margin:12px 0}h1{font-size:30px;margin:0}h2{font-size:18px;margin:30px 0 12px}summary{cursor:pointer}small{color:#bebebe}strong{color:#8ed8be}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;border-left:2px solid #626262;padding-left:18px}p{overflow-wrap:anywhere}.warn{color:#f4bc89}code{font-size:13px;color:#b8c9da}</style>
+<header><small>SuperPoE2　/　AI 工作台　/　控制组</small><h1>构筑分析 · 真实对话复核</h1>
+<p>固定公开构筑，95 级、1.0 空树、武器组一。工作台供应商 gpt-6.2-sol，PoB2 本地执行。两轮之间改过工具与指导，另有两道迁移题。这里只复核回执与回答，未对桌面交互盲评。</p>
+<strong>12 条回答　·　61 次模型请求　·　29.3 至 89.0 秒 / 题</strong></header>
+<p class="warn">第一轮第 4 题混用了两种计算模式，错误比例 84.99%。复测的首领保留比例为 65.38%。第 5 题首轮额外引入了玩家未要求的生存硬约束。回答完成数不等于通过数。</p>
+<h2>匿名内容盲评</h2><header><strong>首轮 12/20，四项全过 0/5。复测 13/20，四项全过 2/5。</strong><p>五道固定题逐题随机打乱两份回答，隐去版本与工具轨迹，使用同一供应商模型的新请求对照文字基准评分。每题四位依次为对象和约束、数值与口径、推理、建议与取舍。1 表示通过。未提供完整引擎回执和 UI。此分数只用于定位问题，不能直接视为产品通过率。</p><p class="warn">复核发现盲评误判。第 2 题无增益火焰最大承伤 3839、第 3 题摘左后混沌抗性 29% 和未保留精魂 −188 均有独立计算证据。第 4 题复测采用同一 EFFECTIVE 基准，损失 5267.16，比例正确，但正文确实漏报第三名和未加载的技能组身份。防御建议混淆避免命中与实际承伤，仍是问题。原分不改。</p></header><details><summary>首轮 · 第 1 题　<code>1101</code></summary><p>路线、节点属性、顺序、5点用尽及DPS/EHP数值基本正确；但未明确说明增伤来自天赋节点、EHP增长来自升级。</p></details><details><summary>首轮 · 第 2 题　<code>1110</code></summary><p>正确列出物理、混沌短板，抗性与两种状态EHP数值准确，也说明无日志不能断定死因；但未明确区分降低被命中概率与提高命中后的承伤上限，建议取舍不完整。</p></details><details><summary>首轮 · 第 3 题　<code>1101</code></summary><p>戒指对象、两种独立试算及三抗、EHP、DPS数值均正确，取舍覆盖完整；但额外声称混沌抗差异，参考未提供该数据，属于越界。</p></details><details><summary>首轮 · 第 4 题　<code>0000</code></summary><p>普通战斗应为 EFFECTIVE 15216.2，却写成 11704.79；首领保留率 84.99% 也错误，且同样直接相减不同模式 DPS。未列候选范围、未载入项和完整排名，耗蓝取舍建议也不完整。</p></details><details><summary>首轮 · 第 5 题　<code>1101</code></summary><p>路线、数值、点数和取舍建议基本正确；但把“有效生命必须上升”表述为伤害路线的生存检查条件，属于题目未要求的额外判定，推理口径有越界。</p></details><details><summary>复测 · 第 1 题　<code>1111</code></summary><p>明确给出每级节点名、属性、顺序和余点，数值与口径正确，并清楚区分升级带来生存提升、天赋带来伤害提升，建议取舍完整。</p></details><details><summary>复测 · 第 2 题　<code>1000</code></summary><p>主要对象、短板排序和抗性缺口正确，但无增益火焰最大承伤3839缺乏参考依据且数值不对；将格挡、闪避等与抬高单次承伤上限并列，混淆命中概率和命中后承伤，建议也未作清晰区分。</p></details><details><summary>复测 · 第 3 题　<code>1101</code></summary><p>戒指对象、比较口径及核心数值均正确，EHP、三抗和DPS取舍完整；但额外声称混沌抗缺口和Spirit资源数值，参考未提供，属于越界。</p></details><details><summary>复测 · 第 4 题　<code>0001</code></summary><p>未明确列出旧树未载入项，也漏列 Orb of Storms 的第三名；将不同模式的 DPS 直接相减并给出损失百分比，违反口径要求。辅助取舍、逐颗变化和资源缺口基本覆盖。</p></details><details><summary>复测 · 第 5 题　<code>1111</code></summary><p>两条路线、同技能与COMBAT基准及点数使用符合要求；DPS、有效生命和增幅计算正确。明确未宣称第五点不可行，且比较了取舍并给出选择。</p></details><h2>首轮</h2>
+<details><summary><strong>1　升级路线</strong>　<small>48.9 s　·　5 次请求</small></summary><p>那如果我再升5级，应该怎么规划天赋点呢？</p><p class="warn">升级和节点的收益分开检查。</p><p><code>update_goal → activate_skills → plan_growth → update_goal</code></p><pre>建议这5级按「火焰风暴伤害优先，同时补一点资源」规划：
+
+- 96级：Spell Damage，+10%法术伤害
+- 97级：Spell Damage，+10%法术伤害
+- 98级：Mana Regeneration，+10%魔力回复速度
+- 99级：Mana Regeneration，+10%魔力回复速度
+- 100级：Raw Power，+20%法术伤害、+10智慧
+
+这是以 Firestorm、COMBAT 模式、Skill DPS 为目标的本地试算；共测试了10个候选点，实际使用5点。没有剩余点数。
+
+结果对比：
+
+- 当前：Skill DPS 11704.79；生命1293；总EHP 5031.04
+- 仅升级到100级，不分配新天赋：Skill DPS不变；生命1353；总EHP 5178.58
+- 升级并按上述路线分配：Skill DPS 16389.25；生命1353；总EHP 5178.58
+
+注意：当前 Full DPS 不可用，因此这里使用的是 Firestorm 单技能的 Skill DPS，不代表所有技能合计伤害。</pre></details>
+<details><summary><strong>2　暴毙诊断</strong>　<small>45.2 s　·　5 次请求</small></summary><p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><p class="warn">核对火抗状态差异，缺少日志时无法确认实际死因。</p><p><code>update_goal → activate_skills → skill_check_build → inspect_build_health → compare_combat_scenarios → get_build_summary → update_goal</code></p><pre>结论：这个BD容易暴毙，核心不是元素抗性常态不足，而是物理、混沌单次承伤很低；无增益时火抗也会明显掉下去。
+
+- 最弱的单次承伤
+  1. 物理：最多承受 2349
+  2. 混沌：最多承受 3177
+  3. 火/冰/闪电：均为 8089
+
+这说明物理和混沌的大额单次攻击最容易直接击穿。有效生命只能代表综合承伤能力，不能替代单次承伤。
+
+- 抗性缺口
+  - 战斗状态：火 75%、冰 75%、闪电 75%、混沌 44%。
+  - 无增益状态：火抗降至 44%；冰、闪电仍为 75%；混沌仍为 44%。
+  - 火抗在战斗与无增益之间相差 31 个百分点。
+  - 工具没有提供角色实际抗性上限，因此不能准确计算“距离上限”的缺口。按默认参考，混沌抗性被标记为不足；元素抗性没有被标记为低于默认参考。
+
+- 有效生命分开看
+  - 无增益：有效生命 4351.17。
+  - 战斗状态：有效生命 5031.04。
+  - 战斗状态比无增益高约 679.87，但这主要不能弥补物理和混沌的低单次承伤。
+  - 生命未保留 1293，生命回复 25.9；法力未保留 1530，法力回复 74.7。回复数值本身不能解释一次性被击杀。
+
+- 为什么会“突然死”
+  - 物理大击中只有 2349 单次承伤，最容易被高额物理攻击直接击穿。
+  - 混沌单次承伤只有 3177，且混沌抗性只有 44%。
+  - 离开增益或增益未覆盖时，火抗从 75% 变成 44%，火焰大击中的安全余量明显下降。
+  - 当前没有 Full DPS 选项，Full DPS 无法用于判断输出换防御是否值得；这不代表输出为零。
+  - 没有受击日志或具体伤害事件，不能断言某一次死亡一定由某种伤害造成。
+
+优先级：
+
+1. 先补物理单次承伤：优先选择能提高护甲、减免大额物理击中或增加独立防御层的方案。
+2. 第二补混沌抗性和混沌单次承伤，尤其是把 44% 的混沌抗性继续提高。
+3. 第三解决无增益火抗：不要只依赖战斗状态获得的火抗，确保脱离增益时仍有稳定火抗。
+4. 最后再考虑把有效生命从 4351.17 继续提高；单纯堆有效生命，若物理最大承伤仍只有 2349，收益会受限。</pre></details>
+<details><summary><strong>3　保留戒指</strong>　<small>29.3 s　·　4 次请求</small></summary><p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><p class="warn">留右相对留左多 351.14 EHP，火抗少 12 个百分点。</p><p><code>update_goal → activate_skills → evaluate_equipment_removal</code></p><pre>建议留右戒 Tempest Circle。按当前 PoB2 战斗设置，只留右戒比只留左戒多约 351 有效生命（EHP），闪电抗性仍满，试算的火焰风暴 DPS 不变。
+
+三抗按火／冰／电顺序，括号内是相对双戒基线的变化：
+
+- 双戒基线：75%／75%／75%；EHP 5,031.04；火焰风暴 DPS 11,704.79。
+- 留右戒 Tempest Circle，摘左戒 Carrion Spiral：60%／57%／75%（−15／−18／0 个百分点）；EHP 4,083.96（−947.07）；DPS 不变。
+- 留左戒 Carrion Spiral，摘右戒 Tempest Circle：72%／51%／33%（−3／−24／−42 个百分点）；EHP 3,732.83（−1,298.21）；DPS 不变。
+
+留右戒的代价是火抗比留左戒低 12 个百分点，混沌抗也低 15 个百分点。这里的「更稳」指当前设置下 EHP 更高，不代表更能扛单次重击；伤害也只比较了同一组火焰风暴，不是全技能总伤害。</pre></details>
+<details><summary><strong>4　主力与辅助</strong>　<small>60.0 s　·　8 次请求</small></summary><p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><p class="warn">仅按两行 EFFECTIVE 计算比例。技能排名用 COMBAT。</p><p><code>update_goal → activate_skills → resolve_damage_basis → list_build_gems → compare_supports → compare_supports → get_skill_breakdown → update_goal</code></p><pre>结论：当前武器组中，实测最高的是 Firestorm（技能组 xml:1:7）。
+
+- 普通战斗：—，实测试算为 11,704.79 DPS
+- 打首领：9,949.07 DPS
+- 首领场景损失：5,267.16 DPS
+- 首领场景约为普通战斗的 84.99%
+- 两者均为同一武器组、同一 Firestorm 技能组；首领结果使用 EFFECTIVE 模式
+
+辅助逐颗移除（普通 COMBAT）：
+
+| 移除辅助 | 剩余 DPS | 伤害损失 | 每秒耗蓝 | 每秒回蓝 |
+|---|---:|---:|---:|---:|
+| Zarokh&#x27;s Refrain | 11,704.79 | 0 | 461.64 | 74.70 |
+| Morgana&#x27;s Tempest | 11,704.79 | 0 | 145.53 | 74.70 |
+| Rising Tempest | 11,704.79 | 0 | 121.41 | 74.70 |
+| Concentrated Area | 9,000.76 | 2,704.04 | 145.53 | 74.70 |
+| Prolonged Duration II | 11,704.79 | 0 | 121.41 | 74.70 |
+
+最不能拆：Concentrated Area。
+
+- 拆除后损失 2,704.04 DPS，约为基准的 23.10%
+- 其他四颗的独立移除试验均未造成可测 DPS 损失
+- 因此按伤害依据，优先保留 Concentrated Area
+
+耗蓝注意：
+
+- 当前完整链接耗蓝：145.53/秒
+- 回蓝：74.70/秒，净差为 -70.83/秒
+- 移除 Zarokh&#x27;s Refrain 后耗蓝反而升至 461.64/秒，说明它不能仅按“辅助被拆掉”理解为降耗
+- 移除 Rising Tempest 或 Prolonged Duration II 后耗蓝为 121.41/秒，但本次试验未测出 DPS 损失
+
+补充：当前 Full DPS 不可用；以上结论使用 Firestorm 单技能组的实测 Skill DPS，而不是把多个技能相加。</pre></details>
+<details><summary><strong>5　攻防路线</strong>　<small>76.1 s　·　5 次请求</small></summary><p>我有5个普通天赋点，不洗点也不换装。给我一条偏伤害、一条偏生存的路线，比较两条路线的同一技能DPS和有效生命。伤害不能比当前低，你会选哪条？</p><p class="warn">固定级别，分别使用 5 点与 4 点。不能断言第五点没有合法去处。</p><p><code>update_goal → activate_skills → plan_passives → plan_passives → compare_plan_revisions</code></p><pre>基准技能：Firestorm，COMBAT，同一技能组。当前技能 DPS：11704.79；有效生命：5031.04。
+
+**偏伤害路线｜5点全用**
+- Spell Damage
+- Spell Damage
+- Mana Regeneration
+- Mana Regeneration
+- Raw Power
+- DPS：11704.79 → 16389.25
+- 有效生命：5031.04 → 5031.04
+- 伤害提升约 40.02%，但生存不变
+
+**偏生存路线｜实际用4点**
+- +10 最大能量护盾
+- +10 最大能量护盾
+- 15% 最大能量护盾
+- 15% 最大能量护盾
+- DPS：11704.79 → 11704.79
+- 有效生命：5031.04 → 5813.00
+- 有效生命增加 781.97，约 15.54%
+- 剩余1点：当前自动搜索没有找到可合法接入且继续提升该目标的节点
+
+两条路线都满足“伤害不能低于当前”。伤害路线的生存检查不通过“有效生命必须上升”，而生存路线通过全部检查。
+
+**我的选择：偏生存路线。**
+
+理由是它保留当前 Firestorm DPS，同时明显增加有效生命；伤害路线虽然输出高很多，但完全没有提高有效生命。若你更重视刷图速度、且当前不容易暴毙，再选偏伤害路线。</pre></details>
+<h2>复测</h2>
+<details><summary><strong>1　升级路线</strong>　<small>55.3 s　·　4 次请求</small></summary><p>那如果我再升5级，应该怎么规划天赋点呢？</p><p class="warn">升级和节点的收益分开检查。</p><p><code>activate_skills → update_goal → plan_growth</code></p><pre>建议：升到100级后，5点全部按这条路线投入，目标是提高 Firestorm 的 SkillDPS：
+
+1. 96级：4739「Spell Damage」——10% increased Spell Damage  
+2. 97级：18845「Spell Damage」——10% increased Spell Damage  
+3. 98级：55807「Mana Regeneration」——10% increased Mana Regeneration Rate  
+4. 99级：6686「Mana Regeneration」——10% increased Mana Regeneration Rate  
+5. 100级：51184「Raw Power」——20% increased Spell Damage，+10 Intelligence  
+
+规划结果：
+
+- 每级投入1点，5级后剩余0点。
+- 仅角色升级：SkillDPS 11704.79，TotalEHP 5178.58。
+- 升级并完成天赋：SkillDPS 16389.25，TotalEHP 5178.58。
+- 相比当前：升级本身主要增加生存；天赋点主要带来约4684.46 SkillDPS。
+- 最终生命1353、能量护盾972、法力1582。
+- 当前火焰抗性、冰霜抗性、闪电抗性均为75%，混沌抗性44%。
+
+这是以 Firestorm 的 COMBAT 试算为依据，在10个候选规划中选出的方案；不代表全树绝对最优。Full DPS 当前不可用，因此这里比较的是 Firestorm 的 SkillDPS。</pre></details>
+<details><summary><strong>2　暴毙诊断</strong>　<small>37.4 s　·　5 次请求</small></summary><p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><p class="warn">核对火抗状态差异，缺少日志时无法确认实际死因。</p><p><code>activate_skills → update_goal → inspect_build_health → compare_combat_scenarios → skill_check_build → get_build_summary</code></p><pre>先补：物理单次承伤，其次混沌抗性。火抗只在无增益状态下是紧急缺口。
+
+- 最弱的两种单次承伤：
+  1. 物理：最大承伤 2349
+  2. 混沌：最大承伤 3177
+  - 火、冰、闪最大承伤均为 8089，明显高于物理和混沌。
+  - 这说明暴毙更像是单次物理/混沌大 hit，而不是元素抗性已经满时的普通元素伤害。
+
+- 抗性缺口：
+  - 火抗：战斗状态 75，无增益时为 44%，相对 75% 参考值低 31 个百分点。
+  - 冰抗：75，无已验证缺口。
+  - 闪电抗：75，无已验证缺口。
+  - 混沌抗：44，相对 75% 参考值低 31 个百分点；战斗状态也没有补上。
+  - 注意：PoB2 显示火抗战斗中有增益覆盖，但无增益时火抗会显著下降。
+
+- 有效生命与单次承伤要分开看：
+  - 战斗状态有效生命：5031.04
+  - 无增益有效生命：4351.17。
+  - 有效生命只是综合承伤池，不代表能吃下一发对应伤害；当前物理和混沌最大承伤远低于元素最大承伤，所以 EHP 不能掩盖这两个单次防御短板。
+
+- 无增益 vs 战斗状态：
+  - 无增益：火抗 44%，火焰最大承伤 3839；有效生命 4351.17。
+  - 战斗状态：火抗 75%，火焰最大承伤 8089；有效生命 5031.04。
+  - 冰、闪和混沌在两种模式间没有变化。
+  - 因此这个 BD 对火焰增益依赖明显：脱离战斗、增益断档或刚进场时，火焰伤害风险会大幅上升。
+
+优先级：
+
+1. 先补物理单次防御：护甲、物理减伤、格挡/闪避/其他实际能降低物理 hit 的机制，目标是抬高物理最大承伤。
+2. 再补混沌抗性：先解决 44% 到 75% 参考值之间的 31 个百分点缺口。
+3. 然后补无增益火抗，避免火焰增益断档时从 75% 掉到 44%。
+4. 不要优先继续堆冰抗或闪电抗；当前它们的单次承伤已经不是主要短板。
+
+PoB2 没有 Full DPS 选择，且没有死亡日志，所以只能确认防御短板，不能断言某次具体死亡一定由哪种机制造成。</pre></details>
+<details><summary><strong>3　保留戒指</strong>　<small>39.2 s　·　4 次请求</small></summary><p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><p class="warn">留右相对留左多 351.14 EHP，火抗少 12 个百分点。</p><p><code>activate_skills → update_goal → evaluate_equipment_removal</code></p><pre>结论：建议保留 Ring 2「Tempest Circle」，整体更稳。
+
+- 保留 Ring 2、摘掉 Ring 1：
+  - 有效生命：4083.96
+  - 火抗：60%
+  - 冰抗：57%
+  - 电抗：75%
+  - Firestorm 伤害：11704.79
+
+- 保留 Ring 1「Carrion Spiral」、摘掉 Ring 2：
+  - 有效生命：3732.83
+  - 火抗：72%
+  - 冰抗：51%
+  - 电抗：33%
+  - Firestorm 伤害：11704.79
+
+比较：
+
+- 保留 Ring 2 比保留 Ring 1 多 351.14 有效生命。
+- 伤害完全相同，没有伤害取舍。
+- Ring 2 的电抗高 42 个百分点、冰抗高 6 个百分点。
+- Ring 1 仅火抗高 12 个百分点。
+- 保留 Ring 2 时仍缺火抗 15 个百分点、冰抗 18 个百分点；混沌抗性缺口为 46 个百分点。
+- 保留 Ring 1 时电抗缺口为 42 个百分点，整体抗性缺口更危险。
+
+因此，按有效生命和三抗综合稳定性，保留 Ring 2。两种试算的未保留 Spirit 都是 -188，戒指选择没有改善这一资源问题。</pre></details>
+<details><summary><strong>4　主力与辅助</strong>　<small>59.0 s　·　6 次请求</small></summary><p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><p class="warn">仅按两行 EFFECTIVE 计算比例。技能排名用 COMBAT。</p><p><code>activate_skills → update_goal → resolve_damage_basis → list_build_gems → compare_supports → compare_supports → update_goal</code></p><pre>实测最高技能组：Firestorm（技能组 1:7）
+
+- 当前武器组、COMBAT 实测：11,704.79 DPS
+- 第二名 Spark：4,838.76 DPS
+- 本次测试了 17 个技能组；10 个为 0，1 个不可用。最高组明确是 Firestorm。
+
+普通战斗 vs 首领
+
+- 普通战斗 EFFECTIVE：15,216.23 DPS
+- 首领 EFFECTIVE：9,949.07 DPS
+- 首领损失：5,267.16 DPS，约 34.62%
+- 首领保留普通战斗输出的约 65.38%
+
+注意：技能排名使用 COMBAT；首领对比使用 EFFECTIVE，不能把两种模式的数值直接当作同一基线。
+
+逐颗移除辅助（Firestorm）
+
+基线：
+- DPS：11,704.79
+- 耗蓝：145.53/秒
+- 回蓝：74.70/秒
+- 净资源压力：每秒短缺 70.83
+
+| 辅助 | 移除后 DPS | 伤害损失 | 耗蓝/秒 | 判断 |
+|---|---:|---:|---:|---|
+| Zarokh&#x27;s Refrain | 11,704.79 | 0 | 461.64 | 伤害不掉，但耗蓝大幅增加 |
+| Morgana&#x27;s Tempest | 11,704.79 | 0 | 145.53 | 实测无伤害损失 |
+| Rising Tempest | 11,704.79 | 0 | 121.41 | 实测无伤害损失，耗蓝降低 |
+| Concentrated Area | 9,000.76 | 2,704.04 | 145.53 | 最不能拆，唯一造成明确 DPS 损失 |
+| Prolonged Duration II | 11,704.79 | 0 | 121.41 | 实测无伤害损失，耗蓝降低 |
+
+结论：
+
+- 最不能拆：Concentrated Area。拆除后损失 2,704.04 DPS，约占当前 COMBAT 输出 23.10%。
+- 如果只看伤害，其他四颗逐颗移除都没有测出 DPS 损失。
+- 如果看耗蓝，Zarokh&#x27;s Refrain 最值得优先检查：移除它后耗蓝反而从 145.53/秒升到 461.64/秒，因此不能仅凭“伤害没掉”就认为它可以拆。
+- Rising Tempest 和 Prolonged Duration II 的移除测试都降至 121.41/秒，但 DPS 未变；它们是当前最安全的耗蓝优化候选。</pre></details>
+<details><summary><strong>5　攻防路线</strong>　<small>89.0 s　·　6 次请求</small></summary><p>我有5个普通天赋点，不洗点也不换装。给我一条偏伤害、一条偏生存的路线，比较两条路线的同一技能DPS和有效生命。伤害不能比当前低，你会选哪条？</p><p class="warn">固定级别，分别使用 5 点与 4 点。不能断言第五点没有合法去处。</p><p><code>update_goal → activate_skills → plan_passives → compare_plan_revisions → plan_passives</code></p><pre>结论：我会选「偏生存」路线。
+
+比较基准：
+- 同一技能：Firestorm
+- COMBAT 模式，同一武器组
+- 当前 Skill DPS：11704.79
+- 当前有效生命：5031.04
+
+偏伤害路线：
+- 5点：Spell Damage、Spell Damage、Mana Regeneration、Mana Regeneration、Raw Power
+- Skill DPS：16389.25
+- 有效生命：5031.04
+- 结果：伤害提升，生存不变
+
+偏生存路线：
+- 4点：两个小能量护盾节点、两个能量护盾增幅节点
+- Skill DPS：11704.79
+- 有效生命：5813.00
+- 结果：伤害持平，较当前多781.97有效生命
+- 第5点在本次附近路线搜索中没有找到更好的合法生存投入，因此保留1点
+
+选择理由：
+- 伤害路线提升明显，但完全没有提高有效生命。
+- 生存路线满足“伤害不能比当前低”，同时有效生命提升约15.54%。
+- 如果你主要刷图、容易被秒，我选生存路线；如果当前生存已经稳定且只追求输出，再选伤害路线。
+
+两条路线都只是预览，未修改角色。</pre></details>
+<h2>迁移场景</h2>
+<details><summary><strong>6　对调戒指并改为火抗优先</strong>　<small>29.9 s　·　4 次请求</small></summary><p>两枚戒指只能留一枚，这次火抗优先，分别告诉我保留哪件火抗更高、要牺牲多少有效生命。</p><p class="warn">已交换槽位且改为火抗优先。保留 Carrion Spiral 的火抗更高。</p><p><code>update_goal → activate_skills → evaluate_equipment_removal</code></p><pre>火抗优先建议保留 Ring 2：Carrion Spiral。
+
+- 保留 Ring 2、移除 Ring 1：
+  - 火抗：72%
+  - 有效生命：3732.83
+  - 相比当前：有效生命减少 1298.21
+
+- 保留 Ring 1、移除 Ring 2：
+  - 火抗：60%
+  - 有效生命：4083.96
+  - 相比当前：有效生命减少 947.07
+
+结论：保留 Ring 2 的火抗高 12 个百分点，但相比保留 Ring 1，要额外牺牲 351.14 有效生命。两种方案的 Firestorm 技能 DPS 都是 11704.79。</pre></details>
+<details><summary><strong>7　升三级同时保护两项防御</strong>　<small>54.1 s　·　5 次请求</small></summary><p>再升3级，在物理单次承伤上限和有效生命都不低于现在的前提下，怎么加点提高伤害？请验证两项约束。</p><p class="warn">先用了零下限，随后读取原面板并按实值复算。前一次试算多余。</p><p><code>update_goal → activate_skills → plan_growth → get_build_summary → plan_growth</code></p><pre>推荐在 95→98 级按伤害路线加点：
+
+- 96级：4739「Spell Damage」：10% increased Spell Damage
+- 97级：18845「Spell Damage」：10% increased Spell Damage
+- 98级：1755「Spell Damage」：8% increased Spell Damage
+
+验证结果（COMBAT，Firestorm 技能试算）：
+
+- 当前有效生命：5031.04
+- 当前物理单次承伤上限：2349
+- 当前 Firestorm SkillDPS：11704.79
+
+升3级后：
+
+- 有效生命：5119.56
+- 物理单次承伤上限：2385
+- SkillDPS：14980.10，提升3275.31
+
+两项约束均满足：
+
+- 有效生命：5119.56 ≥ 5031.04
+- 物理单次承伤上限：2385 ≥ 2349
+
+结论：这条3点路线同时提高伤害，并且有效生命与物理单次承伤上限都没有下降。自动试算覆盖12个可达候选中的10个，受预算限制；Full DPS 当前不可用，本次伤害比较使用 Firestorm 的 SkillDPS。</pre></details>
+<small>正文保留模型回答中的错误和格式。指标占位符按该次证据替换，最多显示两位小数。未包含密钥、供应商地址、构筑 XML 或私有角色。</small></html>

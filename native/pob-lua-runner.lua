@@ -68,6 +68,7 @@ if jit and jit.off then jit.off() end
 local tradeQueryWeights = require("TradeQueryWeights")
 local skillGroupRuntime = require("SkillGroupRuntime")
 skillGroupRuntime.install()
+require("BuildLoadRuntime").install()
 
 local function safeNum(value)
 	if value == nil then return nil end
@@ -626,7 +627,38 @@ local function calculate(payload)
 		"LifeRegen", "ManaRegen", "EnergyShieldRegen",
 	}
 	for _, field in ipairs(fields) do data[field] = safeNum(output[field]) end
+	-- Keep an unavailable resistance gap distinct from a verified zero.
+	for _, key in ipairs({"MissingFireResist", "MissingColdResist", "MissingLightningResist", "MissingChaosResist"}) do
+		if type(output[key]) == "number" then data[key] = output[key] end
+	end
+	for _, key in ipairs({"ReqStr","ReqDex","ReqInt","ReqLevel","SpiritUnreserved"}) do
+		if type(output[key]) == "number" then data[key] = output[key]
+		elseif output[key.."String"] == 0 then data[key] = 0 end
+	end
+	-- PoB2 exposes attribute maxima but keeps levels on the individual sources.
+	if data.ReqLevel == nil and type(env.requirementsTable) == "table" then
+		local highest
+		for _, row in pairs(env.requirementsTable) do
+			local req = row.sourceItem and row.sourceItem.requirements
+			local level = tonumber(req and req.level or row.sourceGem and row.sourceGem.reqLevel)
+			if level then highest = math.max(highest or 0, level, tonumber(req and req.runeLevel) or 0) end
+		end
+		data.ReqLevel = highest
+	end
 	data.AllDPS = allDpsTotal
+	-- Consult the actual equipped item's state after CalcSetup. An unknown
+	-- modifier is only irrelevant when PoB itself reports its bond inactive.
+	for slot, equipped in pairs(env.player.itemList or {}) do
+		for _, line in ipairs(equipped.runeModLines or {}) do
+			local state = equipped.activeBondedState
+			local enabled = state == "all" or (state == "idol" and line.augmentType == "Idol" and not line.fromIdolUnlockSource)
+			if line.bonded and not enabled and line.line and type(slot) == "string" then
+				data.InactiveBonded = data.InactiveBonded or {}
+				data.InactiveBonded[slot] = data.InactiveBonded[slot] or {}
+				table.insert(data.InactiveBonded[slot], StripEscapes(line.line))
+			end
+		end
+	end
 	local mainSkill = env.player and env.player.mainSkill
 	if output.GemLevel ~= nil then
 		data.SkillLevel = safeNum(output.GemLevel)
@@ -784,6 +816,8 @@ local function calculate(payload)
 			dpsMultiplier = safeNum(actorOutput.DpsMultiplier),
 			quantityMultiplier = safeNum(actorOutput.QuantityMultiplier) or 1,
 			totalDps = safeNum(actorOutput.TotalDPS),
+			manaPerSecondCost = type(actorOutput.ManaPerSecondCost) == "number" and safeNum(actorOutput.ManaPerSecondCost) or nil,
+			manaCost = type(actorOutput.ManaCost) == "number" and safeNum(actorOutput.ManaCost) or nil,
 			critChance = safeNum(actorOutput.CritChance),
 			critMultiplier = safeNum(actorOutput.CritMultiplier),
 		}
@@ -1313,6 +1347,13 @@ local function calculate(payload)
 				damageType.finalDps = damageType.finalAverage * detailHitChance / 100 * detailRate * detailDpsMultiplier * detailQuantityMultiplier
 			end
 		end
+		for _, effect in ipairs(playerMainSkill.effectList or {}) do
+			local skill = effect.grantedEffect
+			if skill and skill.support and skill.id then
+				details.appliedSupports = details.appliedSupports or {}
+				table.insert(details.appliedSupports, skill.id)
+			end
+		end
 		data.SkillDetails = details
 	end
 	end
@@ -1359,7 +1400,8 @@ local function rankSkills(payload)
 	end
 
 	local calcsTab = build.calcsTab
-	calcsTab.input.misc_buffMode = "EFFECTIVE"
+	local combat = payload.calcMode == "COMBAT"
+	calcsTab.input.misc_buffMode = combat and "COMBAT" or "EFFECTIVE"
 	local entries = {}
 	for _, groupId in ipairs(payload.groupIds or {}) do
 		local resolvedIndex, resolvedGroup = skillGroupRuntime.resolveGroup(build, groupId)
@@ -1386,12 +1428,18 @@ local function rankSkills(payload)
 					error("Calculated active skill did not match requested skill group")
 				end
 				local env = calcsTab.calcsEnv
-				local output = env and env.player and env.player.output
+				if combat and (not calculatedMainSkill or calculatedMainSkill.socketGroup ~= resolvedGroup) then
+					error("Unverified skill group")
+				end
+				local actor = env and env.player
+				if combat and env.minion and env.minion.mainSkill then actor = env.minion end
+				local output = actor and actor.output
 				return safeNum(output and output.TotalDPS)
 			end)
 			if calculated and result ~= nil then
 				table.insert(entries, {
 					groupId = canonicalGroupId,
+					mode = combat and "COMBAT" or nil,
 					runtimeGroupIndex = resolvedIndex,
 					dps = result,
 					valid = true,
@@ -1447,6 +1495,12 @@ local function generateTradeQuery(payload)
 		local configSet = build.configTab.configSets[build.configTab.activeConfigSetId]
 		for key, value in pairs(payload.configOverrides) do configSet.input[key] = value end
 		build.configTab:BuildModList()
+	end
+	if payload.skillGroupId then
+		local index, group = skillGroupRuntime.resolveGroup(build, payload.skillGroupId)
+		if not group then return { success = false, error = "Trade skill group unavailable" } end
+		build.mainSocketGroup = index
+		build.calcsTab.input.skill_number = index
 	end
 	if GlobalCache and GlobalCache.cachedData then wipeGlobalCache() end
 	if build.calcsTab then

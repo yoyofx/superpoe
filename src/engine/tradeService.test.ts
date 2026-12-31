@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { buildTradeQuery, createPriceCheckDraft, OfficialTradeProvider } from '../../electron/tradeService'
+import { readFileSync } from 'node:fs'
+import { parseXiletradeItemText } from '../../electron/xiletradeItemParser'
+import { canonicalToLegacySnapshot } from '../../electron/pobItemBridge'
+import { buildTradeQuery, createPriceCheckDraft, OfficialTradeProvider, projectTradeModifiers } from '../../electron/tradeService'
 import { OfficialTradeRequestError } from '../../electron/officialTradeRequestError'
 import type { MarketViewManager } from '../../electron/marketView'
 import type { TradeReferenceDataCache } from '../../electron/tradeService'
+import { XiletradeDataCatalog, XiletradeModifierMatcher } from '../../electron/xiletradeDataCatalog'
 import type { LibraryItemSnapshot } from '@/types/market'
 
 function item(lines: string[]): LibraryItemSnapshot {
@@ -28,11 +32,233 @@ function withResolution(source: LibraryItemSnapshot, index: number, statId: stri
 }
 
 describe('trade query builder', () => {
+  it('reproduces the pinned Xiletrade ItemFilter IDs and bounds for the three CN equipment fixtures', () => {
+    const catalog = new XiletradeDataCatalog('public/data/xiletrade')
+    const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-CN'))
+    const entries = catalog.get('zh-CN').entries.map(({ id, text }) => ({ id, text }))
+    // Xiletrade 7f3041dc on the original fixtures and on the same rolls in compact N(min-max) form.
+    const cases = [
+      ['01-rare-sceptre.txt', [0, 1, 2, 3, 6, 8], [
+        ['explicit.stat_970213192', 8, undefined],
+        ['rune.stat_2077615515', 50, undefined],
+        ['rune.stat_2621116283', 5, undefined],
+        ['explicit.stat_387439868', 136, undefined],
+        ['explicit.stat_709508406', 183, undefined],
+        ['explicit.stat_3336890334', 168, undefined],
+        ['explicit.stat_210067635', 25, undefined],
+        ['explicit.stat_518292764', 4.79, undefined],
+        ['explicit.stat_3035140377', 3, undefined],
+      ]],
+      ['03-unique-ring.txt', [0, 3, 4, 5, 7, 8], [
+        ['explicit.stat_2646093132', undefined, undefined],
+        ['explicit.stat_101878827', undefined, -21],
+        ['explicit.stat_1263695895', undefined, -20],
+        ['explicit.stat_2748665614', 8, undefined],
+        ['explicit.stat_458438597', 12, undefined],
+        ['explicit.stat_587431675', 42, undefined],
+        ['explicit.stat_1158842087', 11, undefined],
+        ['explicit.stat_656461285', 4, undefined],
+        ['explicit.stat_227523295', 1, undefined],
+      ]],
+      ['04-corrupted-rare-boots.txt', [1, 2, 3], [
+        ['explicit.stat_1671376347', 23, undefined],
+        ['explicit.stat_4220027924', 22, undefined],
+        ['explicit.stat_4015621042', 92, undefined],
+        ['explicit.stat_2250533757', 30, undefined],
+        ['explicit.stat_1050105434', 85, undefined],
+        ['explicit.stat_1671376347', 33, undefined],
+        ['explicit.stat_378817135', 15, undefined],
+        ['explicit.stat_3372524247', 32, undefined],
+      ]],
+    ] as const
+    for (const [file, originalIndices, compactFilters] of cases) {
+      const original = readFileSync('docs/price-check-fixtures/zh-CN/' + file, 'utf8')
+      const compact = original.replace(/(\d) (?=\([\d.]+-[\d.]+\))/g, '$1')
+      const originalFilters = originalIndices.map((index) => compactFilters[index])
+      for (const [raw, expected] of [[original, originalFilters], [compact, compactFilters]] as const) {
+        const parsed = parseXiletradeItemText(raw, {
+          language: { locale: 'zh-CN', toEnglish: () => 'Translated', statToEnglish: () => undefined },
+          canonicalizeStat: (line, group, context, next) => matcher.match(line, group, context, next),
+          parsingRules: catalog.get('zh-CN').rules,
+        })
+        const snapshot = canonicalToLegacySnapshot({ item: { format: 'pob2-item', raw: parsed.raw }, view: parsed.view }, parsed.view, 'cn')
+        snapshot.modifiers = projectTradeModifiers(snapshot.modifiers, snapshot, matcher, {
+          realm: 'cn', entries, fetchedAt: '', payloadHash: '',
+        })
+        const { query } = buildTradeQuery(snapshot, 'cn')
+        const result = query as { query: { stats: Array<{ filters: Array<{ id: string; value?: { min?: number; max?: number } }> }> } }
+        const filters = result.query.stats.flatMap((group) => group.filters)
+        expect(filters.map(({ id, value }) => [id, value?.min, value?.max]), file).toEqual(expected)
+      }
+    }
+  })
+
+  it('merges repeated numeric affixes only after stat resolution', () => {
+    const catalog = new XiletradeDataCatalog('public/data/xiletrade')
+    const matcher = new XiletradeModifierMatcher(catalog.bundle('en'))
+    const source = item(['+15 to maximum Life', '+30 to maximum Life', '+12 to maximum Life'])
+    source.modifiers[0].affixKind = 'prefix'
+    source.modifiers[1].affixKind = 'prefix'
+    const entries = catalog.get('en').entries.map(({ id, text }) => ({ id, text }))
+    const projected = projectTradeModifiers(source.modifiers, source, matcher, { realm: 'global', entries, fetchedAt: '', payloadHash: '' })
+    expect(projected.map((modifier) => modifier.currentValues)).toEqual([[45], [12]])
+    expect(source.modifiers[0].currentValues).toEqual([15])
+  })
+
   it('builds queries only from Xiletrade-resolved snapshots', () => {
     const resolved = withResolution(item(['+109 to maximum Life', 'Unknown modifier']), 0, 'explicit.stat_3299347043')
     const built = buildTradeQuery(resolved, 'global')
     expect(built).toMatchObject({ resolved: 1, unresolved: 1 })
     expect(built.query).toMatchObject({ query: { status: { option: 'securable' }, stats: [{ filters: [{ id: 'explicit.stat_3299347043', value: { min: 109 } }] }] } })
+  })
+
+  it('applies weapon rules and selects the first eligible ID for duplicate text', () => {
+    const catalog = new XiletradeDataCatalog('public/data/xiletrade')
+    const source = withResolution(item(['+109 to maximum Life', '14% increased Critical Hit Chance',
+      '20% more Spell Fire Damage', 'Ancestral Bond', 'Unknown modifier']), 0, 'explicit.stat_3299347043')
+    source.itemClass = 'Wand'
+    const context = catalog.resolveItemContext('en', source)
+    const snapshot = { ...source, modifiers: projectTradeModifiers(source.modifiers, context,
+      new XiletradeModifierMatcher(catalog.bundle('en')), {
+        realm: 'global', entries: catalog.get('en').entries.map(({ id, text }) => ({ id, text })), fetchedAt: '', payloadHash: '',
+      }) }
+    expect(createPriceCheckDraft(snapshot, 'global').modifiers.map((mod) => mod.searchable))
+      .toEqual([true, true, true, true, false])
+    const built = buildTradeQuery(snapshot, 'global', {
+      useBaseType: false, listedStatus: 'online', modifiers: [
+        { id: 'explicit-0', min: 100 }, { id: 'explicit-1', min: 12, max: 16 },
+        { id: 'explicit-2', min: 18 }, { id: 'explicit-3' },
+      ],
+    })
+    expect(built).toMatchObject({ resolved: 4, unresolved: 0 })
+    expect(built.query).toMatchObject({ query: { stats: [
+      { type: 'and', filters: [
+        { id: 'explicit.stat_3299347043', value: { min: 100 } },
+        { id: 'explicit.stat_2375316951', value: { min: 12, max: 16 } },
+        { id: 'explicit.stat_2648570028' },
+      ] },
+      { type: 'count', value: { min: 1 }, filters: [
+        { id: 'explicit.stat_1727490735', value: { min: 18 } },
+        { id: 'explicit.stat_2819922232', value: { min: 18 } },
+      ] },
+    ] } })
+    expect(buildTradeQuery(snapshot, 'cn').resolved).toBe(0)
+    expect(buildTradeQuery(snapshot, 'global', { useBaseType: false, listedStatus: 'online',
+      modifiers: [{ id: 'explicit-1', min: 12 }] }).query).toMatchObject({
+      query: { stats: [{ type: 'and', filters: [{ id: 'explicit.stat_2375316951', value: { min: 12 } }] }] },
+    })
+  })
+
+  it('sends a separate count group for each equivalent template and keeps the same range on every ID', () => {
+    const catalog = new XiletradeDataCatalog('public/data/xiletrade')
+    const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-CN'))
+    const raw = [
+      '物品类别: 法杖', '稀有度: 稀有', 'Test', '枯萎法杖', '--------', '物品等级: 83', '--------',
+      '法术伤害总增 31 (27-36)%', '法术火焰伤害总增 22%', '法术暴击率提高 43%',
+    ].join('\n')
+    const parsed = parseXiletradeItemText(raw, {
+      language: { locale: 'zh-CN', toEnglish: () => 'Translated', statToEnglish: () => undefined },
+      canonicalizeStat: (line, group, context, next) => matcher.match(line, group, context, next),
+    })
+    const source = canonicalToLegacySnapshot({ item: { format: 'pob2-item', raw: parsed.raw }, view: parsed.view }, parsed.view, 'cn')
+    const ids = ['explicit.stat_2886964002', 'explicit.stat_3217704906', 'explicit.stat_586295982']
+    expect(parsed.view.modifiers[0].tradeStatIds).toEqual([ids[0]])
+    const entries = catalog.get('zh-CN').entries.map(({ id, text }) => ({ id, text }))
+    const project = (target: typeof entries) => ({ ...source, modifiers: projectTradeModifiers(source.modifiers, source, matcher, {
+      realm: 'cn', entries: target, fetchedAt: '', payloadHash: '',
+    }) })
+    const snapshot = project(entries)
+    expect(createPriceCheckDraft(snapshot, 'cn').modifiers[0]).toMatchObject({ searchable: true, currentValue: 31, alternativeCount: 3 })
+    const built = buildTradeQuery(snapshot, 'cn')
+    expect(built).toMatchObject({ resolved: 3, unresolved: 0, query: { query: { stats: [
+      { type: 'and', filters: [{ id: 'explicit.stat_737908626', value: { min: 43 } }] },
+      { type: 'count', value: { min: 1 }, filters: ids.map((id) => ({ id, value: { min: 31 } })) },
+      { type: 'count', value: { min: 1 }, filters: [
+        { id: 'explicit.stat_1727490735', value: { min: 22 } },
+        { id: 'explicit.stat_2819922232', value: { min: 22 } },
+      ] },
+    ] } } })
+    const criteria = { useBaseType: false, listedStatus: 'online' as const, modifiers: [{ id: source.modifiers[0].id, min: 30, max: 35 }] }
+    const subset = project(entries.filter((entry) => entry.id !== ids[0]))
+    expect(buildTradeQuery(subset, 'cn', criteria).query).toMatchObject({ query: { stats: [
+      { type: 'count', value: { min: 1 }, filters: ids.slice(1).map((id) => ({ id, value: { min: 30, max: 35 } })) },
+    ] } })
+    expect(buildTradeQuery(snapshot, 'cn', criteria, 'find-better').query).toMatchObject({ query: { stats: [
+      { type: 'weight', filters: [{ id: ids[0], value: { weight: 1 } }] },
+    ] } })
+    source.modifiers[0].tradeResolutions[0].resolvedBy = 'user-confirmed'
+    source.modifiers[0].tradeResolutions[0].queryStatId = ids[2]
+    expect(buildTradeQuery(project(entries), 'cn', criteria).query).toMatchObject({ query: { stats: [
+      { type: 'and', filters: [{ id: ids[2], value: { min: 30, max: 35 } }] },
+    ] } })
+  })
+
+  it('projects saved candidates through StatRulesTwo and checks the target realm', () => {
+    const catalog = new XiletradeDataCatalog('public/data/xiletrade')
+    const source = item(['14% increased Critical Hit Chance', '20% more Spell Fire Damage'])
+    source.itemClass = 'Wand'
+    const crit = source.modifiers[0]
+    crit.localized = { 'zh-CN': { lines: ['暴击率提高 14%'], displayText: '暴击率提高 14%' } }
+    crit.tradeResolutions = [{
+      realm: 'global', status: 'ambiguous', resolvedBy: 'exact-text', source: 'explicit',
+      candidateStatIds: ['explicit.stat_2375316951', 'explicit.stat_587431675'],
+      valueTransform: 'identity', valueMode: 'numeric',
+    }]
+    const target = {
+      realm: 'cn' as const, entries: catalog.get('zh-CN').entries.map(({ id, text }) => ({ id, text })),
+      fetchedAt: '', payloadHash: '',
+    }
+    const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-CN'))
+    const english = new XiletradeModifierMatcher(catalog.bundle('en'))
+    const modifiers = projectTradeModifiers(source.modifiers, source, matcher, target, english)
+    const snapshot = { ...source, modifiers }
+    expect(createPriceCheckDraft(snapshot, 'cn').modifiers).toMatchObject([
+      { searchable: true, currentValue: 14 },
+      { searchable: true, currentValue: 20 },
+    ])
+    expect(buildTradeQuery(snapshot, 'cn', undefined, 'find-better').query).toMatchObject({
+      query: { stats: [{ type: 'weight' }] }, sort: { 'statgroup.0': 'desc' },
+    })
+    const reduced = { ...target, entries: target.entries.filter((entry) => entry.id !== 'explicit.stat_587431675') }
+    const projected = projectTradeModifiers(modifiers, source, matcher, reduced, english)
+    expect(projected[0].tradeResolutions.find((r) => r.realm === 'cn')).toMatchObject({
+      status: 'resolved', queryStatId: 'explicit.stat_2375316951',
+    })
+    expect(crit.tradeResolutions).toHaveLength(1)
+  })
+
+  it('does not combine different canonical effects or guesses from fuzzy matching', () => {
+    const entries = ['explicit.stat_1', 'explicit.stat_2'].map((id) => ({ id, type: 'explicit', text: '#% increased Damage' }))
+    const display = { locale: 'zh-CN' as const, entries, upstreamCommit: 'test', rules: [] }
+    const canonical = { ...display, locale: 'en-US' as const, entries: [entries[0], { ...entries[1], text: '#% increased Fire Damage' }] }
+    const source = item(['10% increased Damage', '10% increased Damag'])
+    const catalog = { realm: 'cn' as const, entries, fetchedAt: '', payloadHash: '' }
+    const matcher = new XiletradeModifierMatcher({ display, canonical })
+    const context = { itemClass: 'Wand' }
+    const different = projectTradeModifiers(source.modifiers, context, matcher, catalog)
+    expect(createPriceCheckDraft({ ...source, modifiers: different }, 'cn').modifiers[0].searchable).toBe(false)
+    const exact = new XiletradeModifierMatcher({ display, canonical: { ...canonical, entries } })
+    const fuzzy = projectTradeModifiers(source.modifiers, context, exact, catalog)
+    expect(createPriceCheckDraft({ ...source, modifiers: fuzzy }, 'cn').modifiers.map((mod) => mod.searchable))
+      .toEqual([true, false])
+  })
+
+  it('builds numeric filters from both damage rolls and the sign of reduced stats', () => {
+    const source = item(['Adds 147 to 220 Fire Damage', 'Adds 2 to 334 Lightning Damage', '-21% increased Presence Area of Effect'])
+    const ids = ['explicit.stat_709508406', 'explicit.stat_3336890334', 'explicit.stat_101878827']
+    const snapshot = ids.reduce((saved, id, index) => withResolution(saved, index, id, 'cn'), source)
+    // The canonical snapshot carries just the first roll, while the original
+    // game text still carries the tier annotations and the displayed magnitude.
+    snapshot.modifiers[0].currentValues = [147]
+    snapshot.modifiers[1].currentValues = [2]
+    snapshot.modifiers[2].currentValues = [21]
+    snapshot.modifiers[2].localized = { 'zh-CN': { displayText: '在场范围降低 21(30-20)%', lines: ['在场范围降低 21(30-20)%'] } }
+    expect(createPriceCheckDraft(snapshot, 'cn').modifiers.map((mod) => mod.currentValue)).toEqual([183, 168, -21])
+    expect(buildTradeQuery(snapshot, 'cn').query).toMatchObject({
+      query: { stats: [{ filters: [
+        { id: ids[0], value: { min: 183 } }, { id: ids[1], value: { min: 168 } }, { id: ids[2], value: { max: -21 } },
+      ] }] },
+    })
   })
 
   it('keeps fixed option IDs intact and does not submit a numeric range', () => {

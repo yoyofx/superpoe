@@ -1,0 +1,38 @@
+{
+ "text": "我有5个普通天赋点，不洗点也不换装。给我一条偏伤害、一条偏生存的路线，比较两条路线的同一技能DPS和有效生命。伤害不能比当前低，你会选哪条？",
+ "answer": null,
+ "events": [],
+ "trace": {
+  "plan": [],
+  "attempts": [],
+  "pending": [],
+  "revised": false
+ },
+ "reason": "rate-limit",
+ "status": "model-error",
+ "model": "gpt-6.2-sol",
+ "snapshot": "16ff9979beae3ddfe8ecdea2d4980c3f149b8ac809799c4537dcab65b8bb3ad9",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 1376,
+ "providerError": "rate-limit",
+ "requests": [
+  {
+   "ms": 7,
+   "prompt": "4e6530acd45fc6e567b02487b91a30b047b8742249ebe9e0906d164850f53cd9",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c"
+  }
+ ],
+ "assessment": {
+  "id": "d21229a8",
+  "sample": "control",
+  "engine": "pi",
+  "round": 1,
+  "question": 5,
+  "status": "rate-limit",
+  "seconds": 1.38,
+  "requests": 1,
+  "score": "----",
+  "review": "rate-limit",
+  "replay": false
+ }
+}

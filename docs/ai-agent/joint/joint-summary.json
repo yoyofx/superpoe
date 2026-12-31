@@ -1,0 +1,13 @@
+{
+  "a": 90.5,
+  "b": 7.5,
+  "total": 3,
+  "value": 57.3,
+  "pass": false,
+  "weak": 10,
+  "critical": 1,
+  "blocked": 4,
+  "median": "6.6 秒",
+  "p95": "44.2 秒",
+  "completed": 24
+}

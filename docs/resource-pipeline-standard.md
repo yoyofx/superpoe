@@ -116,6 +116,8 @@ WeGame 是构筑导入来源，不是全局资源事实来源。导入结果携�
 | PoE2DB Rune/Soul Core/Idol/Congealed Mist 页面 | `scripts/build_rune_details.py` | 镶嵌物名称的简体、繁体本地化 | `public/data/rune-details.json` | 镶嵌物槽位和装备详情显示 |
 | PoE2DB 被动树规划器接口 `data/passive-skill-tree/{version}/data_us.json` | `scripts/sync_build_planner_passives.py` | PoB 数字节点 ID 到官方规划器字符串 ID 的映射 | `public/data/build-planner-passives-{version}.json` | 天赋树规划器交互和节点跳转；不提供天赋计算数值 |
 | PoE2DB 图片 CDN `cdn.poe2db.tw/image/` | `scripts/sync_poe2db_item_icons.py` | 已由目录页解析出的图片二进制 | `public/assets/items/poe2db/`、`public/assets/skills/poe2db/` | 离线显示图片；CDN 不是独立的语义或 ID 来源 |
+| [PoE2DB Stackable Currency](https://poe2db.tw/us/Stackable_Currency) | `scripts/sync_poe2db_item_icons.py --append --category Stackable_Currency --workers 1 --skip-pob-bases --skip-pob-uniques --skip-pob-runes --skip-pob-skills` | 按 PoB `Data/CurrencyNames.lua` 排除 DNT 并复用本地图标，缺失项按目录链接或同名详情页匹配，按图片地址去重 | `public/data/item-icons.json` 和原有物品图片目录 | 知识库离线显示，物品名称优先于图片文件名 |
+| [PoE2DB Delirium](https://poe2db.tw/us/Delirium) | `scripts/sync_poe2db_item_icons.py --append --category Delirium --skip-pob-bases --skip-pob-uniques --skip-pob-runes --skip-pob-skills` | 涂油用液化情绪的名称与图片，排除远古珠宝材料，已有文件复用 | `public/data/item-icons.json` 和原有物品图片目录 | 知识库、涂油配方共用同一份图标 |
 
 其中，`scripts/build_skill_catalog.py`、`scripts/build_rune_details.py` 和 `scripts/build-poe2-currency-localization.mjs` 是合并步骤：前两者以 PoB2 定义为主，再附加 PoE2DB 的图标或本地化字段；后者把 Xiletrade 目录压成渲染层使用的紧凑翻译表。`public/data/resource-manifest.json` 记录生成时间、上游提交、统计、警告以及每个本地文件的 hash；PoE2DB 没有可固定的 Git commit，因此以访问地址、生成时间和生成产物 hash 作为版本审计依据。
 

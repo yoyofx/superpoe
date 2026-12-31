@@ -52,6 +52,7 @@ import type { EquipmentItem, EquipmentSet, EquipmentSlot } from '@/types/equipme
 import type { EquipmentItemSemantics } from '@/types/equipmentSemantics'
 import type { EquipmentLibraryEntry } from '@/types/market'
 import { EquipmentLibraryPicker } from '@/components/equipment/EquipmentLibraryPicker'
+import { EquipmentPriceCheckDialog } from '@/components/equipment/EquipmentPriceCheckDialog'
 import { EquipmentDetailQuickNav, type EquipmentDetailQuickNavSection } from '@/components/equipment/EquipmentDetailQuickNav'
 import type { CalcResult } from '@/types/calc'
 import { inspectEquipment } from '@/engine/pobLuaClient'
@@ -825,7 +826,6 @@ function ItemDetail({ item, base, semantics, itemIconIndex, runeDetails, slotNam
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle')
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
-  const [tradeMenuOpen, setTradeMenuOpen] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const propertiesRef = useRef<HTMLDivElement>(null)
   const requirementsRef = useRef<HTMLDivElement>(null)
@@ -878,24 +878,8 @@ function ItemDetail({ item, base, semantics, itemIconIndex, runeDetails, slotNam
   useEffect(() => {
     setCopyState('idle')
     setSaveState('idle')
-    setTradeMenuOpen(false)
   }, [item.id])
 
-  useEffect(() => {
-    if (!tradeMenuOpen) return
-    const closeMenu = (event: globalThis.MouseEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest('.equipment-trade-split')) setTradeMenuOpen(false)
-    }
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setTradeMenuOpen(false)
-    }
-    document.addEventListener('mousedown', closeMenu)
-    document.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.removeEventListener('mousedown', closeMenu)
-      document.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [tradeMenuOpen])
 
   return (
     <aside className="equipment-inspector equipment-inspector-floating">
@@ -927,29 +911,16 @@ function ItemDetail({ item, base, semantics, itemIconIndex, runeDetails, slotNam
           {saveState === 'saved' ? <Check /> : <Bookmark />}
           <span>{saveState === 'saved' ? l('Saved', '已收藏', '已收藏', '저장됨') : saveState === 'error' ? l('Save failed', '收藏失败', '收藏失敗', '저장 실패') : l('Save to library', '收藏到仓库', '收藏至倉庫', '보관함에 저장')}</span>
         </button>
-        {onFindBetter ? <div className="equipment-trade-split">
-          <button
-            type="button"
-            className="equipment-copy-pob equipment-trade-primary"
-            onClick={onFindBetter}
-            title={l('Find a better replacement for this equipped item', '查找当前装备的更好替代品', '尋找目前裝備的更好替代品', '장착한 장비의 더 나은 대체품 찾기')}
-          >
-            <Sparkles />
-            <span>{l('Find a better item', '找到更好的', '找更好的', '더 나은 장비 찾기')}</span>
-          </button>
-          <button
-            type="button"
-            className="equipment-trade-menu-toggle"
-            aria-haspopup="menu"
-            aria-expanded={tradeMenuOpen}
-            onClick={() => setTradeMenuOpen((open) => !open)}
-            title={l('More trade actions', '更多交易操作', '更多交易操作', '추가 거래 작업')}
-            aria-label={l('More trade actions', '更多交易操作', '更多交易操作', '추가 거래 작업')}
-          ><ChevronDown /></button>
-          {tradeMenuOpen && <div className="equipment-trade-menu" role="menu">
-            <button type="button" role="menuitem" onClick={() => { setTradeMenuOpen(false); onPriceCheck() }} title={l('Configure price check', '选择词条并查价', '選擇詞綴並查價', '속성을 선택하여 가격 확인')}><Search /><span>{l('Price check', '查价', '查價', '가격 확인')}</span></button>
-          </div>}
-        </div> : <button
+        {onFindBetter && <button
+          type="button"
+          className="equipment-copy-pob"
+          onClick={onFindBetter}
+          title={l('Find a better replacement for this equipped item', '查找当前装备的更好替代品', '尋找目前裝備的更好替代品', '장착한 장비의 더 나은 대체품 찾기')}
+        >
+          <Sparkles />
+          <span>{l('Find a better item', '找到更好的', '找更好的', '더 나은 장비 찾기')}</span>
+        </button>}
+        <button
           type="button"
           className="equipment-copy-pob"
           onClick={onPriceCheck}
@@ -957,7 +928,7 @@ function ItemDetail({ item, base, semantics, itemIconIndex, runeDetails, slotNam
         >
           <Search />
           <span>{l('Price check', '查价', '查價', '가격 확인')}</span>
-        </button>}
+        </button>
         {onReplace && <button
           type="button"
           className="equipment-copy-pob"
@@ -1182,6 +1153,7 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
   const [semanticsById, setSemanticsById] = useState<Record<string, EquipmentItemSemantics>>({})
   const [semanticsLoading, setSemanticsLoading] = useState(false)
   const [replacementOpen, setReplacementOpen] = useState(false)
+  const [priceCheckRaw, setPriceCheckRaw] = useState<string | null>(null)
   const [contextMenu, setContextMenu] = useState<EquipmentContextMenuState | null>(null)
   const [jewelTooltip, setJewelTooltip] = useState<JewelStripTooltipState | null>(null)
   const { hostRef, size: paperDollSize } = usePaperDollSize()
@@ -1384,6 +1356,10 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
     setCollapsedCategories(new Set())
     setExpandedAffixes(new Set())
   }, [activeSet?.id])
+
+  const openEquipmentPriceCheck = useCallback((raw: string) => {
+    if (raw.trim()) setPriceCheckRaw(raw)
+  }, [])
 
   const handleSelectSet = useCallback((setId: string) => {
     setActiveItemSet(setId)
@@ -1642,7 +1618,7 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
         socketedItems={selectedSlotName ? socketedItemsForSlot(selectedSlotName) : []}
         buildContext={equipmentDifferenceContext}
         onSave={() => saveItem(selected, selectedSlotName)}
-        onPriceCheck={() => { void window.superpoePriceCheck?.open({ source: { kind: 'raw', raw: selected.raw } }) }}
+        onPriceCheck={() => openEquipmentPriceCheck(selected.raw)}
         onFindBetter={selectedSlotName && activePobXml ? () => { void window.superpoeFindBetter?.open({
           source: { kind: 'raw', raw: selected.raw },
           mode: 'find-better',
@@ -1681,7 +1657,7 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
         }
         const priceCheckFromContextMenu = () => {
           closeContextMenu()
-          void window.superpoePriceCheck?.open({ source: { kind: 'raw', raw: contextItem.raw } })
+          openEquipmentPriceCheck(contextItem.raw)
         }
         const replaceFromContextMenu = () => {
           setSelectedId(contextItem.id)
@@ -1708,6 +1684,7 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
           document.body,
         )
       })()}
+      {priceCheckRaw && <EquipmentPriceCheckDialog raw={priceCheckRaw} realm={realm} onClose={() => setPriceCheckRaw(null)} />}
     </section>
   )
 }

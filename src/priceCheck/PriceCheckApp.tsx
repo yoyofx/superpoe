@@ -10,9 +10,9 @@ import { loadItemBaseData, type ItemBaseData } from '@/engine/itemBaseData'
 import { classifyPriceCheckCaptureError } from '@/engine/priceCheckCaptureError'
 import { EquipmentWeaponStats } from '@/components/equipment/EquipmentWeaponStats'
 import { localizedPrice } from './priceFormatting'
+import { ModifierPercentageSlider } from './ModifierPercentageSlider'
+import { buildModifierCriteria, DEFAULT_MODIFIER_PERCENTAGE, defaultModifierSelection } from './modifierCriteria'
 import './priceCheck.css'
-
-interface ModifierInput { selected: boolean; min: string; max: string }
 
 function modifierSourceLabel(
   modifier: TradePriceCheckDraft['modifiers'][number],
@@ -177,7 +177,8 @@ export function PriceCheckApp() {
   // Xiletrade's first listed-status option is the default for both realms.
   const listedStatus = XILETRADE_DEFAULT_LISTED_STATUS
   const [useBaseType, setUseBaseType] = useState(false)
-  const [modifiers, setModifiers] = useState<Record<string, ModifierInput>>({})
+  const [selectedModifiers, setSelectedModifiers] = useState<Record<string, boolean>>({})
+  const [modifierPercentage, setModifierPercentage] = useState(DEFAULT_MODIFIER_PERCENTAGE)
   const [xiletradeFilters, setXiletradeFilters] = useState<XiletradeFilterDraft>(() => createXiletradeFilterDraft())
   const [filtersOpen, setFiltersOpen] = useState(true)
   const [otherFiltersOpen, setOtherFiltersOpen] = useState(false)
@@ -245,10 +246,8 @@ export function PriceCheckApp() {
     setUseBaseType(false)
     const filters = createXiletradeFilterDraft(state.draft.xiletradeDefaultRarity || 'any')
     setXiletradeFilters(state.initialPrice ? { ...filters, priceMax: String(state.initialPrice.max), priceCurrency: state.initialPrice.currency } : filters)
-    setModifiers(Object.fromEntries(state.draft.modifiers.map((modifier) => [modifier.id, {
-      selected: modifier.searchable && modifier.group !== 'rune',
-      min: modifier.currentValue == null ? '' : String(modifier.currentValue), max: '',
-    }])))
+    setSelectedModifiers(defaultModifierSelection(state.draft.modifiers))
+    setModifierPercentage(DEFAULT_MODIFIER_PERCENTAGE)
     setFiltersOpen(true)
     setOtherFiltersOpen(Boolean(state.initialPrice))
   }, [draftKey, state?.initialLeagueId, state?.mode, state?.realm])
@@ -265,7 +264,7 @@ export function PriceCheckApp() {
     }
   }, [selectedListingId, state?.listings])
 
-  const selectedCount = useMemo(() => Object.values(modifiers).filter((value) => value.selected).length, [modifiers])
+  const selectedCount = Object.values(selectedModifiers).filter(Boolean).length
   const busy = state?.phase === 'parsing' || state?.phase === 'searching' || state?.phase === 'fetching-page'
   const captureDiagnostic = classifyPriceCheckCaptureError(state?.error, state?.errorCode)
   const captureError = captureDiagnostic.capture
@@ -322,10 +321,7 @@ export function PriceCheckApp() {
     const xiletrade = toXiletradeFilters(xiletradeFilters)
     const criteria: TradePriceCheckCriteria = {
       listedStatus, useBaseType,
-      modifiers: state.draft.modifiers.flatMap((modifier) => {
-        const input = modifiers[modifier.id]
-        return modifier.searchable && input?.selected ? [{ id: modifier.id, min: numeric(input.min), max: numeric(input.max) }] : []
-      }),
+      modifiers: buildModifierCriteria(state.draft.modifiers, selectedModifiers, modifierPercentage),
       ...(xiletrade ? { xiletrade } : {}),
     }
     try {
@@ -428,13 +424,20 @@ export function PriceCheckApp() {
           </div>
         </section>
         </div>}
+        <ModifierPercentageSlider language={language} percentage={modifierPercentage} onChange={setModifierPercentage} />
         <div className="pc-modifiers">{state.draft.modifiers.map((modifier) => {
-          const input = modifiers[modifier.id] || { selected: false, min: '', max: '' }
-          const lines = language === 'zh-rCN' && modifier.localizedLines?.length
-            ? modifier.localizedLines.map(normalizeDisplayTags)
-            : modifier.lines.map((line) => normalizeDisplayTags(translateGameText(line, language)))
+          const lines = (language === 'zh-rCN' && modifier.localizedLines?.length ? modifier.localizedLines : modifier.lines)
+            .map((line) => normalizeDisplayTags(translateGameText(line, language)))
           const sourceLabel = modifierSourceLabel(modifier, l)
-          return <div className={`pc-modifier${modifier.searchable ? '' : ' unavailable'}`} key={modifier.id}><label><input type="checkbox" disabled={!modifier.searchable} checked={input.selected} onChange={(event) => setModifiers((current) => ({ ...current, [modifier.id]: { ...input, selected: event.target.checked } }))} /><span className="pc-modifier-copy"><em className={`pc-modifier-source source-${modifier.group}`}>{sourceLabel}</em><span>{lines.join(' / ')}</span></span></label>{modifier.searchable && modifier.valueMode === 'numeric' ? <div className="pc-range-fields"><label className="pc-range-field"><input placeholder={l('Min', '最小', '最小', '최소')} aria-label={l('Minimum value', '最小值', '最小값', '최솟값')} value={input.min} onChange={(event) => setModifiers((current) => ({ ...current, [modifier.id]: { ...input, min: event.target.value } }))} /></label><label className="pc-range-field"><input placeholder={l('Max', '最大', '最大', '최대')} aria-label={l('Maximum value', '最大值', '最大값', '최댓값')} value={input.max} onChange={(event) => setModifiers((current) => ({ ...current, [modifier.id]: { ...input, max: event.target.value } }))} /></label></div> : !modifier.searchable ? <small>{l('No match', '无法匹配', '無法匹配', '일치 없음')}</small> : null}</div>
+          return <div className={`pc-modifier${modifier.searchable ? '' : ' unavailable'}`} key={modifier.id}><label><input type="checkbox" disabled={!modifier.searchable} checked={Boolean(selectedModifiers[modifier.id])} onChange={(event) => {
+            const { checked } = event.currentTarget
+            setSelectedModifiers((current) => ({ ...current, [modifier.id]: checked }))
+          }} /><span className="pc-modifier-copy"><em className={`pc-modifier-source source-${modifier.group}`}>{sourceLabel}</em><span>{lines.join(' / ')}{modifier.alternativeCount && <small className="pc-modifier-alternatives">{l(
+            `Match any of ${modifier.alternativeCount} variants`,
+            `${modifier.alternativeCount} 种词缀，匹配任意一种`,
+            `${modifier.alternativeCount} 種詞綴，符合任一種`,
+            `${modifier.alternativeCount}개 중 하나 이상 일치`,
+          )}</small>}</span></span></label>{!modifier.searchable && <small>{l('No match', '无法匹配', '無法匹配', '일치 없음')}</small>}</div>
         })}</div>
       </section>}
       {searchActionError && <div className="pc-error pc-listing-error">{searchActionError}</div>}

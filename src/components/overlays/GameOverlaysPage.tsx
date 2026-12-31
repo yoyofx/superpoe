@@ -1,10 +1,11 @@
 import { useEffect, useState, type ComponentProps } from 'react'
-import { BookOpen, Calculator, Eye, EyeOff, Keyboard, Layers, MonitorPlay, Search, Settings2, Store } from 'lucide-react'
+import { BookOpen, Calculator, Eye, EyeOff, Gamepad2, Keyboard, Layers, MonitorPlay, Search, Settings2, Store } from 'lucide-react'
 import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
 import { BuildCenterNav } from '@/components/BuildCenter'
 import { uiText } from '@/i18n/uiLocale'
+import { AutoPotionPanel } from '@/components/AutoPotionPanel'
 import { useTranslation } from '@/i18n/useTranslation'
-import { defaultGameOverlayClickActions, gameOverlayClickFeatures, isGameOverlayClickAction, type GameOverlayClickActions, type GameOverlayClickFeatureId, type GameOverlayFeatureId, type GameOverlayToolbarVisibility } from '@/types/gameOverlays'
+import { defaultGameOverlayClickActions, gameOverlayActionFeatures, gameOverlayClickFeatures, isGameOverlayClickAction, type GameOverlayClickActions, type GameOverlayClickFeatureId, type GameOverlayFeatureId, type GameOverlayToolbarVisibility } from '@/types/gameOverlays'
 import { defaultGameRadarMarkerScale, defaultGameRadarOutlineOpacity } from '@/types/gameRadar'
 import { DEFAULT_PRICE_CHECK_HOTKEY } from '@/types/market'
 import { GameRadarControl } from './GameRadarControl'
@@ -16,11 +17,12 @@ import './gameOverlays.css'
 type Props = Omit<ComponentProps<typeof BuildCenterNav>, 'active' | 'showBrand'> & {
   onBack: () => void
   onSettings: () => void
+  onControllerCoop: () => void
   priceCheckEnabled: boolean
   priceCheckHotkey: string
 }
 
-export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceCheckHotkey, ...nav }: Props) {
+export function GameOverlaysPage({ onBack, onSettings, onControllerCoop, priceCheckEnabled, priceCheckHotkey, ...nav }: Props) {
   const { lang } = useTranslation()
   const [notice, setNotice] = useState('')
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -29,6 +31,21 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
   const [savingToolbarAction, setSavingToolbarAction] = useState(false)
   const { status, enabled, disabled, toggle } = useGameOverlaysSwitch(setNotice)
   const bridge = window.pob2GameOverlays
+  const [savingCoop, setSavingCoop] = useState(false)
+  const coopEnabled = status?.controllerCoopOverlayEnabled ?? false
+
+  const toggleCoopOverlay = async () => {
+    if (!bridge || !status || savingCoop) return
+    setNotice('')
+    setSavingCoop(true)
+    try {
+      await bridge.setControllerCoopEnabled(!coopEnabled)
+    } catch (error) {
+      setNotice(`保存手柄双开浮层设置失败：${error instanceof Error ? error.message : String(error)}`)
+    } finally {
+      setSavingCoop(false)
+    }
+  }
 
   useEffect(() => {
     if (!bridge) return
@@ -80,10 +97,11 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
 
   const clickActions = toolbarActions ?? defaultGameOverlayClickActions
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
+  const toolbarFeatures = { ...gameOverlayClickFeatures, ...gameOverlayActionFeatures }
   const toolbarVisibilityControl = (id: GameOverlayFeatureId) => {
     const visible = toolbarVisibility?.[id] ?? true
     return <label className={'game-overlay-toolbar-visibility' + (visible ? ' visible' : ' hidden')} title={visible ? '已显示在顶部工具栏' : '已从顶部工具栏隐藏'}>
-      <input type="checkbox" checked={visible} disabled={!toolbarVisibility} onChange={event => {
+      <input type="checkbox" aria-label={`在顶部工具栏显示${toolbarFeatures[id].label}`} checked={visible} disabled={!toolbarVisibility} onChange={event => {
         if (!bridge) return
         void bridge.setToolbarVisibility(id, event.target.checked).then(setToolbarVisibility).catch((error: unknown) => setNotice(`保存工具栏显示设置失败：${error instanceof Error ? error.message : String(error)}`))
       }} />
@@ -152,6 +170,28 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
           <div className="game-overlays-card-grid">
             <GameRadarControl status={status} onError={setNotice} toolbarControl={toolbarControl('map-radar')} toolbarVisibilityControl={toolbarVisibilityControl('map-radar')} />
             <MapTimerCard overlaysEnabled={enabled} onError={setNotice} toolbarControl={toolbarControl('map-timer')} toolbarVisibilityControl={toolbarVisibilityControl('map-timer')} />
+            <section className="sg-control game-overlay-card" aria-labelledby="game-coop-title">
+              <div className="sg-control-heading">
+                <h2 id="game-coop-title"><Gamepad2 size={19} aria-hidden="true" />手柄双开</h2>
+                <div className="sg-control-heading-actions">
+                  {toolbarVisibilityControl('controller-coop')}
+                  <button type="button" role="switch" className="sg-control-switch" aria-label="手柄双开状态条"
+                    aria-describedby="game-coop-description" aria-checked={coopEnabled} disabled={!bridge || !status || savingCoop}
+                    onClick={() => void toggleCoopOverlay()}>
+                    <span className="sg-control-track" aria-hidden="true" />{coopEnabled ? '已开启' : '已关闭'}
+                  </button>
+                </div>
+              </div>
+              <p id="game-coop-description" className="sg-control-description">在游戏顶部显示当前控制目标 A + B、A 或 B，切换时短暂高亮。</p>
+              {toolbarControl('controller-coop')}
+              <div className="game-overlay-card-footer">
+                <div className="sg-control-status" data-phase={enabled && coopEnabled ? 'connected' : 'off'}>
+                  <strong>{!coopEnabled ? '状态条已关闭' : !enabled ? '浮层总开关已关闭' : '开启双开后显示'}</strong>
+                  <span>游戏在前台时显示在顶部工具栏下方。</span>
+                </div>
+                <button type="button" onClick={onControllerCoop}><Gamepad2 size={14} aria-hidden="true" />双开控制</button>
+              </div>
+            </section>
             <article className="game-overlay-tool-card price-tool-card">
               <div className="game-overlay-tool-heading">
                 <span className="game-overlay-tool-icon" aria-hidden="true"><Search /></span>
@@ -181,18 +221,26 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
             <article className="game-overlay-tool-card macro-tool-card">
               <div className="game-overlay-tool-heading">
                 <span className="game-overlay-tool-icon" aria-hidden="true"><Keyboard /></span>
-                <div><h3>{l('Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트')}</h3><p>{l('Record and run keyboard or controller sequences while you play.', '录制并执行键盘或手柄操作序列。', '錄製並執行鍵盤或手柄操作序列。', '게임 중 키보드 또는 컨트롤러 순서를 녹화하고 실행합니다.')}</p></div>
+                <div><h3>{l('Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트')}</h3><p>{l('Record and run keyboard or mouse sequences while you play.', '录制并执行键盘或鼠标操作序列。', '錄製並執行鍵盤或滑鼠操作序列。', '게임 중 키보드 또는 마우스 순서를 녹화하고 실행합니다.')}</p></div>
                 <div className="game-overlay-tool-heading-actions">{toolbarVisibilityControl('macros')}</div>
               </div>
               <div className="game-overlay-tool-status"><i aria-hidden="true" />{l('Macro workspace available', '按键精灵工作区可用', '按鍵精靈工作區可用', '키 스프라이트 작업 공간 사용 가능')}</div>
               <div className="game-overlay-tool-info">
                 <strong>{l('What it provides', '功能说明', '功能說明', '제공 기능')}</strong>
-                <p>{l('Create trigger keys, record steps, choose execution modes, and configure keyboard or controller output.', '设置触发键、录制操作步骤、选择执行方式，并配置键盘或手柄输出。', '設定觸發鍵、錄製操作步驟、選擇執行方式，並設定鍵盤或手柄輸出。', '트리거 키, 실행 순서, 실행 방식을 설정하고 키보드 또는 컨트롤러 출력을 구성합니다.')}</p>
+                <p>{l('Create trigger keys, record steps, choose execution modes, and configure keyboard or mouse output.', '设置触发键、录制操作步骤、选择执行方式，并配置键盘或鼠标输出。', '設定觸發鍵、錄製操作步驟、選擇執行方式，並設定鍵盤或滑鼠輸出。', '트리거 키, 실행 순서, 실행 방식을 설정하고 키보드 또는 마우스 출력을 구성합니다.')}</p>
               </div>
               <div className="game-overlay-tool-actions">
                 <button type="button" className="secondary" onClick={nav.onMacros}><Keyboard size={14} aria-hidden="true" />{l('Open Key Sprites', '打开按键精灵', '開啟按鍵精靈', '키 스프라이트 열기')}</button>
                 {toolbarControl('macros')}
               </div>
+            </article>
+            <article className="game-overlay-tool-card auto-potion-tool-card">
+              <div className="game-overlay-tool-heading">
+                <div><h3>{l('Auto potion', '自动喝药', '自動喝藥', '자동 물약')}</h3>
+                  <p>{l('Set life and mana thresholds and bindings separately.', '分别设置生命和魔力的使用阈值与按键。', '分別設定生命和魔力的使用閾值與按鍵。', '생명력과 마나 기준치 및 키를 각각 설정합니다.')}</p>
+                </div>
+              </div>
+              <AutoPotionPanel language={lang} />
             </article>
             <article className="game-overlay-tool-card market-tool-card">
               <div className="game-overlay-tool-heading">
@@ -223,6 +271,8 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
         </section>
       </main>
       {previewOpen && <GameOverlayPreview onClose={() => setPreviewOpen(false)} onError={setNotice} clickActions={clickActions} toolbarVisibility={toolbarVisibility ?? undefined}
+        showCoop={coopEnabled}
+        onOpenControllerCoop={onControllerCoop}
         onOpenMarketEnhancement={nav.onTradeCenter}
         onOpenReferenceBrowser={openReferenceOverlay}
         onOpenMacros={nav.onMacros}

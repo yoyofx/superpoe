@@ -16,6 +16,10 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
     port: 3000,
+    // Electron Builder writes HTML licenses under release during packaging.
+    // Do not reload an active workspace or a desktop test for generated files.
+    watch: { ignored: ['**/release/**', '**/dist-electron/**', '**/dist/**'] },
+    ...(process.env.SUPERPOE_DESKTOP_TEST ? { hmr: false as const } : {}),
   },
   build: {
     outDir: 'dist',

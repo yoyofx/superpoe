@@ -1,0 +1,297 @@
+{
+ "text": "这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。",
+ "answer": "先补物理大击承伤，再补混沌抗性。PoB2 显示这套 BD 最扛不住的是物理大击，但没有死亡记录，不能断定你实际是被哪种伤害秒的。\n\n- 单次承伤：物理最弱，最大承伤 7,683；混沌第二，10,023。火、冰、雷并列，都是 27,132。优先提高物理最大承伤，而不是只看 EHP 有没有涨。\n- 抗性缺口：火、冰、雷当前都是 75%，达到默认参考线；混沌抗性是 44%，比默认 75% 低 31 个百分点。PoB2 未返回实际抗性上限，所以这不是距角色上限的已确认缺口。\n- 有效生命（EHP）：无增益（UNBUFFED）约 15,272，战斗状态（COMBAT）约 17,658，高约 15.6%。这是同一套配置下两种计算模式的对比，不代表实战增益覆盖率，也不代表你能扛住 17,658 的单次伤害。\n\n如果只能先改一处，选能在无增益下提高物理最大承伤的改动；下一步再把混沌抗性往 75% 补。若你能描述暴毙发生在哪个首领招式或地图词缀下，就能更有针对性地判断要不要调换优先级。",
+ "events": [
+  {
+   "checks": [
+    "inspect_build_health",
+    "compare_combat_scenarios",
+    "skill_check_build"
+   ],
+   "pending": [
+    "inspect_build_health",
+    "compare_combat_scenarios",
+    "skill_check_build"
+   ],
+   "requirements": [
+    "单次承伤最弱的两种伤害",
+    "抗性缺口",
+    "有效生命",
+    "对比无增益和战斗状态",
+    "告诉我先补什么"
+   ]
+  },
+  {
+   "loaded": [
+    "check_build"
+   ],
+   "available": [
+    "update_goal",
+    "design_build",
+    "probe_modifier",
+    "skill_explain_build",
+    "skill_check_build",
+    "compare_supports",
+    "resolve_damage_basis",
+    "evaluate_passive_path",
+    "plan_passives",
+    "plan_growth",
+    "plan_refunds",
+    "get_build_summary",
+    "get_skill_breakdown",
+    "get_damage_structure",
+    "inspect_build_health",
+    "compare_combat_scenarios",
+    "compare_affix_investment",
+    "find_build_passive",
+    "inspect_equipped_item",
+    "list_build_gems",
+    "evaluate_equipment_removal",
+    "prepare_trade_query"
+   ]
+  },
+  {
+   "source": "PoB2",
+   "resistance": [
+    {
+     "type": "Fire",
+     "current": 75,
+     "total": 88,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": false
+    },
+    {
+     "type": "Cold",
+     "current": 75,
+     "total": 106,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": false
+    },
+    {
+     "type": "Lightning",
+     "current": 75,
+     "total": 88,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": false
+    },
+    {
+     "type": "Chaos",
+     "current": 44,
+     "total": 44,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": true
+    }
+   ],
+   "ehp": 17657.741450834,
+   "fullDps": null,
+   "fullDpsCount": 0,
+   "maximumHits": {
+    "PhysicalMaximumHitTaken": 7683,
+    "FireMaximumHitTaken": 27132,
+    "ColdMaximumHitTaken": 27132,
+    "LightningMaximumHitTaken": 27132,
+    "ChaosMaximumHitTaken": 10023
+   },
+   "resources": {
+    "totalMana": 2240,
+    "reservedMana": 0,
+    "unreservedMana": 2240,
+    "manaRegen": 82.4,
+    "unreservedLife": 1389,
+    "lifeRegen": 27.8,
+    "spirit": 232
+   }
+  },
+  {
+   "source": "PoB2",
+   "resistance": [
+    {
+     "type": "Fire",
+     "current": 75,
+     "total": 88,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": false
+    },
+    {
+     "type": "Cold",
+     "current": 75,
+     "total": 106,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": false
+    },
+    {
+     "type": "Lightning",
+     "current": 75,
+     "total": 88,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": false
+    },
+    {
+     "type": "Chaos",
+     "current": 44,
+     "total": 44,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": true
+    }
+   ],
+   "ehp": 17657.741450834,
+   "fullDps": null,
+   "fullDpsCount": 0,
+   "maximumHits": {
+    "PhysicalMaximumHitTaken": 7683,
+    "FireMaximumHitTaken": 27132,
+    "ColdMaximumHitTaken": 27132,
+    "LightningMaximumHitTaken": 27132,
+    "ChaosMaximumHitTaken": 10023
+   },
+   "resources": {
+    "totalMana": 2240,
+    "reservedMana": 0,
+    "unreservedMana": 2240,
+    "manaRegen": 82.4,
+    "unreservedLife": 1389,
+    "lifeRegen": 27.8,
+    "spirit": 232
+   }
+  },
+  {
+   "source": "PoB2",
+   "comparison": "same settings, PoB2 UNBUFFED vs COMBAT calculation mode",
+   "scenarios": [
+    {
+     "mode": "UNBUFFED",
+     "skillDps": null,
+     "fullDps": null,
+     "averageHit": null,
+     "ehp": 15271.560173694
+    },
+    {
+     "mode": "COMBAT",
+     "skillDps": null,
+     "fullDps": null,
+     "averageHit": null,
+     "ehp": 17657.741450834
+    }
+   ]
+  }
+ ],
+ "trace": {
+  "goals": [
+   {
+    "version": 1,
+    "requirements": [
+     "单次承伤最弱的两种伤害",
+     "抗性缺口",
+     "有效生命",
+     "对比无增益和战斗状态",
+     "告诉我先补什么"
+    ]
+   }
+  ],
+  "plan": [
+   "inspect_build_health",
+   "compare_combat_scenarios",
+   "skill_check_build"
+  ],
+  "attempts": [
+   {
+    "tool": "update_goal",
+    "ok": true
+   },
+   {
+    "tool": "inspect_build_health",
+    "ok": true
+   },
+   {
+    "tool": "skill_check_build",
+    "ok": true
+   },
+   {
+    "tool": "inspect_build_health",
+    "ok": true
+   },
+   {
+    "tool": "compare_combat_scenarios",
+    "ok": true
+   }
+  ],
+  "pending": [],
+  "revised": false
+ },
+ "reason": null,
+ "status": "answered",
+ "model": "gpt-6.2-sol",
+ "snapshot": "172ef6c606311fd1c549b24da36dac2c62c4ba0b4feb00e42c50488e26306cf2",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 62071,
+ "providerError": null,
+ "requests": [
+  {
+   "ms": 7,
+   "prompt": "4ba453f5f92a1944b32f2cf3f0cee1287f3e961bf7f0ef8b3bd58badadd42522",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "update_goal",
+     "arguments": "{\"checks\":[\"inspect_build_health\",\"compare_combat_scenarios\",\"skill_check_build\"],\"requirements\":[\"单次承伤最弱的两种伤害\",\"抗性缺口\",\"有效生命\",\"对比无增益和战斗状态\",\"告诉我先补什么\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 15176,
+   "prompt": "af24656cd71b6f33cf83e0fccce876a7d3f4f6ab2d195bfb97eae4e6b405ce88",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "activate_skills",
+     "arguments": "{\"domains\":[\"check_build\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 25487,
+   "prompt": "330767311372249f339281b3808c1efcc04e40d4057df8829fc8a45297ffca11",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "skill_check_build",
+     "arguments": "{}"
+    },
+    {
+     "name": "inspect_build_health",
+     "arguments": "{}"
+    },
+    {
+     "name": "compare_combat_scenarios",
+     "arguments": "{}"
+    }
+   ]
+  },
+  {
+   "ms": 36224,
+   "prompt": "2c111bc8573467517fd738789d9cd6b27d46030eefc0029734a12d0dea065035",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c"
+  }
+ ],
+ "assessment": {
+  "id": "bfdad72f",
+  "sample": "original",
+  "engine": "host",
+  "round": 2,
+  "question": 2,
+  "status": "answered",
+  "seconds": 62.07,
+  "requests": 4,
+  "score": "0011",
+  "review": "漏无增益火抗，承伤排序和补强顺序合理",
+  "replay": false
+ }
+}

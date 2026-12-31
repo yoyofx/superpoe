@@ -1,0 +1,213 @@
+.kw-shell .desk dialog.bd-picker {
+  margin: auto;
+  width: min(520px, 94vw);
+  max-height: 90vh;
+  padding: 0;
+  overflow: auto;
+  color: #eee;
+  background: linear-gradient(145deg, #1c1c1c, #101010 60%);
+  border: 1px solid #ffffff24;
+  border-radius: 20px;
+  box-shadow:
+    0 28px 90px #000c,
+    inset 0 1px #ffffff0a;
+  font-size: 14px;
+  scrollbar-width: thin;
+}
+.bd-picker::backdrop {
+  background: #000a;
+  backdrop-filter: blur(4px);
+}
+.bd-picker-box {
+  padding: 21px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bd-picker-box :is(.bd-picker-head, .bd-picker-switch, .bd-picker-find, .bd-picker-foot, small) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.kw-shell .desk .bd-picker-box button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  padding: 6px 10px;
+  color: #ccc;
+  font-size: 14px;
+  cursor: pointer;
+}
+.kw-shell .desk .bd-picker-box button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.kw-shell .desk .bd-picker-box button:enabled:hover {
+  background: #ffffff0c;
+  color: white;
+  border-color: #ffffff1c;
+}
+.bd-picker-box svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.bd-picker-head > svg {
+  width: 22px;
+  height: 22px;
+  color: #edc78c;
+}
+.bd-picker-head strong {
+  font-size: 18px;
+  font-weight: 600;
+  margin-right: auto;
+}
+.bd-picker-box small,
+.bd-picker-box time {
+  color: #aaa;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.bd-picker-box > small {
+  margin-top: -10px;
+  font-size: 13px;
+}
+.bd-picker-switch {
+  background: #090909;
+  border-radius: 13px;
+  border: 1px solid #ffffff16;
+  padding: 4px;
+}
+.kw-shell .desk .bd-picker-switch button {
+  flex: 1;
+  min-height: 36px;
+}
+.kw-shell .desk .bd-picker-switch button[aria-pressed='true'] {
+  color: #f2ce92;
+  background: linear-gradient(#332e25, #25221e);
+  border-color: #dcb27255;
+  box-shadow: 0 2px 9px #0006;
+}
+.bd-picker-switch span {
+  background: #ffffff12;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.kw-shell .desk .bd-picker-box textarea,
+.bd-picker-find {
+  background: #090909;
+  border: 1px solid #ffffff20;
+  border-radius: 12px;
+  padding: 11px 13px;
+  color: #aaa;
+}
+.kw-shell .desk .bd-picker-box textarea {
+  resize: vertical;
+  min-height: 130px;
+  max-height: 39vh;
+  color: white;
+  font: 13px/1.5 monospace;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.kw-shell .desk .bd-picker-find input {
+  outline: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: white;
+  box-shadow: none;
+}
+.kw-shell .desk .bd-picker-box :is(textarea:focus, button:focus-visible, .bd-picker-find:focus-within) {
+  border-color: #eac78999;
+  box-shadow: 0 0 0 3px #ebc2860d;
+}
+.bd-picker-rows {
+  max-height: min(320px, 40vh);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.kw-shell .desk .bd-picker-rows button {
+  width: 100%;
+  text-align: left;
+  gap: 12px;
+  padding: 10px 8px;
+  justify-content: flex-start;
+}
+.kw-shell .desk .bd-picker-rows button:enabled:hover {
+  border-color: #ebc9913d;
+  background: #edc27b0c;
+  color: #ffdda1;
+}
+.bd-picker-mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 42px;
+  flex: none;
+  background: #ecca8410;
+  color: #e5c591;
+  border-radius: 11px;
+  font-size: 12px;
+}
+.bd-picker-title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+.bd-picker-title > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bd-picker-title strong {
+  font-size: 15px;
+  font-weight: 550;
+  color: #eee;
+}
+.bd-picker-foot {
+  border-top: 1px solid #ffffff18;
+  padding-top: 14px;
+  justify-content: space-between;
+}
+.bd-picker-foot input[hidden] {
+  display: none;
+}
+.kw-shell .desk .bd-picker-foot button:first-of-type {
+  border-color: #ffffff21;
+  background: #ffffff06;
+}
+.kw-shell .desk .bd-picker-foot button.bd-picker-submit {
+  background: #edcb94;
+  color: #22190b;
+  font-weight: 600;
+}
+.kw-shell .desk .bd-picker-foot button.bd-picker-submit:enabled:hover {
+  background: #ffdda6;
+  color: #171410;
+}
+.bd-picker-box [role='alert'] {
+  color: #ffab99;
+  margin: 0;
+}
+@media (max-width: 450px) {
+  .bd-picker-box {
+    padding: 13px;
+  }
+  .bd-picker-box time,
+  .bd-picker-foot small {
+    display: none;
+  }
+}

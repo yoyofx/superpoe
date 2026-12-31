@@ -384,7 +384,22 @@ function rewriteOptionalChaining(source: string): string {
         const baseText = rewriteOptionalChaining(source.slice(baseStart, index).trim())
         let suffix = ''
         let endIndex = index + 2
-        if (source[endIndex] === '[') {
+        if (source[endIndex] === ':') {
+          // PoB 0.28 uses obj?.:method(). Keep the call inside the nil guard.
+          const method = /^:\w+\s*\(/.exec(source.slice(endIndex))
+          if (!method) {
+            index += 2
+            continue
+          }
+          const open = endIndex + method[0].length - 1
+          const close = findMatchingCloseBracket(source, open, '(', ')')
+          if (close < 0) {
+            index += 2
+            continue
+          }
+          suffix = method[0] + rewriteOptionalChaining(source.slice(open + 1, close)) + ')'
+          endIndex = close + 1
+        } else if (source[endIndex] === '[') {
           const close = findMatchingCloseBracket(source, endIndex, '[', ']')
           if (close < 0) {
             index += 2
@@ -565,6 +580,9 @@ function rewriteContinueStatements(source: string): string {
 
 export function applyBrowserCompatibility(path: string, source: string): string {
   let patched = source
+  if (path === 'Classes/Item.lua' || path === 'Modules/CalcOffence.lua') {
+    patched = patched.replace(/^([ \t]*)const (?=\w+(?:,\s*\w+)*\s*=)/gm, '$1local ')
+  }
   if (path === 'Classes/TradeHelpers.lua') {
     for (const [original, replacement] of TRADE_HELPERS_PATCHES) {
       if (!patched.includes(original)) throw new Error(`Browser compatibility patch no longer matches: ${path}`)

@@ -1,0 +1,310 @@
+{
+ "text": "找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。",
+ "answer": null,
+ "events": [
+  {
+   "checks": [
+    "resolve_damage_basis",
+    "compare_supports"
+   ],
+   "pending": [
+    "resolve_damage_basis",
+    "compare_supports"
+   ],
+   "requirements": [
+    "当前武器组里实测伤害最高的技能组",
+    "对比普通战斗和打首领时的输出",
+    "逐颗移除辅助",
+    "给出伤害和耗蓝依据"
+   ]
+  },
+  {
+   "loaded": [
+    "damage",
+    "supports"
+   ],
+   "available": [
+    "update_goal",
+    "design_build",
+    "probe_modifier",
+    "skill_explain_build",
+    "skill_check_build",
+    "compare_supports",
+    "resolve_damage_basis",
+    "evaluate_passive_path",
+    "plan_passives",
+    "plan_growth",
+    "plan_refunds",
+    "get_build_summary",
+    "get_skill_breakdown",
+    "get_damage_structure",
+    "inspect_build_health",
+    "compare_combat_scenarios",
+    "compare_affix_investment",
+    "find_build_passive",
+    "inspect_equipped_item",
+    "list_build_gems",
+    "evaluate_equipment_removal",
+    "prepare_trade_query",
+    "optimize_build"
+   ]
+  },
+  {
+   "status": "trial",
+   "basisHandle": "basis-1",
+   "autoBasis": {
+    "groupId": "xml:1:7",
+    "name": "Firestorm",
+    "source": "trial",
+    "dps": 11704.79,
+    "mode": "COMBAT",
+    "ranking": [
+     {
+      "groupId": "xml:1:7",
+      "name": "Firestorm",
+      "source": "trial",
+      "dps": 11704.79,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:10",
+      "name": "Spark",
+      "source": "trial",
+      "dps": 4838.7593266071,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:15",
+      "name": "Orb of Storms",
+      "source": "trial",
+      "dps": 3188.2873125,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:5",
+      "name": "Power Siphon",
+      "source": "trial",
+      "dps": 3013.8772857143,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:2",
+      "name": "Power Siphon",
+      "source": "trial",
+      "dps": 2471.0974107143,
+      "mode": "COMBAT"
+     },
+     {
+      "groupId": "xml:1:14",
+      "name": "Frost Bomb",
+      "source": "trial",
+      "dps": 1659.6439393939,
+      "mode": "COMBAT"
+     }
+    ],
+    "attempted": 17,
+    "total": 17
+   },
+   "groupId": "xml:1:7",
+   "mode": "COMBAT",
+   "weaponSet": 1,
+   "objective": "SkillDPS",
+   "parent": "base",
+   "choices": [
+    {
+     "id": "xml:1:1",
+     "label": "Elemental Storm",
+     "full": false
+    },
+    {
+     "id": "xml:1:2",
+     "label": "Power Siphon",
+     "full": false
+    },
+    {
+     "id": "xml:1:3",
+     "label": "Pinnacle of Power",
+     "full": false
+    },
+    {
+     "id": "xml:1:4",
+     "label": "Purity of Fire",
+     "full": false
+    },
+    {
+     "id": "xml:1:5",
+     "label": "Power Siphon",
+     "full": false
+    },
+    {
+     "id": "xml:1:6",
+     "label": "Pinnacle of Power",
+     "full": false
+    },
+    {
+     "id": "xml:1:7",
+     "label": "Firestorm",
+     "full": false
+    },
+    {
+     "id": "xml:1:8",
+     "label": "Cast on Elemental Ailment",
+     "full": false
+    },
+    {
+     "id": "xml:1:9",
+     "label": "Trinity",
+     "full": false
+    },
+    {
+     "id": "xml:1:10",
+     "label": "Spark",
+     "full": false
+    },
+    {
+     "id": "xml:1:11",
+     "label": "Cast on Critical",
+     "full": false
+    },
+    {
+     "id": "xml:1:12",
+     "label": "Charge Regulation",
+     "full": false
+    },
+    {
+     "id": "xml:1:13",
+     "label": "Siphon Elements",
+     "full": false
+    },
+    {
+     "id": "xml:1:14",
+     "label": "Frost Bomb",
+     "full": false
+    },
+    {
+     "id": "xml:1:15",
+     "label": "Orb of Storms",
+     "full": false
+    },
+    {
+     "id": "xml:1:16",
+     "label": "Mana Remnants",
+     "full": false
+    },
+    {
+     "id": "xml:1:17",
+     "label": "Elemental Storm",
+     "full": false
+    }
+   ],
+   "values": {
+    "TotalEHP": 5031.0363050521,
+    "Life": 1293,
+    "EnergyShield": 972,
+    "Mana": 1530,
+    "Armour": 873,
+    "Evasion": 1107,
+    "FireResist": 75,
+    "ColdResist": 75,
+    "LightningResist": 75,
+    "ChaosResist": 44,
+    "FullDPS": null,
+    "SkillDPS": 11704.79
+   },
+   "actor": "player",
+   "source": "skill",
+   "contributors": []
+  }
+ ],
+ "trace": {
+  "goals": [
+   {
+    "version": 1,
+    "requirements": [
+     "当前武器组里实测伤害最高的技能组",
+     "对比普通战斗和打首领时的输出",
+     "逐颗移除辅助",
+     "给出伤害和耗蓝依据"
+    ]
+   }
+  ],
+  "plan": [
+   "resolve_damage_basis",
+   "compare_supports"
+  ],
+  "attempts": [
+   {
+    "tool": "update_goal",
+    "ok": true
+   },
+   {
+    "tool": "resolve_damage_basis",
+    "ok": true
+   }
+  ],
+  "pending": [
+   "compare_supports"
+  ],
+  "revised": false
+ },
+ "reason": "timeout",
+ "status": "timeout",
+ "model": "gpt-6.2-sol",
+ "snapshot": "16ff9979beae3ddfe8ecdea2d4980c3f149b8ac809799c4537dcab65b8bb3ad9",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 100010,
+ "providerError": "TimeoutError",
+ "requests": [
+  {
+   "ms": 4,
+   "prompt": "4e6530acd45fc6e567b02487b91a30b047b8742249ebe9e0906d164850f53cd9",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "update_goal",
+     "arguments": "{\"checks\":[\"resolve_damage_basis\",\"compare_supports\"],\"requirements\":[\"当前武器组里实测伤害最高的技能组\",\"对比普通战斗和打首领时的输出\",\"逐颗移除辅助\",\"给出伤害和耗蓝依据\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 13850,
+   "prompt": "b4b334091c18c53b7c4ba8aac80b1ed3f525d62fba5414a5fafbc48edac4dd71",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "activate_skills",
+     "arguments": "{\"domains\":[\"damage\",\"supports\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 15602,
+   "prompt": "a54cc76e6abd8f484cbca52b9a614e4235584ee385622d4bc35bc5c4a86548ed",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7",
+   "calls": [
+    {
+     "name": "resolve_damage_basis",
+     "arguments": "{\"scope\":\"highest\"}"
+    }
+   ]
+  },
+  {
+   "ms": 63052,
+   "prompt": "69ad1c9bd3135ca8f9e048d9986da05835faad898255999bb3ff5f38718d0ea7",
+   "schema": "78bb8b7031230be135d8973bfd5199280fc70297ad609802e15594b948cf58a7"
+  }
+ ],
+ "assessment": {
+  "id": "47a08499",
+  "sample": "control",
+  "engine": "pi",
+  "round": 3,
+  "question": 4,
+  "status": "timeout",
+  "seconds": 100.01,
+  "requests": 4,
+  "score": "----",
+  "review": "TimeoutError",
+  "replay": false
+ }
+}

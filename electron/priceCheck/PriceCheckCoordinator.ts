@@ -433,6 +433,7 @@ export class PriceCheckCoordinator {
       this.set({
         ...this.state,
         phase: 'results',
+        listingsFetchedAt: Date.now(),
         listings,
         search: { ...context.search, contextId: context.id, page: safePage, pageCount },
       })

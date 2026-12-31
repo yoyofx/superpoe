@@ -1,0 +1,11 @@
+{
+  "total": 362,
+  "score": 90.5,
+  "critical": 0,
+  "passed": true,
+  "status": {
+    "answered": 100
+  },
+  "median": "15.3 秒",
+  "p95": "53.5 秒"
+}

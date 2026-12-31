@@ -1,3 +1,4 @@
+import { entityKinds } from '../../../types/agentKnowledge.js'
 import { createAgentToolRegistry, defineAgentTool, type AgentToolSchema, type RegisteredAgentTool } from '../toolRegistry.js'
 
 type InvokeTool = (name: string, args: string) => unknown
@@ -31,7 +32,8 @@ export function createAgentSkillRegistry({ toolSchemas, invokeTool, signal, know
     parse: (input: Record<string, unknown>) => T | undefined,
     run: (input: T, call: (tool: string, args: Record<string, unknown>) => Promise<unknown>) => Promise<unknown>,
   ) {
-    if (!requiredTools.every((name) => available.has(name))) return
+    const optional=(name:string)=>definition.name===AGENT_SKILLS.explainBuild&&name==='lookup_game_knowledge'
+    if (!requiredTools.every((name) => available.has(name)||optional(name))) return
     skills.push(defineAgentTool({ ...definition, description: '' }, parse, (input) => run(input, async (tool, args) => {
       signal.throwIfAborted()
       if (!requiredTools.includes(tool)) throw new Error(`Undeclared skill tool: ${tool}`)
@@ -44,18 +46,54 @@ export function createAgentSkillRegistry({ toolSchemas, invokeTool, signal, know
   const topicParam = { type: 'string', enum: knowledgeTopics }
   const validTopic = (topic: unknown): topic is string => typeof topic === 'string' && knowledgeTopics.includes(topic)
 
-  register({
+  const local = available.has('search_entities') && available.has('get_entity')
+  const online = available.has('lookup_game_knowledge') && available.has('search_poe2db')
+  type KnowledgeResult = {
+    error?: string
+    description?: string
+    items?: {ref:string; title:string; english:string; entityId:string}[]
+    results?: unknown[]
+  }
+  if (local || online) register({
     name: AGENT_SKILLS.knowledge,
-    parameters: { type: 'object', properties: { topic: topicParam, query: shortText }, additionalProperties: false },
-  }, ['lookup_game_knowledge', 'search_poe2db'], (args) => {
-    const { topic, query } = args
-    if (Object.keys(args).some((key) => key !== 'topic' && key !== 'query')) return undefined
-    if ((topic !== undefined && !validTopic(topic)) || (query !== undefined && !validText(query)) || (!topic && !query)) return undefined
-    return { topic, query: query?.trim() }
-  }, async ({ topic, query }, call) => {
-    const article = topic ? await call('lookup_game_knowledge', { topic }) : undefined
-    if (article && typeof article === 'object' && 'description' in article && typeof article.description === 'string' && article.description.trim()) return { article }
-    return { article, catalog: await call('search_poe2db', { query: query ?? topic?.replace(/_/g, ' ') }) }
+    parameters: { type: 'object', properties: {
+      query: shortText, topic: topicParam,
+      ...(local ? { ref: shortText, kind: { enum: entityKinds } } : {}),
+    }, additionalProperties: false },
+  }, [...(local ? ['search_entities', 'get_entity'] : []), ...(online ? ['lookup_game_knowledge', 'search_poe2db'] : [])], (args) => {
+    const { topic, query, ref, kind } = args
+    if (Object.keys(args).some(key => !['topic','query','ref','kind'].includes(key))) return
+    if (ref !== undefined || kind !== undefined) {
+      if (!local || (kind !== undefined && !entityKinds.some(k => k === kind))) return
+      if (ref !== undefined && (!validText(ref) || query !== undefined || topic !== undefined || kind !== undefined)) return
+    }
+    if ((topic !== undefined && !validTopic(topic)) || (query !== undefined && !validText(query)) || (!topic && !query && !ref)) return
+    return { topic, query: query?.trim(), ref, kind }
+  }, async ({ topic, query, ref, kind }, call) => {
+    const term = query ?? topic?.replace(/_/g, ' ')
+    let localError: string | undefined
+    if (local) {
+      if (ref) return call('get_entity', { ref })
+      const found = await call('search_entities', { query: term, kind }) as KnowledgeResult
+      if (found.error && found.error !== 'catalog_unavailable') return found
+      localError = found.error
+      if (found.items?.length) {
+        const matches = found.items.filter(row => [row.title,row.english,row.entityId].some(v => v?.toLowerCase() === term?.toLowerCase()))
+        if (matches.length !== 1) return { ...found, partial:true, hint:'Check candidate identities and use ref for details.' }
+        const detail = await call('get_entity', { ref:matches[0].ref }) as KnowledgeResult
+        if (detail.error) return { ...detail, candidates:matches }
+        if (detail.items?.length) return detail
+        return { ...found, partial:true, hint:'Detail unavailable. Only summaries verified.' }
+      }
+      if (!online) return found
+    }
+    const article = topic ? await call('lookup_game_knowledge', { topic }) as KnowledgeResult : undefined
+    if (article?.description?.trim()) return { article }
+    if (article?.error === 'tool_budget_exceeded') return article
+    const catalog = await call('search_poe2db', { query:term }) as KnowledgeResult
+    if (catalog.error) return { article, catalog, error:catalog.error }
+    if (!catalog.results?.length && (localError || article?.error)) return {article,catalog,error:localError ?? article?.error}
+    return { article, catalog }
   })
 
   register({
@@ -78,7 +116,7 @@ export function createAgentSkillRegistry({ toolSchemas, invokeTool, signal, know
     const summary = await call('get_build_summary', { metrics: focus === 'attack' ? ['FullDPS'] : defenseMetrics })
     const skills = focus === 'attack' ? await call('get_skill_breakdown', skill ? { query: skill } : {}) : undefined
     const investment = probe ? await call('compare_affix_investment', { dimension: focus, query: probe }) : undefined
-    const mechanic = topic ? await call('lookup_game_knowledge', { topic }) : undefined
+    const mechanic = topic && available.has('lookup_game_knowledge') ? await call('lookup_game_knowledge', { topic }) : undefined
     return { summary, skills, investment, mechanic }
   })
 

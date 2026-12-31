@@ -13,15 +13,15 @@ html:has(.pc-shell), body:has(.pc-shell), #root:has(.pc-shell) { width: 100%; he
 .pc-source-item .equipment-weapon-stats { flex: 0 0 auto; margin: 0; padding: 0; gap: 7px; border: 0; font-size: 11.5px; }
 .pc-source-item .equipment-weapon-stats b { font-size: 10.5px; }
 .pc-source-item .equipment-weapon-stats strong { font-size: 11.5px; }
-.pc-shell select,.pc-shell input { min-width: 0; height: 32px; box-sizing: border-box; border: 1px solid #1d1d1d; border-radius: 2px; background: #020202; color: #c4c4c4; padding: 0 8px; font-size: 13px; }
+.pc-shell select,.pc-shell input:not([type=range]) { min-width: 0; height: 32px; box-sizing: border-box; border: 1px solid #1d1d1d; border-radius: 2px; background: #020202; color: #c4c4c4; padding: 0 8px; font-size: 13px; }
 .pc-filter-summary { min-height: 38px; flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 8px 4px 12px; border: 0; border-bottom: 1px solid #171717; background: #040404; color: #a1a1a1; }
 .pc-filter-summary-toggle { min-width: 0; align-self: stretch; flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
 .pc-filter-summary-toggle:hover { color: #c5c5c5; }
 .pc-filter-summary-toggle svg { flex: 0 0 auto; width: 16px; transition: transform .15s; }.pc-filter-summary-toggle svg.open { transform: rotate(180deg); }
 .pc-secondary-filter-summary { min-height: 32px; width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border: 0; border-bottom: 1px solid #141414; background: #040404; color: #8c8c8c; font-size: 12px; text-align: left; }.pc-secondary-filter-summary:hover { background: #070707; color: #bdbdbd; }.pc-secondary-filter-summary svg { width: 15px; transition: transform .15s; }.pc-secondary-filter-summary svg.open { transform: rotate(180deg); }
 .pc-secondary-filters { border-bottom: 1px solid #191919; background: rgba(2, 2, 2, .62); }
-.pc-filters { min-height: 0; flex: 0 0 280px; height: 280px; box-sizing: border-box; overflow: auto; }.pc-properties { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid #151515; }.pc-properties label { display: flex; align-items: center; gap: 7px; }.pc-properties input[type=checkbox],.pc-modifier input[type=checkbox] { width: 16px; height: 16px; accent-color: #9b9b9b; }.pc-properties>div,.pc-modifier>div { display: grid; grid-template-columns: 76px 76px; gap: 6px; }
-.pc-modifier { min-height: 46px; display: grid; grid-template-columns: minmax(0,1fr) minmax(140px,154px); align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #141414; }.pc-modifier label { min-width: 0; display: flex; align-items: flex-start; gap: 7px; }.pc-modifier-copy { min-width: 0; display: grid; grid-template-columns: 56px minmax(0,1fr); align-items: center; gap: 0 7px; }.pc-modifier-copy>span { min-width: 0; align-self: center; overflow-wrap: anywhere; color: #cdcdcd; font-size: 11px; line-height: 1.35; }.pc-modifier-source { justify-self: start; align-self: center; min-width: 46px; box-sizing: border-box; padding: 2px 4px; border: 1px solid #1f1f1f; border-radius: 2px; background: rgba(255, 255, 255, 0.014); color: #b3b3b3; font-size: 10.5px; font-weight: 500; font-style: normal; line-height: 1.35; text-align: center; white-space: nowrap; }.pc-modifier-source.source-rune { border-color: #323232; color: #cecece; }.pc-modifier-source.source-enchant { border-color: #303030; color: #cacaca; }.pc-modifier-source.source-implicit { border-color: #838383; color: #c5c5c5; }.pc-modifier-source.source-explicit { border-color: #2a2a2a; color: #bbbbbb; }.pc-modifier.unavailable { opacity: .45; }.pc-modifier small { justify-self: end; color: #757575; }
+.pc-filters { min-height: 0; flex: 0 0 280px; height: 280px; box-sizing: border-box; overflow: auto; }.pc-properties { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid #151515; }.pc-properties label { display: flex; align-items: center; gap: 7px; }.pc-properties input[type=checkbox],.pc-modifier input[type=checkbox] { width: 16px; height: 16px; accent-color: #9b9b9b; }.pc-properties>div { display: grid; grid-template-columns: 76px 76px; gap: 6px; }
+.pc-modifier { min-height: 46px; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #141414; }.pc-modifier label { min-width: 0; display: flex; align-items: flex-start; gap: 7px; }.pc-modifier-copy { min-width: 0; display: grid; grid-template-columns: 56px minmax(0,1fr); align-items: center; gap: 0 7px; }.pc-modifier-copy>span { min-width: 0; align-self: center; overflow-wrap: anywhere; color: #cdcdcd; font-size: 11px; line-height: 1.35; }.pc-modifier-source { justify-self: start; align-self: center; min-width: 46px; box-sizing: border-box; padding: 2px 4px; border: 1px solid #1f1f1f; border-radius: 2px; background: rgba(255, 255, 255, 0.014); color: #b3b3b3; font-size: 10.5px; font-weight: 500; font-style: normal; line-height: 1.35; text-align: center; white-space: nowrap; }.pc-modifier-source.source-rune { border-color: #323232; color: #cecece; }.pc-modifier-source.source-enchant { border-color: #303030; color: #cacaca; }.pc-modifier-source.source-implicit { border-color: #838383; color: #c5c5c5; }.pc-modifier-source.source-explicit { border-color: #2a2a2a; color: #bbbbbb; }.pc-modifier.unavailable { opacity: .45; }.pc-modifier small { justify-self: end; color: #757575; }
 .pc-weighted-hint { margin: 8px; padding: 8px 10px; border: 1px solid #282828; background: rgba(25, 25, 25, .22); color: #bdbdbd; font-size: 10px; line-height: 1.45; }
 .pc-summary-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 5px; }
 .pc-summary-actions button { height: 28px; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid #828282; background: #0d0d0d; color: #d9d9d9; font: inherit; white-space: nowrap; }
@@ -35,10 +35,7 @@ html:has(.pc-shell), body:has(.pc-shell), #root:has(.pc-shell) { width: 100%; he
 .pc-shell button { cursor: pointer; }.pc-shell button:disabled { opacity: .45; cursor: default; }
 .pc-guided-error strong { display: block; color: #e29691; font-size: 12px; }.pc-guided-error p { margin: 5px 0 2px; color: #d08a85; line-height: 1.45; }.pc-error-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 5px; }.pc-error-actions button { min-height: 28px; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid #8b524e; background: #2b1c1b; color: #e29691; font-size: 11px; }.pc-error-actions button:hover:not(:disabled) { border-color: #b3736e; background: #38201e; }.pc-error-actions button svg { width: 14px; height: 14px; }.pc-error-actions small { color: #ad736f; font-size: 10px; }
 .pc-diagnostic-error strong { display: block; color: #e29691; font-size: 12px; }.pc-diagnostic-error p { margin: 5px 0 3px; color: #d08a85; line-height: 1.45; }.pc-diagnostic-error small { display: block; color: #ad736f; line-height: 1.45; overflow-wrap: anywhere; }
-.pc-modifier>.pc-range-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.pc-range-field { min-width: 0; display: block !important; }
-.pc-range-field input { min-width: 0; width: 100%; height: 32px; padding-left: 8px; padding-right: 6px; font-size: 13px; }
-.pc-range-field input::placeholder { color: #7f7f7f; opacity: 1; }
+.pc-modifier .pc-modifier-alternatives { display: block; color: #a6b6ca; font-size: 11px; }
 
 .pc-xiletrade-panel { margin: 8px; border: 1px solid #1a1a1a; background: rgba(4, 4, 4, .72); }
 .pc-xiletrade-panel > header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 7px 9px; border-bottom: 1px solid #191919; }
@@ -116,10 +113,9 @@ html:has(.pc-detail-shell), body:has(.pc-detail-shell), #root:has(.pc-detail-she
 .pc-detail-action-error { color: #d68b86; font-size: 11px; }
 
 @media (max-width: 720px) {
-  .pc-modifier { grid-template-columns: minmax(0, 1fr) minmax(132px, 146px); gap: 8px; padding-left: 8px; padding-right: 8px; }
+  .pc-modifier { gap: 8px; padding-left: 8px; padding-right: 8px; }
   .pc-modifier-copy { grid-template-columns: 56px minmax(0, 1fr); gap: 0 6px; }
   .pc-modifier-source { min-width: 48px; padding-left: 3px; padding-right: 3px; font-size: 10px; }
-  .pc-range-field input { height: 32px; }
   .pc-results { display: flex; flex-direction: column; }
 }
 
@@ -142,7 +138,7 @@ html:has(.pc-detail-shell), body:has(.pc-detail-shell), #root:has(.pc-detail-she
 .pc-shell .pc-filter-summary-toggle { font-size: 13px; }
 .pc-shell .pc-results > header { font-size: 13px; color: #b0b0b0; }
 .pc-shell .pc-listing-main > b { font-size: 13.5px; }
-.pc-shell select, .pc-shell input, .pc-range-field input { font-size: 13px; }
+.pc-shell select, .pc-shell input { font-size: 13px; }
 .pc-shell .pc-source-item .equipment-weapon-stats { font-size: 11.5px; }
 .pc-shell .pc-source-item .equipment-weapon-stats b { font-size: 10.5px; }
 .pc-shell .pc-source-item .equipment-weapon-stats strong { font-size: 11.5px; }
@@ -185,7 +181,7 @@ body:has(.pc-detail-shell),
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045);
 }
 .pc-shell select,
-.pc-shell input,
+.pc-shell input:not([type=range]),
 .pc-xiletrade-panel select,
 .pc-xiletrade-panel input,
 .pc-detail-content select,
@@ -196,14 +192,14 @@ body:has(.pc-detail-shell),
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, .66);
 }
 .pc-shell select:hover,
-.pc-shell input:hover:not(:focus),
+.pc-shell input:not([type=range]):hover:not(:focus),
 .pc-xiletrade-panel select:hover,
 .pc-xiletrade-panel input:hover:not(:focus) {
   border-color: #717171;
   background: #0b0b0b;
 }
 .pc-shell select:focus,
-.pc-shell input:focus,
+.pc-shell input:not([type=range]):focus,
 .pc-xiletrade-panel select:focus,
 .pc-xiletrade-panel input:focus {
   border-color: #8e8e8e;

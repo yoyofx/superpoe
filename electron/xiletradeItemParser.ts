@@ -4,12 +4,21 @@ import type {
   ParsedItemModifierEvidence,
 } from '../src/types/market.js'
 
-export const XILETRADE_UPSTREAM_COMMIT = '567db52d78b9c193b39b35c3ad485b59de30e79f'
+export const XILETRADE_UPSTREAM_COMMIT = '7f3041dcc4631f704f7387263054bc3f8edb2dc6'
 
 export interface CanonicalStatMatch {
   canonicalText: string
+  sourceLocale?: LibraryTextLocale
   queryStatId?: string
   candidateStatIds?: string[]
+  matchAnyCandidate?: boolean
+  tradeValue?: number | null
+}
+
+export function modifierTextLocale(text: string, preferred: LibraryTextLocale = 'en'): LibraryTextLocale {
+  if (/[\uac00-\ud7af]/u.test(text)) return 'ko-KR'
+  if (/[\u3400-\u9fff]/u.test(text)) return preferred === 'zh-TW' ? preferred : 'zh-CN'
+  return 'en'
 }
 
 export interface XiletradeItemParserLanguage {
@@ -61,6 +70,11 @@ interface ParsedModifier {
   implicit: boolean
 }
 
+export function parsedTradeValue(evidence: ParsedItemModifierEvidence): { tradeValue?: number } {
+  const tradeValue = evidence.tradeValue === undefined ? evidence.currentValues[0] : evidence.tradeValue
+  return tradeValue == null ? {} : { tradeValue }
+}
+
 /** Merge parser evidence into the Lua-normalized display projection. */
 export function applyXiletradeParseEvidence(view: CanonicalItemView, evidence: ItemParseEvidence | undefined): CanonicalItemView {
   if (!evidence) return view
@@ -80,9 +94,10 @@ export function applyXiletradeParseEvidence(view: CanonicalItemView, evidence: I
       ...modifier,
       group: parsed.group,
       sourceTags: parsed.sourceTags,
+      ...(parsed.affixKind ? { affixKind: parsed.affixKind } : {}),
       localized: { ...modifier.localized, [parsed.original.locale]: parsed.original.displayText },
       tradeStatIds: [...new Set(statIds)],
-      ...(parsed.currentValues[0] != null ? { tradeValue: parsed.currentValues[0] } : {}),
+      ...parsedTradeValue(parsed),
     }
   }
   return view
@@ -160,7 +175,7 @@ function splitCompactClipboardSections(lines: string[]): string[][] {
 }
 
 export function applyXiletradeParsingRules(value: string, rules: XiletradeParsingRule[] = []): string {
-  let result = value
+  const result = value
   for (const rule of rules) {
     if (rule.disabled || !rule.old || !rule.new || (rule.replace !== 'equals' && rule.replace !== 'contains')) continue
     let captures = 0
@@ -170,22 +185,28 @@ export function applyXiletradeParsingRules(value: string, rules: XiletradeParsin
     if (!match) continue
     let captureIndex = 1
     const replacement = rule.new.replace(/#/g, () => match[captureIndex++] || '#')
-    result = rule.replace === 'equals' ? replacement : result.replace(regex, replacement)
+    return rule.replace === 'equals' ? replacement : result.replace(regex, replacement)
   }
   return result
 }
 
-function numbersWithoutTierRanges(value: string): number[] {
-  return [...value
-    .replace(/\s*\(\s*[-+]?\d+(?:\.\d+)?\s*-\s*[-+]?\d+(?:\.\d+)?\s*\)/g, '')
-    .replace(/\s*\(\s*[-+]?\d+(?:\.\d+)?\s*\)/g, '')
-    .matchAll(/[-+]?\d+(?:\.\d+)?/g)]
-    .map((match) => Number(match[0]))
+// ItemModifier.ParseTierValues removes only the parenthesized spans. Spaces
+// outside them still participate in the exact and edit-distance lookups.
+export function parseTierAnnotations(value: string) {
+  const ranges: Array<{ min: number; max: number }> = []
+  let count = 0
+  const stripped = value.replace(/\(([^)]*)\)/g, (span, content: string) => {
+    if (count++ >= 10) return span
+    const match = /^\s*([+]?\d+(?:\.\d+)?)(?:\s*-\s*([-+]?\d+(?:\.\d+)?))?\s*$/.exec(content)
+    if (match) ranges.push({ min: Number(match[1]), max: Number(match[2] ?? match[1]) })
+    return ''
+  })
+  const separator = stripped.indexOf('—')
+  return { text: separator < 0 ? stripped : stripped.slice(0, separator).trim(), ranges }
 }
 
-function tierRanges(value: string): Array<{ min: number; max: number }> {
-  return [...value.matchAll(/\(\s*([-+]?\d+(?:\.\d+)?)\s*-\s*([-+]?\d+(?:\.\d+)?)\s*\)/g)]
-    .map((match) => ({ min: Number(match[1]), max: Number(match[2]) }))
+export function tierRanges(value: string) {
+  return parseTierAnnotations(value).ranges
 }
 
 function sourceTags(marker: string, rune: boolean): LibraryModifierTag[] {
@@ -225,10 +246,6 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
   const normalized = value
     .replace(/\r\n?/g, '\n')
     .replace(/[\u200B-\u200D\uFEFF]/g, '')
-    // The CN client inserts an empty placeholder before some variable unique
-    // modifiers (for example: "异能魔力 ()范围内..."). It is presentation
-    // noise, and leaving the adjacent space prevents exact catalog matching.
-    .replace(/[ \t\u3000]*\(\)[ \t\u3000]*/g, '')
     .replace(/\[([^\]|]*\|)?([^\]]+)\]/g, '$2')
     .trim()
   const separatedSections = normalized.split(CLIPBOARD_DIVIDER)
@@ -328,7 +345,9 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
   const addModifier = (originalLines: string[], marker: string, rune: boolean, match?: CanonicalStatMatch) => {
     const cleanedLines = originalLines.map((line) => line.replace(/\s*\((?:rune|符文)\)\s*$/iu, '').trim())
     const displayText = cleanedLines.join('\n')
-    const matchText = applyXiletradeParsingRules(displayText, options.parsingRules)
+    const annotations = parseTierAnnotations(displayText)
+    const currentValues = [...annotations.text.matchAll(/[-+]?\d+(?:\.\d+)?/g)].map(([value]) => Number(value))
+    const matchText = options.canonicalizeStat ? displayText : applyXiletradeParsingRules(displayText, options.parsingRules)
     const tags = sourceTags(marker, rune)
     const group = groupFor(tags)
     const resolved = match || options.canonicalizeStat?.(matchText, group, itemContext)
@@ -338,7 +357,8 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
     const fallback = cleanedLines.length === 1
       ? options.language.statToEnglish(body) || (/^[\x20-\x7e]+$/.test(body) ? body : undefined)
       : undefined
-    const englishRune = rune && options.language.locale === 'en' ? displayText : undefined
+    const sourceLocale = resolved?.sourceLocale ?? bondedMatch?.sourceLocale ?? modifierTextLocale(displayText, options.language.locale)
+    const englishRune = rune && sourceLocale === 'en' ? displayText : undefined
     const translated = englishRune || resolved?.canonicalText || bondedMatch?.canonicalText || fallback
     if (!translated && displayText) {
       unresolved.push(...originalLines)
@@ -347,30 +367,35 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
           displayOrder: parsedModifiers.length + unresolvedEvidence.length,
           group,
           sourceTags: tags.length ? tags : ['explicit'],
-          original: { locale: options.language.locale, lines: originalLines, displayText },
-          currentValues: numbersWithoutTierRanges(displayText),
-          tierRanges: tierRanges(displayText),
+          original: { locale: sourceLocale, lines: originalLines, displayText },
+          currentValues,
+          tierRanges: annotations.ranges,
           candidateStatIds: [],
           status: 'unresolved',
         })
         return
       }
     }
-    const effectText = translated || displayText
+    const effectText = resolved?.tradeValue === null && resolved.canonicalText.includes('#')
+      ? displayText : translated || displayText
     const canonicalText = bonded && translated ? `Bonded: ${effectText.replace(bondedPrefix, '')}` : effectText
     if (!canonicalText || PROPERTY_LINE.test(canonicalText)) return
     const order = parsedModifiers.length
+    const affixKind = /(?:前缀|前綴|Prefix|접두)/iu.test(marker) ? 'prefix'
+      : /(?:后缀|後綴|Suffix|접미)/iu.test(marker) ? 'suffix' : undefined
     parsedModifiers.push({
       canonicalText,
       implicit: !rune && (tags.includes('implicit') || /^Grants Skill:/i.test(canonicalText)),
       evidence: {
         displayOrder: order,
+        ...(affixKind ? { affixKind } : {}),
         group,
         sourceTags: tags.length ? tags : ['explicit'],
-        original: { locale: options.language.locale, lines: originalLines, displayText },
+        original: { locale: sourceLocale, lines: originalLines, displayText },
         canonicalText,
-        currentValues: numbersWithoutTierRanges(displayText),
-        tierRanges: tierRanges(displayText),
+        currentValues,
+        tierRanges: annotations.ranges,
+        ...(resolved?.tradeValue !== undefined ? { tradeValue: resolved.tradeValue } : {}),
         queryStatId: resolved?.queryStatId,
         candidateStatIds: resolved?.candidateStatIds || (resolved?.queryStatId ? [resolved.queryStatId] : []),
         status: resolved?.queryStatId ? 'resolved' : resolved?.candidateStatIds?.length ? 'ambiguous' : 'unresolved',
@@ -390,12 +415,17 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
     const cleanLines = candidateLines.map((line) => line.replace(/\s*\((?:rune|符文)\)\s*$/iu, '').trim())
     const tags = sourceTags(marker, rune)
     const group = groupFor(tags)
-    const multiLineText = applyXiletradeParsingRules(cleanLines.join('\n'), options.parsingRules)
-    const multiLineMatch = cleanLines.length > 1
-      ? options.canonicalizeStat?.(multiLineText, group, itemContext, cleanLines[1])
-      : undefined
-    if (multiLineMatch) addModifier(candidateLines, marker, rune, multiLineMatch)
-    else for (const line of candidateLines) addModifier([line], marker, /\((?:rune|符文)\)\s*$/iu.test(line))
+    for (let index = 0; index < candidateLines.length; index += 1) {
+      const line = candidateLines[index]
+      const next = cleanLines[index + 1]
+      const pair = next && options.canonicalizeStat?.(cleanLines[index] + '\n' + next, group, itemContext, next)
+      if (pair) {
+        addModifier(candidateLines.slice(index, index + 2), marker, rune, pair)
+        index += 1
+      } else {
+        addModifier([line], marker, /\((?:rune|符文)\)\s*$/iu.test(line))
+      }
+    }
   }
 
   for (const section of sections.slice(startSection)) {
@@ -490,10 +520,11 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
       displayOrder: modifier.evidence.displayOrder,
       group: modifier.evidence.group,
       sourceTags: modifier.evidence.sourceTags,
+      ...(modifier.evidence.affixKind ? { affixKind: modifier.evidence.affixKind } : {}),
       text: modifier.canonicalText,
       localized: { [modifier.evidence.original.locale]: modifier.evidence.original.displayText },
       tradeStatIds: unique(modifier.evidence.queryStatId ? [modifier.evidence.queryStatId] : modifier.evidence.candidateStatIds),
-      ...(modifier.evidence.currentValues[0] == null ? {} : { tradeValue: modifier.evidence.currentValues[0] }),
+      ...parsedTradeValue(modifier.evidence),
     })),
   }
 

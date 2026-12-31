@@ -26,7 +26,7 @@ describe('assistant build summary', () => {
       .mockResolvedValueOnce(response({}))
 
     expect(await readBuildEhp(snapshot, calculate)).toBe(0)
-    expect(calculate).toHaveBeenCalledWith({ xml: snapshot.xml, characterOnly: true, configOverrides: { enemyLevel: 82 } })
+    expect(calculate).toHaveBeenCalledWith({ xml: snapshot.xml, calcMode: 'COMBAT', characterOnly: false, configOverrides: { enemyLevel: 82 } })
     expect(await readBuildEhp(snapshot, calculate)).toBe(320)
     expect(await readBuildEhp(snapshot, calculate)).toBeNull()
   })

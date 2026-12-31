@@ -1,4 +1,4 @@
-import type { EquipmentLibraryEntry } from '@/types/market'
+import type { EquipmentLibraryEntry } from '../types/market.js'
 
 export type EquipmentLibrarySlotKind = 'weapon' | 'helmet' | 'gloves' | 'body' | 'boots' | 'ring' | 'amulet' | 'belt' | 'charm' | 'flask' | 'jewel'
 

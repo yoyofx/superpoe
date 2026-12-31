@@ -1,4 +1,4 @@
-export type MacroInputMode = 'keyboard' | 'controller'
+export type MacroInputMode = 'keyboard' | 'mouse'
 export type MacroDevice = MacroInputMode
 export type MacroExecutionMode = 'count' | 'continuous'
 
@@ -36,16 +36,6 @@ export interface MacroDefinition {
   steps: MacroStep[]
 }
 
-export interface VirtualGamepadStatus {
-  enabled?: boolean
-  supported: boolean
-  driver: 'vigembus' | 'none'
-  available: boolean
-  connected: boolean
-  xInputIndex?: number
-  message: string
-}
-
 export interface MacroInputFeedback {
   device: MacroDevice
   code: string
@@ -54,11 +44,11 @@ export interface MacroInputFeedback {
 }
 
 export interface MacroState {
-  version: 1
+  version: 2
   globalEnabled: boolean
   gameOnly: boolean
   macros: MacroDefinition[]
-  virtualGamepad: VirtualGamepadStatus
+  migrationWarning?: string
   capture: { mode: MacroInputMode } | null
   recording: { mode: MacroInputMode; macroId: string; steps: MacroStep[] } | null
   runningMacroIds: string[]

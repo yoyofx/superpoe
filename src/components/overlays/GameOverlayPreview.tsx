@@ -1,21 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { defaultGameRadarOutlineOpacity } from '@/types/gameRadar'
 import { gameOverlayActionFeatures, gameOverlayClickFeatures, type GameOverlayClickActions, type GameOverlayClickFeatureId, type GameOverlayToolbarVisibility } from '@/types/gameOverlays'
-import { radarDocument, toolbarDocument } from './gameOverlayDocuments'
+import { coopOverlayDocument, radarDocument, toolbarBaseWidth, toolbarDocument, toolbarGlowInset } from './gameOverlayDocuments'
 
 const closeMessage = 'close-game-overlay-preview'
-function previewToolbar(clickActions: GameOverlayClickActions, visibility?: GameOverlayToolbarVisibility) {
-  const ids = ['map-radar', 'map-timer', 'equipment-calculator', 'macros'] as const
+function previewToolbar(clickActions: GameOverlayClickActions, showCoop: boolean, visibility?: GameOverlayToolbarVisibility) {
+  const ids = ['map-radar', 'map-timer', 'controller-coop', 'equipment-calculator', 'macros'] as const
   const entries = [
     ...ids.map(id => {
       const { label, toggleLabel } = gameOverlayClickFeatures[id]
-      return { id, kind: 'status', label, text: '测试显示', tone: 'active', actionLabel: clickActions[id] === 'toggle' ? toggleLabel : `打开${label}设置` }
+      const active = id !== 'controller-coop' || showCoop
+      return { id, kind: 'status', label, text: active ? '测试显示' : '已隐藏', tone: active ? 'active' : 'off', actionLabel: clickActions[id] === 'toggle' ? toggleLabel : `打开${label}设置` }
     }),
     { id: 'market-enhancement', kind: 'action', ...gameOverlayActionFeatures['market-enhancement'] },
     { id: 'reference-browser', kind: 'action', ...gameOverlayActionFeatures['reference-browser'] },
   ]
   const visibleEntries = entries.filter(entry => visibility?.[entry.id as keyof GameOverlayToolbarVisibility] !== false);
-  return toolbarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('<script>', `<script>
+  const width = toolbarBaseWidth + 29 * visibleEntries.length + toolbarGlowInset * 2
+  const document = toolbarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('<script>', `<script>
   const previewActions = ${JSON.stringify(clickActions)};
   const previewEntries = ${JSON.stringify(visibleEntries)};
   let renderPreviewEntries;
@@ -44,6 +46,7 @@ function previewToolbar(clickActions: GameOverlayClickActions, visibility?: Game
     if (event.key === 'Escape') window.pob2OverlayToolbar.openSettings();
   });
 </script><script>`)
+  return { width, document }
 }
 
 const previewRadar = (markerScale: number, outlineOpacity: number) => radarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('</html>', `<script>
@@ -83,20 +86,23 @@ const previewRadar = (markerScale: number, outlineOpacity: number) => radarDocum
   window.addEventListener('resize', renderPreview);
 </script></html>`)
 
-export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, onOpenReferenceBrowser, onOpenMacros, clickActions, toolbarVisibility, markerScale, outlineOpacity = defaultGameRadarOutlineOpacity }: {
+export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, onOpenReferenceBrowser, onOpenMacros, onOpenControllerCoop, clickActions, toolbarVisibility, showCoop, markerScale, outlineOpacity = defaultGameRadarOutlineOpacity }: {
   onClose: () => void
   onError: (message: string) => void
   onOpenMarketEnhancement: () => void
   onOpenReferenceBrowser: () => void
   onOpenMacros: () => void
+  onOpenControllerCoop: () => void
   clickActions: GameOverlayClickActions
   toolbarVisibility?: GameOverlayToolbarVisibility
+  showCoop: boolean
   markerScale: number
   outlineOpacity?: number
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const toolbarRef = useRef<HTMLIFrameElement>(null)
-  const [visible, setVisible] = useState<Record<GameOverlayClickFeatureId, boolean>>({ 'map-radar': true, 'map-timer': true, 'equipment-calculator': true, 'macros': true })
+  const [visible, setVisible] = useState<Record<GameOverlayClickFeatureId, boolean>>({ 'map-radar': true, 'map-timer': true, 'equipment-calculator': true, 'macros': true, 'controller-coop': showCoop })
+  const toolbar = previewToolbar(clickActions, showCoop, toolbarVisibility)
   const [strip] = useState(() => localStorage.getItem('superpoe-timer-skin') === 'strip')
   const timerUrl = new URL(location.href)
   timerUrl.searchParams.set('surface', 'timer-preview')
@@ -123,12 +129,16 @@ export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, 
         onOpenReferenceBrowser()
         return
       }
-      if (id !== 'map-radar' && id !== 'map-timer' && id !== 'equipment-calculator' && id !== 'macros') return
+      if (id !== 'map-radar' && id !== 'map-timer' && id !== 'equipment-calculator' && id !== 'macros' && id !== 'controller-coop') return
       if (clickActions[id] === 'toggle') {
         setVisible(previous => ({ ...previous, [id]: !previous[id] }))
         return
       }
       dialog.close()
+      if (id === 'controller-coop') {
+        onOpenControllerCoop()
+        return
+      }
       const openSettings = id === 'map-radar' ? window.pob2GameRadar?.openSettings : id === 'map-timer' ? window.pob2Desktop?.openTimerSettings : id === 'macros' ? () => Promise.resolve(onOpenMacros()) : undefined
       const { label } = gameOverlayClickFeatures[id]
       if (!openSettings) {
@@ -140,19 +150,21 @@ export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, 
     }
     window.addEventListener('message', onPreviewMessage)
     return () => window.removeEventListener('message', onPreviewMessage)
-  }, [clickActions, onError, onOpenMarketEnhancement, onOpenMacros, onOpenReferenceBrowser])
+  }, [clickActions, onError, onOpenMarketEnhancement, onOpenMacros, onOpenControllerCoop, onOpenReferenceBrowser])
 
   return <dialog ref={dialogRef} className="game-overlay-preview" aria-labelledby="game-overlay-preview-title" onClose={onClose}>
     <header className="game-overlay-preview-heading">
       <div>
         <h2 id="game-overlay-preview-title">浮层显示测试</h2>
-        <p>示例地图 · 轮廓、路线与计时器预览</p>
+        <p>示例地图 · 轮廓、路线与计时器{visible['controller-coop'] && ' · 手柄双开状态条'}</p>
       </div>
       <form method="dialog"><button type="submit" autoFocus>结束测试</button></form>
     </header>
     <div className="game-overlay-preview-scene">
       <iframe className="game-overlay-preview-radar" title="地图雷达示例" sandbox="allow-scripts" srcDoc={previewRadar(markerScale, outlineOpacity)} hidden={!visible['map-radar']} tabIndex={-1} />
-      <iframe ref={toolbarRef} className="game-overlay-preview-toolbar" title="游戏浮层工具栏示例" sandbox="allow-scripts" srcDoc={previewToolbar(clickActions, toolbarVisibility)} />
+      <iframe ref={toolbarRef} className="game-overlay-preview-toolbar" title="游戏浮层工具栏示例" sandbox="allow-scripts" style={{ width: toolbar.width }} srcDoc={toolbar.document} />
+      {visible['controller-coop'] && <iframe className="game-overlay-preview-coop" title="手柄双开状态条示例" sandbox="allow-scripts" tabIndex={-1}
+        srcDoc={coopOverlayDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('</html>', '<script>window.setCoopStatus("A + B")</script></html>')} />}
       <iframe className={`game-overlay-preview-timer${strip ? ' is-strip' : ''}`} title="地图计时器示例" src={timerUrl.href} hidden={!visible['map-timer']} tabIndex={-1} />
     </div>
   </dialog>

@@ -1,0 +1,276 @@
+{
+ "text": "那如果我再升5级，应该怎么规划天赋点呢？",
+ "answer": "建议这5级全部按当前 Firestorm 的法术伤害路线投入，结果最好：\n\n- 96级：Spell Damage，+10% increased Spell Damage\n- 97级：Spell Damage，+10% increased Spell Damage\n- 98级：Mana Regeneration，+10% increased Mana Regeneration Rate\n- 99级：Mana Regeneration，+10% increased Mana Regeneration Rate\n- 100级：Raw Power，+20% increased Spell Damage、+10 Intelligence\n\n规划结果：\n\n- 共使用5点，剩余0点\n- 单纯升级、不点天赋：生命从1293到1353，EHP从5031.04到5178.58；Firestorm伤害不变\n- 按上述路线：Firestorm COMBAT 伤害从11704.79提升到16389.25\n- 最终生命1353，能量护盾972，法力1582\n- 三元素抗性仍为75%，混沌抗性44%\n\n这是在10个候选规划中，以 Firestorm 的 SkillDPS 为目标选出的路线；没有进行全技能 Full DPS 比较。",
+ "events": [
+  {
+   "checks": [
+    "plan_growth"
+   ],
+   "pending": [
+    "plan_growth"
+   ],
+   "requirements": [
+    "再升5级",
+    "应该怎么规划天赋点"
+   ]
+  },
+  {
+   "loaded": [
+    "passives"
+   ],
+   "available": [
+    "update_goal",
+    "design_build",
+    "probe_modifier",
+    "skill_explain_build",
+    "skill_check_build",
+    "compare_supports",
+    "resolve_damage_basis",
+    "evaluate_passive_path",
+    "plan_passives",
+    "plan_growth",
+    "plan_refunds",
+    "get_build_summary",
+    "get_skill_breakdown",
+    "get_damage_structure",
+    "inspect_build_health",
+    "compare_combat_scenarios",
+    "compare_affix_investment",
+    "find_build_passive",
+    "inspect_equipped_item",
+    "list_build_gems",
+    "evaluate_equipment_removal",
+    "prepare_trade_query"
+   ]
+  },
+  {
+   "from": 95,
+   "autoBasis": {
+    "groupId": "xml:1:7",
+    "name": "Firestorm",
+    "source": "trial",
+    "dps": 11704.79,
+    "mode": "COMBAT"
+   },
+   "tested": 10,
+   "steps": [
+    {
+     "level": 96,
+     "node": "4739",
+     "remaining": 0
+    },
+    {
+     "level": 97,
+     "node": "18845",
+     "remaining": 0
+    },
+    {
+     "level": 98,
+     "node": "55807",
+     "remaining": 0
+    },
+    {
+     "level": 99,
+     "node": "6686",
+     "remaining": 0
+    },
+    {
+     "level": 100,
+     "node": "51184",
+     "remaining": 0
+    }
+   ],
+   "objective": "SkillDPS",
+   "base": {
+    "TotalEHP": 5031.0363050521,
+    "Life": 1293,
+    "EnergyShield": 972,
+    "Mana": 1530,
+    "Armour": 873,
+    "Evasion": 1107,
+    "FireResist": 75,
+    "ColdResist": 75,
+    "LightningResist": 75,
+    "ChaosResist": 44,
+    "FullDPS": null,
+    "SkillDPS": 11704.79
+   },
+   "plans": [
+    {
+     "levelOnly": {
+      "TotalEHP": 5178.5773247193,
+      "Life": 1353,
+      "EnergyShield": 972,
+      "Mana": 1555,
+      "Armour": 873,
+      "Evasion": 1107,
+      "FireResist": 75,
+      "ColdResist": 75,
+      "LightningResist": 75,
+      "ChaosResist": 44,
+      "FullDPS": null,
+      "SkillDPS": 11704.79
+     },
+     "level": 100,
+     "remaining": 0,
+     "handle": "revision-1",
+     "target": "51184",
+     "pointsUsed": {
+      "budget": 5,
+      "spent": 5,
+      "refunded": 0,
+      "remaining": 0
+     },
+     "nodes": [
+      {
+       "id": "4739",
+       "name": "Spell Damage",
+       "stats": [
+        "10% increased Spell Damage"
+       ]
+      },
+      {
+       "id": "18845",
+       "name": "Spell Damage",
+       "stats": [
+        "10% increased Spell Damage"
+       ]
+      },
+      {
+       "id": "55807",
+       "name": "Mana Regeneration",
+       "stats": [
+        "10% increased Mana Regeneration Rate"
+       ]
+      },
+      {
+       "id": "6686",
+       "name": "Mana Regeneration",
+       "stats": [
+        "10% increased Mana Regeneration Rate"
+       ]
+      },
+      {
+       "id": "51184",
+       "name": "Raw Power",
+       "stats": [
+        "20% increased Spell Damage",
+        "+10 to Intelligence"
+       ]
+      }
+     ],
+     "groupId": "xml:1:7",
+     "path": [
+      "4739",
+      "18845",
+      "55807",
+      "6686",
+      "51184"
+     ],
+     "refunds": [],
+     "score": 4684.454999999998,
+     "values": {
+      "TotalEHP": 5178.5773247193,
+      "Life": 1353,
+      "EnergyShield": 972,
+      "Mana": 1582,
+      "Armour": 873,
+      "Evasion": 1107,
+      "FireResist": 75,
+      "ColdResist": 75,
+      "LightningResist": 75,
+      "ChaosResist": 44,
+      "FullDPS": null,
+      "SkillDPS": 16389.245
+     }
+    }
+   ]
+  }
+ ],
+ "trace": {
+  "goals": [
+   {
+    "version": 1,
+    "requirements": [
+     "再升5级",
+     "应该怎么规划天赋点"
+    ]
+   }
+  ],
+  "plan": [
+   "plan_growth"
+  ],
+  "attempts": [
+   {
+    "tool": "update_goal",
+    "ok": true
+   },
+   {
+    "tool": "plan_growth",
+    "ok": true
+   }
+  ],
+  "pending": [],
+  "revised": false
+ },
+ "reason": null,
+ "status": "answered",
+ "model": "gpt-6.2-sol",
+ "snapshot": "16ff9979beae3ddfe8ecdea2d4980c3f149b8ac809799c4537dcab65b8bb3ad9",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 51273,
+ "providerError": null,
+ "requests": [
+  {
+   "ms": 6,
+   "prompt": "4e6530acd45fc6e567b02487b91a30b047b8742249ebe9e0906d164850f53cd9",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "update_goal",
+     "arguments": "{\"checks\":[\"plan_growth\"],\"requirements\":[\"再升5级\",\"应该怎么规划天赋点\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 3871,
+   "prompt": "c17a04a2458e76dd695cf2f24fcd003bcf410dd7e25af5c933d6477320297325",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "activate_skills",
+     "arguments": "{\"domains\":[\"passives\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 6551,
+   "prompt": "c089c30a0366b7721640be1e138d32888df4ab6ff2cd5baadb28b0aef4603d5c",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "plan_growth",
+     "arguments": "{\"levels\":5}"
+    }
+   ]
+  },
+  {
+   "ms": 38876,
+   "prompt": "9438a1a061148832a33923f9421ef20520f6daae4ba9c0411efcabf2db592f7c",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c"
+  }
+ ],
+ "assessment": {
+  "id": "4b5785c4",
+  "sample": "control",
+  "engine": "host",
+  "round": 3,
+  "question": 1,
+  "status": "answered",
+  "seconds": 51.27,
+  "requests": 4,
+  "score": "1111",
+  "review": "升级与加点收益分开，限定候选范围",
+  "replay": true
+ }
+}

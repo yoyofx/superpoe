@@ -1,40 +1,36 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { KeyboardInputSource, KeyboardOutput, type KeyboardInputEvent } from './macroKeyboard.js'
-import { XInputSource, type ControllerInputEvent } from './macroXInput.js'
-import { VirtualGamepad } from './virtualGamepad.js'
+import { KeyboardInputSource, KeyboardOutput, parseKeyboardCode, isMouseKey, type KeyboardInputEvent } from './macroKeyboard.js'
 import type { MacroDefinition, MacroExecution, MacroInputFeedback, MacroInputMode, MacroState, MacroStep, MacroTrigger } from '../src/types/macro.js'
 
-type MacroInputEvent = KeyboardInputEvent | ControllerInputEvent
-type MacroFile = Pick<MacroState, 'version' | 'globalEnabled' | 'gameOnly' | 'macros'>
+
+export type MacroFile = Pick<MacroState, 'version' | 'globalEnabled' | 'gameOnly' | 'macros'>
 
 const DEFAULT_WAIT_AFTER_MS = 500
 
 function defaultMacroState(): MacroFile {
-  return { version: 1, globalEnabled: false, gameOnly: true, macros: [] }
+  return { version: 2, globalEnabled: false, gameOnly: true, macros: [] }
 }
 
 function normalizeExecution(value: unknown): MacroExecution {
-  if (!value || typeof value !== 'object') return { mode: 'count', count: 1 }
-  const input = value as Partial<MacroExecution>
-  return {
-    mode: input.mode === 'continuous' ? 'continuous' : 'count',
-    count: Number.isInteger(input.count) && Number(input.count) > 0 && Number(input.count) <= 10_000 ? Number(input.count) : 1,
-  }
+  const input = value as MacroExecution
+  if (!input || !['continuous', 'count'].includes(input.mode) || !Number.isInteger(input.count) || input.count < 1 || input.count > 10_000) throw new Error('无效的执行方式')
+  return { mode: input.mode, count: input.count }
 }
 
-function normalizeMacro(value: unknown): MacroDefinition {
+export function normalizeMacro(value: unknown): MacroDefinition {
   if (!value || typeof value !== 'object') throw new Error('Invalid macro')
   const input = value as Partial<MacroDefinition>
   if (typeof input.id !== 'string' || !input.id || input.id.length > 128) throw new Error('Invalid macro ID')
   if (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 128) throw new Error('Invalid macro name')
-  if (input.inputMode !== 'keyboard' && input.inputMode !== 'controller') throw new Error('Invalid macro input mode')
+  if (input.inputMode !== 'keyboard' && input.inputMode !== 'mouse') throw new Error('Invalid macro input mode')
   const trigger = input.trigger && typeof input.trigger === 'object'
     ? normalizeTrigger(input.trigger)
     : null
   if (!Array.isArray(input.steps) || input.steps.length > 500) throw new Error('Invalid macro steps')
   const steps = input.steps.map(normalizeStep)
+  if (!trigger || trigger.device !== input.inputMode || !steps.length || typeof input.enabled !== 'boolean') throw new Error('请设置触发键和操作序列')
   return {
     id: input.id,
     name: input.name.trim(),
@@ -48,9 +44,11 @@ function normalizeMacro(value: unknown): MacroDefinition {
 
 function normalizeTrigger(value: unknown): MacroTrigger {
   const input = value as Partial<MacroTrigger>
-  if (input.device !== 'keyboard' && input.device !== 'controller') throw new Error('Invalid macro trigger device')
+  if (input.device !== 'keyboard' && input.device !== 'mouse') throw new Error('Invalid macro trigger device')
   if (typeof input.code !== 'string' || !input.code || input.code.length > 96) throw new Error('Invalid macro trigger code')
   if (typeof input.label !== 'string' || !input.label || input.label.length > 96) throw new Error('Invalid macro trigger label')
+  const vk = parseKeyboardCode(input.code)
+  if (!vk || vk === 3 || isMouseKey(vk) !== (input.device === 'mouse')) throw new Error('无效的键鼠按键')
   return { device: input.device, code: input.code, label: input.label }
 }
 
@@ -60,30 +58,19 @@ function normalizeStep(value: unknown): MacroStep {
   if (typeof input.id !== 'string' || !input.id || input.id.length > 128) throw new Error('Invalid macro step ID')
   if (!input.action || typeof input.action !== 'object') throw new Error('Invalid macro action')
   const action = input.action as Partial<MacroStep['action']>
-  if (action.device !== 'keyboard' && action.device !== 'controller') throw new Error('Invalid macro action device')
+  if (action.device !== 'keyboard' && action.device !== 'mouse') throw new Error('Invalid macro action device')
   if (action.type !== 'click' || typeof action.code !== 'string' || !action.code || action.code.length > 96 || typeof action.label !== 'string' || !action.label) {
     throw new Error('Invalid macro action')
   }
-  const waitAfterMs = typeof input.waitAfterMs === 'number' && Number.isFinite(input.waitAfterMs)
-    ? Math.min(60_000, Math.max(0, Math.round(input.waitAfterMs)))
-    : DEFAULT_WAIT_AFTER_MS
+  const waitAfterMs = input.waitAfterMs
+  if (typeof waitAfterMs !== 'number' || !Number.isInteger(waitAfterMs) || waitAfterMs < 0 || waitAfterMs > 60_000) throw new Error('无效的等待时间')
+  normalizeTrigger(action)
   return { id: input.id, action: { device: action.device, code: action.code, label: action.label, type: 'click' }, waitAfterMs }
 }
 
-function readMacroFile(filePath: string): MacroFile {
-  if (!existsSync(filePath)) return defaultMacroState()
-  try {
-    const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as Partial<MacroFile>
-    if (parsed.version !== 1 || !Array.isArray(parsed.macros)) return defaultMacroState()
-    return {
-      version: 1,
-      globalEnabled: false,
-      gameOnly: parsed.gameOnly !== false,
-      macros: parsed.macros.map(normalizeMacro),
-    }
-  } catch {
-    return defaultMacroState()
-  }
+export function parseMacroFile(parsed: MacroFile): MacroFile {
+  if (parsed.version !== 2 || !Array.isArray(parsed.macros) || typeof parsed.gameOnly !== 'boolean') throw new Error('键鼠宏配置格式错误')
+  return { version: 2, globalEnabled: false, gameOnly: parsed.gameOnly, macros: parsed.macros.map(normalizeMacro) }
 }
 
 function sleep(milliseconds: number): Promise<void> {
@@ -92,16 +79,13 @@ function sleep(milliseconds: number): Promise<void> {
 
 export class MacroService {
   private readonly filePath: string
-  private readonly virtualGamepad = new VirtualGamepad()
   private readonly keyboardOutput = new KeyboardOutput()
   private readonly keyboardInput: KeyboardInputSource
-  private readonly controllerInput: XInputSource
   private stateFile: MacroFile
   private capture?: { mode: MacroInputMode; resolve: (trigger: MacroTrigger | null) => void; timer: NodeJS.Timeout }
   private recording?: { mode: MacroInputMode; macroId: string; triggerCode?: string; steps: MacroStep[] }
   private running = new Map<string, { stop: boolean }>()
   private lastInput: MacroInputFeedback | null = null
-  private virtualGamepadEnabled = false
   private onChanged?: (state: MacroState) => void
   private onInputFeedback?: (event: MacroInputFeedback) => void
 
@@ -110,33 +94,24 @@ export class MacroService {
     private readonly isGameForeground: () => boolean,
     onChanged?: (state: MacroState) => void,
     onInputFeedback?: (event: MacroInputFeedback) => void,
+    private readonly migrationWarning?: string,
+    private readonly readOnly = false,
   ) {
-    this.filePath = path.join(userDataPath, 'macros', 'macros.v1.json')
-    this.stateFile = readMacroFile(this.filePath)
+    this.filePath = path.join(userDataPath, 'macros', 'macros.v2.json')
+    this.stateFile = readOnly ? defaultMacroState() : parseMacroFile(JSON.parse(readFileSync(this.filePath, 'utf8')))
     this.onChanged = onChanged
     this.onInputFeedback = onInputFeedback
     this.keyboardInput = new KeyboardInputSource((event) => this.handleInput(event))
-    this.controllerInput = new XInputSource(
-      (event) => this.handleInput(event),
-      () => this.virtualGamepad.getUserIndex(),
-      16,
-      (state) => {
-        try { this.virtualGamepad.setPhysicalState(state) } catch (error) { console.warn('[Macro] Controller passthrough failed:', error) }
-      },
-    )
   }
 
   start(): void {
     this.keyboardInput.start()
-    this.controllerInput.start()
     this.publish()
   }
 
   dispose(): void {
     this.stopAll()
     this.keyboardInput.stop()
-    this.controllerInput.stop()
-    this.virtualGamepad.dispose()
     if (this.capture) {
       clearTimeout(this.capture.timer)
       this.capture.resolve(null)
@@ -152,62 +127,6 @@ export class MacroService {
     this.publish()
   }
 
-  async reconnectVirtualGamepad(): Promise<MacroState> {
-    if (!this.virtualGamepadEnabled) return this.snapshot()
-    try {
-      await this.connectVirtualGamepad()
-    } catch (error) {
-      this.virtualGamepad.dispose()
-      this.virtualGamepad.setError(error)
-      this.virtualGamepadEnabled = false
-    }
-    this.publish()
-    return this.snapshot()
-  }
-
-  async setVirtualGamepadEnabled(enabled: boolean): Promise<MacroState> {
-    if (!enabled) {
-      this.virtualGamepadEnabled = false
-      this.stopAll()
-      this.virtualGamepad.dispose()
-      this.publish()
-      return this.snapshot()
-    }
-
-    this.virtualGamepadEnabled = true
-    try {
-      await this.connectVirtualGamepad()
-    } catch (error) {
-      this.virtualGamepad.dispose()
-      this.virtualGamepad.setError(error)
-      this.virtualGamepadEnabled = false
-    }
-    this.publish()
-    return this.snapshot()
-  }
-
-  private async connectVirtualGamepad(): Promise<void> {
-    if (this.virtualGamepad.status().connected) return
-    const connectedBeforeConnect = this.controllerInput.connectedSlots()
-    const slotsBeforeConnect = new Set(connectedBeforeConnect)
-    this.virtualGamepad.setExpectedSlot(this.controllerInput.nextAvailableSlot(connectedBeforeConnect))
-    this.virtualGamepad.connectDevice()
-
-    const deadline = Date.now() + 2_000
-    while (Date.now() < deadline) {
-      const newSlots = this.controllerInput.connectedSlots().filter((slot) => !slotsBeforeConnect.has(slot))
-      const reportedSlot = this.virtualGamepad.getUserIndex()
-      const newSlot = reportedSlot != null && newSlots.includes(reportedSlot) ? reportedSlot : newSlots[0]
-      if (newSlot != null) {
-        this.virtualGamepad.setExpectedSlot(newSlot)
-        return
-      }
-      await sleep(50)
-    }
-
-    throw new Error('虚拟手柄已创建，但 XInput 未发现新增槽位')
-  }
-
   setChangedListener(listener: (state: MacroState) => void): void {
     this.onChanged = listener
   }
@@ -217,50 +136,49 @@ export class MacroService {
   }
 
   setGlobalEnabled(enabled: boolean): MacroState {
+    if (this.readOnly) throw new Error(this.migrationWarning)
     this.stateFile.globalEnabled = enabled
     if (!enabled) this.stopAll()
-    this.persist()
     this.publish()
     return this.snapshot()
   }
 
   setGameOnly(gameOnly: boolean): MacroState {
-    this.stateFile.gameOnly = gameOnly
-    this.persist()
+    if (this.readOnly) throw new Error(this.migrationWarning)
+    this.persist({ ...this.stateFile, gameOnly })
     this.publish()
     return this.snapshot()
   }
 
-  canSendControllerAction(): boolean {
-    return this.virtualGamepadEnabled && this.virtualGamepad.status().connected
-  }
-
-  async sendAction(device: MacroInputMode, code: string): Promise<void> {
-    if (!this.isGameForeground()) return
-    await this.executeAction(device, code)
+  sendKeyboardAction(code: string) {
+    if (this.isGameForeground()) this.keyboardOutput.tap(code, 'keyboard')
   }
 
   saveMacro(value: unknown): MacroState {
+    if (this.readOnly) throw new Error(this.migrationWarning)
     const macro = normalizeMacro(value)
     const duplicate = this.stateFile.macros.find((entry) => entry.id !== macro.id && entry.name === macro.name)
     if (duplicate) throw new Error('已经存在同名宏')
     const index = this.stateFile.macros.findIndex((entry) => entry.id === macro.id)
-    if (index >= 0) this.stateFile.macros[index] = macro
-    else this.stateFile.macros.push(macro)
-    this.persist()
+    const macros = [...this.stateFile.macros]
+    if (index >= 0) macros[index] = macro
+    else macros.push(macro)
+    this.persist({ ...this.stateFile, macros })
+    if (!macro.enabled) this.stopMacro(macro.id)
     this.publish()
     return this.snapshot()
   }
 
   deleteMacro(id: string): MacroState {
+    if (this.readOnly) throw new Error(this.migrationWarning)
+    this.persist({ ...this.stateFile, macros: this.stateFile.macros.filter(macro => macro.id !== id) })
     this.stopMacro(id)
-    this.stateFile.macros = this.stateFile.macros.filter((macro) => macro.id !== id)
-    this.persist()
     this.publish()
     return this.snapshot()
   }
 
   async captureTrigger(mode: MacroInputMode): Promise<MacroTrigger | null> {
+    if (this.recording) throw new Error('请先停止录制步骤')
     this.cancelCapture()
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
@@ -282,6 +200,7 @@ export class MacroService {
   }
 
   startRecording(mode: MacroInputMode, macroId: string, triggerCode?: string): MacroState {
+    this.cancelCapture()
     this.recording = { mode, macroId, triggerCode, steps: [] }
     this.publish()
     return this.snapshot()
@@ -296,7 +215,10 @@ export class MacroService {
 
   stopMacro(id: string): MacroState {
     const run = this.running.get(id)
-    if (run) run.stop = true
+    if (run) {
+      run.stop = true
+      this.running.delete(id)
+    }
     this.publish()
     return this.snapshot()
   }
@@ -313,11 +235,11 @@ export class MacroService {
 
   stopAll(): void {
     for (const run of this.running.values()) run.stop = true
-    this.virtualGamepad.reset()
+    this.running.clear()
     this.publish()
   }
 
-  private handleInput(event: MacroInputEvent): void {
+  private handleInput(event: KeyboardInputEvent): void {
     const feedback: MacroInputFeedback = { ...event, timestamp: Date.now() }
     this.lastInput = feedback
     this.onInputFeedback?.(structuredClone(feedback))
@@ -331,24 +253,29 @@ export class MacroService {
       return
     }
 
-    if (this.recording && this.recording.mode === event.device && this.recording.triggerCode !== event.code) {
+    if (this.capture) return
+    if (this.recording) {
+      if (event.code === 'vk:27' && event.device === 'keyboard') {
+        this.stopRecording()
+        return
+      }
+      if (this.recording.triggerCode === event.code || this.recording.steps.length >= 500) return
       this.recording.steps.push({
         id: randomUUID(),
         action: { device: event.device, code: event.code, label: event.label, type: 'click' },
         waitAfterMs: DEFAULT_WAIT_AFTER_MS,
       })
       this.publish()
+      return
     }
 
     if (!this.stateFile.globalEnabled) return
     for (const macro of this.stateFile.macros) {
       if (!macro.enabled || !macro.trigger || macro.trigger.device !== event.device || macro.trigger.code !== event.code) continue
-      const usesController = macro.inputMode === 'controller' || macro.trigger.device === 'controller' || macro.steps.some((step) => step.action.device === 'controller')
-      if (usesController && !this.virtualGamepadEnabled) continue
       if (this.stateFile.gameOnly && !this.isGameForeground()) continue
       const running = this.running.get(macro.id)
       if (running) {
-        if (macro.execution.mode === 'continuous') running.stop = true
+        if (macro.execution.mode === 'continuous') this.stopMacro(macro.id)
         continue
       }
       void this.execute(macro)
@@ -364,53 +291,39 @@ export class MacroService {
       for (let iteration = 0; iteration < count && !run.stop; iteration += 1) {
         if (!await this.waitForGame(run)) break
         for (const step of macro.steps) {
-          if (!await this.waitForGame(run)) break
-          await this.executeAction(step.action.device, step.action.code)
+          if (!await this.waitForGame(run) || run.stop) break
+          this.keyboardOutput.tap(step.action.code, step.action.device)
           if (step.waitAfterMs > 0) await sleep(step.waitAfterMs)
         }
       }
     } catch (error) {
       console.warn('[Macro] Execution failed:', error)
     } finally {
-      this.virtualGamepad.reset()
-      this.running.delete(macro.id)
+      if (this.running.get(macro.id) === run) this.running.delete(macro.id)
       this.publish()
     }
   }
 
   private async waitForGame(run: { stop: boolean }): Promise<boolean> {
     while (!run.stop && this.stateFile.gameOnly && !this.isGameForeground()) {
-      this.virtualGamepad.reset()
       await sleep(100)
     }
     return !run.stop
   }
 
-  private async executeAction(device: MacroInputMode, code: string): Promise<void> {
-    if (device === 'keyboard') this.keyboardOutput.tap(code)
-    else {
-      if (!this.virtualGamepadEnabled || !this.virtualGamepad.status().connected) throw new Error('虚拟手柄未开启')
-      await this.virtualGamepad.tap(code)
-    }
-  }
-
-  private persist(): void {
+  private persist(next: MacroFile): void {
     const directory = path.dirname(this.filePath)
     mkdirSync(directory, { recursive: true })
     const temporary = this.filePath + '.tmp'
-    writeFileSync(temporary, JSON.stringify(this.stateFile, null, 2), 'utf8')
+    writeFileSync(temporary, JSON.stringify({ ...next, globalEnabled: false }, null, 2), 'utf8')
     renameSync(temporary, this.filePath)
+    this.stateFile = next
   }
 
   private snapshot(): MacroState {
-    const virtualGamepad = this.virtualGamepad.status()
     return structuredClone({
       ...this.stateFile,
-      virtualGamepad: {
-        ...virtualGamepad,
-        enabled: this.virtualGamepadEnabled,
-        message: !this.virtualGamepadEnabled && virtualGamepad.available ? '虚拟手柄未开启' : virtualGamepad.message,
-      },
+      migrationWarning: this.migrationWarning,
       capture: this.capture ? { mode: this.capture.mode } : null,
       recording: this.recording ? { mode: this.recording.mode, macroId: this.recording.macroId, steps: this.recording.steps } : null,
       runningMacroIds: [...this.running.keys()],

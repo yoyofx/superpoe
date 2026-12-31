@@ -19,10 +19,10 @@ export const BUILD_METRICS = [...DEFENCE_METRICS, ...ATTACK_METRICS] as const
 export type BuildMetric = typeof BUILD_METRICS[number]
 
 export async function calculateBuildStats(build: AgentBuildSnapshot, calculate: CharacterCalculation, characterOnly: boolean) {
-  const result = await calculate({ xml: build.xml, characterOnly, configOverrides: build.configOverrides })
+  const result = await calculate({ xml: build.xml, calcMode:'COMBAT', characterOnly,...(!characterOnly&&build.damageBasis?.startsWith("group:")?{skillGroupId:build.damageBasis.slice(6)}:{}), configOverrides: build.configOverrides })
   return result.success && !result.error ? result.data : undefined
 }
 
 export async function readBuildEhp(build: AgentBuildSnapshot, calculate: CharacterCalculation): Promise<number | null> {
-  return getPowerStatValue(await calculateBuildStats(build, calculate, true), 'TotalEHP')
+  return getPowerStatValue(await calculateBuildStats(build, calculate, false), 'TotalEHP')
 }

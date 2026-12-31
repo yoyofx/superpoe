@@ -1,3 +1,5 @@
+import type {profiles, Depth} from '../../src/agent/core/thinking.js'
+import {setTimeout as delay} from 'node:timers/promises'
 import type { AgentModelFailure, AgentModelSettings } from '../../src/types/agent.js'
 
 export interface ModelToolCall {
@@ -24,6 +26,7 @@ export interface ModelTool {
 }
 
 interface ModelRequest {
+  limits?:(typeof profiles)[Depth]
   messages: ModelMessage[]
   tools?: ModelTool[]
   tool_choice?: 'auto' | { type: 'function'; function: { name: string } }
@@ -86,19 +89,47 @@ export async function readBoundedText(response: Response, maxBytes: number): Pro
 }
 
 export function createOpenAiCompatibleProvider(settings: AgentModelSettings, apiKey?: string | null, fetchImpl = fetch): ModelProvider {
+  const unsupported=new Set<string>()
   return {
     historyScope: JSON.stringify([settings.baseUrl, settings.model]),
     async complete(request, signal) {
+      const limits=request.limits
+      const optional:Record<string,string|number>=limits?{reasoning_effort:limits.effort,max_completion_tokens:limits.outputK*1000}:{}
       let response: Response
-      try {
-        response = await fetchImpl(`${settings.baseUrl}/chat/completions`, {
-          method: 'POST', redirect: 'error', signal,
-          headers: { 'Content-Type': 'application/json', ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },
-          body: JSON.stringify({ model: settings.model, messages: request.messages, tools: request.tools, tool_choice: request.tool_choice, stream: false }),
-        })
-      } catch {
-        if (signal.aborted) throw signal.reason
-        throw new ModelProviderError('network')
+      let retries=0
+      for(;;){
+        signal.throwIfAborted()
+        for(const key of unsupported)delete optional[key]
+        try {
+          response = await fetchImpl(settings.baseUrl+'/chat/completions', {
+            method:'POST',redirect:'error',signal,
+            headers:{'Content-Type':'application/json',...(apiKey?{Authorization:'Bearer '+apiKey}:{})},
+            body:JSON.stringify({model:settings.model,messages:request.messages,tools:request.tools,tool_choice:request.tool_choice,stream:false,...optional}),
+          })
+        }catch{
+          if(signal.aborted)throw signal.reason
+          throw new ModelProviderError('network')
+        }
+        if((response.status===400||response.status===422)&&Object.keys(optional).length){
+          const message=await readBoundedText(response,16384).catch(()=>'')
+          const keys=Object.keys(optional).filter(key=>message.includes(key))
+          if(!keys.length)throw new ModelProviderError('request-rejected')
+          for(const key of keys){
+            if(key==='reasoning_effort'&&optional[key]==='xhigh'&&!/unknown parameter|unsupported parameter/i.test(message)){
+              optional[key]='high'
+              continue
+            }
+            if(/unknown parameter|unsupported parameter|unrecognized|extra inputs/i.test(message))unsupported.add(key)
+            delete optional[key]
+          }
+          continue
+        }
+        if([502,503].includes(response.status)&&retries<(limits?.retries??0)){
+          void response.body?.cancel().catch(()=>{})
+          await delay(Math.min(8000,500*2**retries++),undefined,{signal})
+          continue
+        }
+        break
       }
       if (!response.ok) {
         void response.body?.cancel().catch(() => {})
@@ -109,7 +140,7 @@ export function createOpenAiCompatibleProvider(settings: AgentModelSettings, api
         throw new ModelProviderError('service-error')
       }
       try {
-        return parseReply(JSON.parse(await readBoundedText(response, 262_144)))
+        return parseReply(JSON.parse(await readBoundedText(response, limits?Math.max(262_144,limits.outputK*8192):262_144)))
       } catch (error) {
         if (signal.aborted) throw signal.reason
         if (error instanceof ModelProviderError) throw error

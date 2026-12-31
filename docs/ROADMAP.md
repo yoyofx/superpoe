@@ -275,7 +275,7 @@ Electron 文件能力 ─────────── 游戏内 BD 规划器�
 
 目标：把“市场上能买到什么”与“换上后提升多少”连接起来，给出可解释的升级建议。
 
-装备事实、物品面板、完整构筑收益和 Agent 输出的统一口径见 [`equipment-analysis-agent-spec.md`](./equipment-analysis-agent-spec.md)。
+装备事实、物品面板、完整构筑收益和 Agent 输出的统一口径见 [`equipment-analysis-agent-spec.md`](ai-agent/equipment-analysis-agent-spec.md)。
 
 当前已有槽位入口、PoB2 搜索权重、预算及赛季设置、候选抓取和差异展示。以下条目用于继续完善推荐体验。现有排序方式和结果字段以「找到更好」实现为准。
 
@@ -376,7 +376,7 @@ Electron 文件能力 ─────────── 游戏内 BD 规划器�
 
 ### 内置构筑 Agent（已接入，持续完善）
 
-内置 Agent 已基于当前活动构筑提供可追溯的问答、装备分析和反馈入口。已有计算、仓库、集市和查价接口提供基础能力。PoE2 诊断规则、跨工具任务、模型设置和更完整的对话交互继续按独立设计验收。内置工具成熟后再选择可通过 MCP 开放的只读与试算接口。见 [内置构筑 Agent 设计](superpoe2-built-in-agent-design.md)。
+内置 Agent 已基于当前活动构筑提供可追溯的问答、装备分析和反馈入口。已有计算、仓库、集市和查价接口提供基础能力。PoE2 诊断规则、跨工具任务、模型设置和更完整的对话交互继续按独立设计验收。内置工具成熟后再选择可通过 MCP 开放的只读与试算接口。见 [内置构筑 Agent 设计](ai-agent/superpoe2-built-in-agent-design.md)。
 
 ## 6. 候选功能（P2）
 

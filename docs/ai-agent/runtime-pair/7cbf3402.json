@@ -1,0 +1,38 @@
+{
+ "text": "找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。",
+ "answer": null,
+ "events": [],
+ "trace": {
+  "plan": [],
+  "attempts": [],
+  "pending": [],
+  "revised": false
+ },
+ "reason": "rate-limit",
+ "status": "model-error",
+ "model": "gpt-6.2-sol",
+ "snapshot": "16ff9979beae3ddfe8ecdea2d4980c3f149b8ac809799c4537dcab65b8bb3ad9",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 357,
+ "providerError": "rate-limit",
+ "requests": [
+  {
+   "ms": 5,
+   "prompt": "4e6530acd45fc6e567b02487b91a30b047b8742249ebe9e0906d164850f53cd9",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c"
+  }
+ ],
+ "assessment": {
+  "id": "7cbf3402",
+  "sample": "control",
+  "engine": "pi",
+  "round": 1,
+  "question": 4,
+  "status": "rate-limit",
+  "seconds": 0.36,
+  "requests": 1,
+  "score": "----",
+  "review": "rate-limit",
+  "replay": false
+ }
+}

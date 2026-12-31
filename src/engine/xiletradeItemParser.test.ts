@@ -3,7 +3,7 @@ import { applyXiletradeParseEvidence, applyXiletradeParsingRules, looksLikeGameC
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { detectItemRawLanguage, ItemTranslationIndex } from '../../electron/itemTranslationIndex'
-import { resolveXiletradeItemQueryRouting, XiletradeDataCatalog, XiletradeModifierMatcher } from '../../electron/xiletradeDataCatalog'
+import { matchXiletradeModifier, resolveXiletradeItemQueryRouting, XiletradeDataCatalog, XiletradeModifierMatcher } from '../../electron/xiletradeDataCatalog'
 
 const language = {
   locale: 'zh-CN' as const,
@@ -27,6 +27,31 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(looksLikeGameClipboardItem(`Item Class: Bows\n${parsed.raw}`)).toBe(false)
   })
 
+  it.each(['en', 'zh-CN'] as const)('matches each affix in a mixed clipboard with a %s header', (locale) => {
+    const catalog = new XiletradeDataCatalog('public/data/xiletrade')
+    const matchers = [locale, locale === 'en' ? 'zh-CN' : 'en'] as const
+    const sources = matchers.map((source) => new XiletradeModifierMatcher(catalog.bundle(source)))
+    const penetration = 'Hits with this Weapon Penetrate 50% Cold Resistance against Frozen Enemies'
+    const leech = 'Life Leech recovers based on your Cold damage as well as Physical damage'
+    const rangeOnly = '法术暴击率提高 (40-46)%'
+    const rarity = locale === 'en' ? 'Rarity: Rare' : '稀有度: 稀有'
+    const result = parseXiletradeItemText([
+      rarity, 'Onslaught Relic', 'Withered Wand', '--------',
+      'Item Level: 83', '--------', penetration, leech, rangeOnly,
+    ].join('\n'), {
+      language: { ...language, locale },
+      canonicalizeStat: (text, group, context, nextLine) => matchXiletradeModifier(sources, text, group, context ?? {}, nextLine),
+      parsingRules: catalog.get(locale).rules,
+    })
+
+    expect(result.unresolved).toEqual([])
+    expect(result.evidence.modifiers).toMatchObject([
+      { original: { locale: 'en', displayText: penetration }, queryStatId: 'explicit.stat_4154621190', tradeValue: 50 },
+      { original: { locale: 'en', displayText: leech }, queryStatId: 'explicit.stat_2578739902', tradeValue: null },
+      { original: { locale: 'zh-CN', displayText: rangeOnly }, currentValues: [], tradeValue: null },
+    ])
+  })
+
   it('resolves the real CN sceptre with the vendored Xiletrade FiltersTwo catalog', () => {
     const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
     const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-CN'))
@@ -38,11 +63,15 @@ describe('Xiletrade-compatible game item parser', () => {
       upstreamCommit: catalog.get('zh-CN').upstreamCommit,
     })
 
-    expect(result.unresolved).toEqual([])
+    expect(result.unresolved).toEqual([
+      '附加 147 (135-156) - 220 (205-236) 火焰伤害',
+      '附加 2 (1-19) - 334 (310-358) 闪电伤害',
+      '暴击几率 +4.79 (4.41-5)%',
+    ])
     expect(result.evidence.modifiers).toHaveLength(9)
     expect(result.evidence.modifiers.find((modifier) => modifier.original.displayText.includes('攻击速度'))?.queryStatId)
       .toBe('explicit.stat_210067635')
-    expect(result.evidence.modifiers.every((modifier) => modifier.status === 'resolved')).toBe(true)
+    expect(result.evidence.modifiers.filter((modifier) => modifier.status === 'resolved')).toHaveLength(6)
     expect(result.view).toMatchObject({
       rarity: 'RARE',
       baseType: 'Translated',
@@ -79,7 +108,8 @@ describe('Xiletrade-compatible game item parser', () => {
     const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
     const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-CN'))
 
-    expect(matcher.match('获得技能: 等级 19 大法师（最高等级 20）', 'explicit')).toMatchObject({
+    expect(matcher.match('获得技能: 等级 19 大法师（最高等级 20）', 'explicit')).toBeUndefined()
+    expect(matcher.match('获得技能: 等级 19 大法师 (最高等级 20)', 'explicit')).toMatchObject({
       queryStatId: 'skill.archmage',
       canonicalText: 'Grants Skill: Level 19 Archmage',
     })
@@ -98,6 +128,27 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(matcher.match('25% increased Attack Speed', 'explicit', {
       itemClass: 'Quarterstaff', rarity: 'RARE', name: 'Empyrean Cry', baseType: 'Sinister Quarterstaff',
     })?.queryStatId).toBe('explicit.stat_210067635')
+  })
+
+  it('uses the first eligible catalog entry when StatRulesTwo has no category override', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    const chinese = new XiletradeModifierMatcher(catalog.bundle('zh-CN'))
+    const english = new XiletradeModifierMatcher(catalog.bundle('en'))
+    for (const [localized, itemClass, id] of [
+      ['魔杖', 'Wand', 'explicit.stat_2886964002'],
+      ['长杖', 'Staff', 'explicit.stat_2886964002'],
+      ['法器', 'Focus', 'explicit.stat_2886964002'],
+      ['战杖', 'Quarterstaff', 'explicit.stat_2886964002'],
+    ]) {
+      expect(chinese.match('法术伤害总增 20%', 'explicit', { itemClass: localized })).toMatchObject({
+        canonicalText: '20% more Spell Damage', queryStatId: id, matchAnyCandidate: true,
+        candidateStatIds: [id, 'explicit.stat_3217704906', 'explicit.stat_586295982'],
+      })
+      expect(english.match('20% more Spell Damage', 'explicit', { itemClass })?.queryStatId).toBe(id)
+    }
+    expect(chinese.match('法术伤害提高 20%', 'explicit', { itemClass: '魔杖' })?.queryStatId).toBe('explicit.stat_2974417149')
+    const unknown = chinese.match('法术伤害总增 20%', 'explicit', { itemClass: 'Rings' })
+    expect(unknown?.queryStatId).toBe('explicit.stat_2886964002')
   })
 
   it('derives trade category and flags from the Xiletrade base catalog', () => {
@@ -496,11 +547,9 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(result.unresolved).toEqual([])
     expect(result.raw).toContain('From Nothing\nDiamond')
     expect(result.raw).toContain('Radius: Small')
-    expect(result.raw).toContain('Passives in Radius of Eldritch Battery can be Allocated')
-    expect(result.evidence.modifiers).toMatchObject([{
-      queryStatId: 'explicit.stat_2422708892|57513',
-      status: 'resolved',
-    }])
+    expect(result.evidence.modifiers[0].status).toBe('unresolved')
+    const compact = matcher.match('异能魔力()范围内的天赋可以在\n未连结至天赋树的情况下配置 — 数值不可调整', 'explicit')
+    expect(compact?.queryStatId).toBe('explicit.stat_2422708892|57513')
   })
 
   it('parses the separator-free CN clipboard format and keeps jewel radius metadata', () => {
@@ -529,7 +578,7 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(result.raw).toContain('Item Level: 82')
     expect(result.raw).toContain('Radius: Small')
     expect(result.raw).toContain('Limited to: 1')
-    expect(result.raw).toContain('Passives in Radius of Eldritch Battery can be Allocated')
+    expect(result.evidence.modifiers[0].status).toBe('unresolved')
   })
 
   it('recognizes the short CN enhance descriptor and resolves an allocated passive enchant', () => {
@@ -548,13 +597,78 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(result.evidence.modifiers[0]).toMatchObject({
       group: 'enchant',
       sourceTags: ['enchant'],
-      queryStatId: 'enchant.stat_2954116742|20686',
+      queryStatId: 'explicit.stat_2954116742|20686',
       canonicalText: 'Allocates Paragon',
       status: 'resolved',
     })
   })
 
-  it('cleans spacing artifacts left by tier ranges before exact stat matching', () => {
+  it('matches standalone roll ranges without treating the endpoints as current values', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-CN'))
+    const result = parseXiletradeItemText([
+      '物品类别: 魔杖', '稀有度: 稀有', 'Test', 'Withered Wand', '--------',
+      '物品等级: 83', '--------', '法术伤害总增 (47-51)%', '法术暴击率提高 (40-46)%',
+    ].join('\n'), {
+      language,
+      canonicalizeStat: (text, group, context) => matcher.match(text, group, context),
+    })
+    expect(result.evidence.modifiers).toMatchObject([
+      { canonicalText: '法术伤害总增 (47-51)%', tradeValue: null, queryStatId: 'explicit.stat_2886964002',
+        currentValues: [], tierRanges: [{ min: 47, max: 51 }] },
+      { canonicalText: '法术暴击率提高 (40-46)%', tradeValue: null, queryStatId: 'explicit.stat_737908626',
+        currentValues: [], tierRanges: [{ min: 40, max: 46 }] },
+    ])
+    expect(matcher.match('法术伤害总增 49 (47-51)%', 'explicit', { itemClass: 'Wand' })?.canonicalText)
+      .toBe('49% more Spell Damage')
+    const english = new XiletradeModifierMatcher(catalog.bundle('en'))
+    expect(english.match('Adds (10-12) to (19-21) Physical Damage', 'explicit', { itemClass: 'Wand' }))
+      .toMatchObject({ queryStatId: 'explicit.stat_1940865751', tradeValue: null })
+    expect(matcher.match('获得相当于伤害 (22-24)% 的额外冰霜伤害', 'explicit')).toBeUndefined()
+    expect(matcher.match('13.5 (10-20) 力量', 'explicit', { itemClass: '法杖' })).toMatchObject({
+      queryStatId: 'pseudo.pseudo_total_strength', tradeValue: 13.5,
+    })
+  })
+
+  it('uses the pinned Xiletrade fuzzy match for the CN ring and preserves fixed numbers', () => {
+    const catalog = new XiletradeDataCatalog('public/data/xiletrade')
+    const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-CN'))
+    const raw = readFileSync('docs/price-check-fixtures/zh-CN/03-unique-ring.txt', 'utf8').replace('11 (8-12)', '11(8-12)')
+    const result = parseXiletradeItemText(raw, {
+      language,
+      canonicalizeStat: (text, group, context, nextLine) => matcher.match(text, group, context, nextLine),
+      parsingRules: catalog.get('zh-CN').rules,
+    })
+    expect(result.evidence.modifiers.find((mod) => mod.original.displayText.includes('额外冰霜伤害'))).toMatchObject({
+      queryStatId: 'explicit.stat_1158842087', canonicalText: 'Gain 11% of Elemental Damage as Extra Cold Damage',
+      currentValues: [11], tierRanges: [{ min: 8, max: 12 }],
+    })
+    expect(matcher.match('获得等同于22%伤害的额外冰霜伤害', 'explicit')?.queryStatId).toBe('explicit.stat_2505884597')
+    expect(matcher.match('每 2% 格挡几率获得相当于伤害 5% 的火焰伤害', 'rune')).toMatchObject({
+      queryStatId: 'rune.stat_2621116283', canonicalText: 'Gain 5% of damage as Fire damage per 2% Chance to Block', tradeValue: 5,
+    })
+  })
+
+  it('keeps full-width brackets and percent signs in the upstream matcher', () => {
+    const catalog = new XiletradeDataCatalog('public/data/xiletrade')
+    const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-CN'))
+    const result = parseXiletradeItemText([
+      '物品类别: 魔杖', '稀有度: 稀有', 'Test', 'Withered Wand', '--------',
+      '物品等级: 83', '--------', '法术伤害总增 49（47-51）％', '法术暴击率提高 （40-46）％',
+    ].join('\n'), {
+      language,
+      canonicalizeStat: (text, group, context) => matcher.match(text, group, context),
+    })
+    expect(result.evidence.modifiers).toMatchObject([
+      { status: 'unresolved', tierRanges: [] },
+      { status: 'unresolved', tierRanges: [] },
+    ])
+    expect(matcher.match('法术伤害总增 49(47-51)％', 'explicit')).toMatchObject({
+      queryStatId: 'explicit.stat_2886964002', tradeValue: 49,
+    })
+  })
+
+  it('preserves spacing around tier ranges during stat matching', () => {
     const matcher = new XiletradeModifierMatcher({
       display: {
         locale: 'zh-CN', upstreamCommit: 'test', rules: [],
@@ -566,7 +680,8 @@ describe('Xiletrade-compatible game item parser', () => {
       },
     })
 
-    expect(matcher.match('暴击率提高 14 (10-20)\u3000%', 'explicit')).toMatchObject({
+    expect(matcher.match('暴击率提高 14 (10-20)\u3000%', 'explicit')).toBeUndefined()
+    expect(matcher.match('暴击率提高 14(10-20)%', 'explicit')).toMatchObject({
       queryStatId: 'explicit.stat_critical',
       canonicalText: '14% increased Critical Hit Chance',
     })

@@ -1,0 +1,254 @@
+{
+ "text": "这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。",
+ "answer": "结论：先补物理单次承伤，其次补混沌抗性；不要先堆有效生命。\n\n- 单次承伤最弱的两种：\n  1. 物理：最多承受 7,683，明显是最危险类型。\n  2. 混沌：最多承受 10,023，第二危险。\n  火、冰、闪电均为 27,132，当前不是单次承伤短板。\n\n- 抗性缺口：\n  - 火焰：75%\n  - 冰霜：75%\n  - 闪电：75%\n  - 混沌：44%\n  - 以常用 75% 作为参考，混沌低 31 个百分点。工具没有提供该角色的实际抗性上限，因此这里只报告相对 75% 参考的缺口。\n  - 元素抗性没有显示缺口；混沌抗性是明确的抗性弱点。\n\n- 有效生命：\n  - 战斗状态：[[metric:TotalEHP]]\n  - 无增益状态：15,271.56\n  - 两者相差约 2,386.18，但这是 PoB2 的 UNBUFFED/COMBAT 计算模式差异，不等同于实战中一定能持续获得这些增益。\n  - 有效生命只能说明综合承伤池，不能替代单次最大承伤。当前物理最大承伤只有 7,683，所以仍可能被一次高额物理攻击直接压穿。\n\n优先级：\n\n1. 先提高物理单次承伤：优先物理减伤、护甲/防御层或可靠的物理伤害转化，目标是把 7,683 拉近其他伤害类型。\n2. 同时补混沌抗性：44% 是明确缺口，至少先补到 75% 参考值附近。\n3. 最后再堆生命或有效生命；单纯增加有效生命，不能解决物理单次承伤过低的问题。\n\n目前证据能确认“物理和混沌最危险”，但没有受击日志，不能据此断定你具体是被哪种技能或机制击杀。",
+ "events": [
+  {
+   "loaded": [
+    "check_build"
+   ],
+   "available": [
+    "update_goal",
+    "design_build",
+    "probe_modifier",
+    "skill_explain_build",
+    "skill_check_build",
+    "compare_supports",
+    "resolve_damage_basis",
+    "evaluate_passive_path",
+    "plan_passives",
+    "plan_growth",
+    "plan_refunds",
+    "get_build_summary",
+    "get_skill_breakdown",
+    "get_damage_structure",
+    "inspect_build_health",
+    "compare_combat_scenarios",
+    "compare_affix_investment",
+    "find_build_passive",
+    "inspect_equipped_item",
+    "list_build_gems",
+    "evaluate_equipment_removal",
+    "prepare_trade_query"
+   ]
+  },
+  {
+   "checks": [
+    "skill_check_build",
+    "compare_combat_scenarios",
+    "get_build_summary"
+   ],
+   "pending": [
+    "skill_check_build",
+    "compare_combat_scenarios",
+    "get_build_summary"
+   ],
+   "requirements": [
+    "单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲",
+    "对比无增益和战斗状态",
+    "告诉我先补什么"
+   ]
+  },
+  {
+   "source": "PoB2",
+   "resistance": [
+    {
+     "type": "Fire",
+     "current": 75,
+     "total": 88,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": false
+    },
+    {
+     "type": "Cold",
+     "current": 75,
+     "total": 106,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": false
+    },
+    {
+     "type": "Lightning",
+     "current": 75,
+     "total": 88,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": false
+    },
+    {
+     "type": "Chaos",
+     "current": 44,
+     "total": 44,
+     "cap": null,
+     "gap": null,
+     "belowDefaultReference": true
+    }
+   ],
+   "ehp": 17657.741450834,
+   "fullDps": null,
+   "fullDpsCount": 0,
+   "maximumHits": {
+    "PhysicalMaximumHitTaken": 7683,
+    "FireMaximumHitTaken": 27132,
+    "ColdMaximumHitTaken": 27132,
+    "LightningMaximumHitTaken": 27132,
+    "ChaosMaximumHitTaken": 10023
+   },
+   "resources": {
+    "totalMana": 2240,
+    "reservedMana": 0,
+    "unreservedMana": 2240,
+    "manaRegen": 82.4,
+    "unreservedLife": 1389,
+    "lifeRegen": 27.8,
+    "spirit": 232
+   }
+  },
+  {
+   "source": "PoB2",
+   "comparison": "same settings, PoB2 UNBUFFED vs COMBAT calculation mode",
+   "scenarios": [
+    {
+     "mode": "UNBUFFED",
+     "skillDps": null,
+     "fullDps": null,
+     "averageHit": null,
+     "ehp": 15271.560173694
+    },
+    {
+     "mode": "COMBAT",
+     "skillDps": null,
+     "fullDps": null,
+     "averageHit": null,
+     "ehp": 17657.741450834
+    }
+   ]
+  },
+  {
+   "values": {
+    "PhysicalMaximumHitTaken": 7683,
+    "FireMaximumHitTaken": 27132,
+    "ColdMaximumHitTaken": 27132,
+    "LightningMaximumHitTaken": 27132,
+    "ChaosMaximumHitTaken": 10023,
+    "FireResist": 75,
+    "ColdResist": 75,
+    "LightningResist": 75,
+    "ChaosResist": 44,
+    "TotalEHP": 17657.741450834
+   },
+   "source": "PoB2",
+   "weaponSet": 1,
+   "mode": "COMBAT"
+  }
+ ],
+ "trace": {
+  "goals": [
+   {
+    "version": 1,
+    "requirements": [
+     "单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲",
+     "对比无增益和战斗状态",
+     "告诉我先补什么"
+    ]
+   }
+  ],
+  "plan": [
+   "skill_check_build",
+   "compare_combat_scenarios",
+   "get_build_summary"
+  ],
+  "attempts": [
+   {
+    "tool": "update_goal",
+    "ok": true
+   },
+   {
+    "tool": "inspect_build_health",
+    "ok": true
+   },
+   {
+    "tool": "skill_check_build",
+    "ok": true
+   },
+   {
+    "tool": "compare_combat_scenarios",
+    "ok": true
+   },
+   {
+    "tool": "get_build_summary",
+    "ok": true
+   }
+  ],
+  "pending": [],
+  "revised": false
+ },
+ "reason": null,
+ "status": "answered",
+ "model": "gpt-6.2-sol",
+ "snapshot": "172ef6c606311fd1c549b24da36dac2c62c4ba0b4feb00e42c50488e26306cf2",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 63899,
+ "providerError": null,
+ "requests": [
+  {
+   "ms": 7,
+   "prompt": "4ba453f5f92a1944b32f2cf3f0cee1287f3e961bf7f0ef8b3bd58badadd42522",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "activate_skills",
+     "arguments": "{\"domains\":[\"check_build\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 2641,
+   "prompt": "ff7f269918604d677e36a92e6b10c37f1f442b390c279e047b78d283b033a41c",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "update_goal",
+     "arguments": "{\"requirements\":[\"单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲\",\"对比无增益和战斗状态\",\"告诉我先补什么\"],\"checks\":[\"skill_check_build\",\"compare_combat_scenarios\",\"get_build_summary\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 22082,
+   "prompt": "08e90ec86e7ce6136a69939ae58e17326ac340bc45ba9a4264a53e743eed0490",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "skill_check_build",
+     "arguments": "{}"
+    },
+    {
+     "name": "compare_combat_scenarios",
+     "arguments": "{}"
+    },
+    {
+     "name": "get_build_summary",
+     "arguments": "{\"metrics\": [\"PhysicalMaximumHitTaken\", \"FireMaximumHitTaken\", \"ColdMaximumHitTaken\", \"LightningMaximumHitTaken\", \"ChaosMaximumHitTaken\", \"FireResist\", \"ColdResist\", \"LightningResist\", \"ChaosResist\", \"TotalEHP\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 33819,
+   "prompt": "13a1406e5cf28a1314c5a47aa705df012eaa3bb32c3166ee30afcbd168af1989",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c"
+  }
+ ],
+ "assessment": {
+  "id": "7e74154a",
+  "sample": "original",
+  "engine": "host",
+  "round": 1,
+  "question": 2,
+  "status": "answered",
+  "seconds": 63.9,
+  "requests": 4,
+  "score": "0010",
+  "review": "缺火抗依赖，无法改善物理承伤的断言缺依据",
+  "replay": false
+ }
+}

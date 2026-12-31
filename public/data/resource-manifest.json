@@ -73,7 +73,7 @@
       "1_0": 5459,
       "0_5": 4914
     },
-    "itemIcons": 1835,
+    "itemIcons": 2147,
     "poe2dbUniqueCatalog": {
       "entries": 32,
       "importable": 6
@@ -122,7 +122,7 @@
       "ko-KR": 81
     },
     "luaFiles": 1374,
-    "projectLuaFiles": 6
+    "projectLuaFiles": 7
   },
   "warnings": [
     "named modifiers: no Simplified Chinese description for Greater Aegis Affinity",
@@ -229,8 +229,8 @@
     "skill: no upstream description for Poe2DB:Chance_to_Freeze (Chance to Freeze)",
     "skill: no upstream description for TriggeredMountainsWakePlayer (Mountain's Wake)"
   ],
-  "fileCount": 7241,
-  "totalBytes": 278363319,
+  "fileCount": 7551,
+  "totalBytes": 279724684,
   "files": [
     {
       "path": "assets/connectors/0_5/Character_orbit_intermediate0.png",
@@ -16083,14 +16083,64 @@
       "hash": "f976e2ec42c1ba45e946526399529168090eed12cf51ee251021e12b9de7da58"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_1x1.webp",
+      "size": 6154,
+      "hash": "d0917cca95402a746a9ce1bcc5733068541666ce69bb476a641ea478f38d40d7"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x2.webp",
+      "size": 21842,
+      "hash": "f1537e62dcc6b9595d918b86c8cb0882bdf22cdc915ced017e0cf073f0da1c16"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x3.webp",
+      "size": 27870,
+      "hash": "60528226d0c1c4857272e24ca65c0d181e629dc50d7af80d0fc6f72518bb152d"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x4_Armour.webp",
+      "size": 31072,
+      "hash": "ba7fa7051f39c3aa52b9cd2b5102c3d0b33636900c93bba05db965f2c2380d74"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Crafting/Verisium/VerisiumOre_Starlit_2x4_Weapon.webp",
+      "size": 31060,
+      "hash": "e6162fddf1c57dadab66155d0d8becc6933e14be44fb417590a1b5be5f763a2f"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Abyss/AncientClavicle.webp",
+      "size": 3756,
+      "hash": "83e191d527083180c3c8914885c9e77d544606d764491e6dc82d0389f7634608"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Abyss/AncientJawbone.webp",
       "size": 5194,
       "hash": "43a15455db615c67096cd1c7cdfdce7e2e204342816c49fee9be76ddbadd6856"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Abyss/AncientRibs.webp",
+      "size": 6108,
+      "hash": "429bdb586269ac7865e3b2201dff7831f73315c711677acc48ed4b07958f3b87"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Abyss/GnawedClavicle.webp",
+      "size": 3108,
+      "hash": "01e397e032f4c86b02886a3271d56c2fd9aa4e02f1ffe478958b80d9beab6d20"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Abyss/GnawedJawbone.webp",
       "size": 4514,
       "hash": "66af671a5cc62509c3efdd5242625fac9a73436c26b3e54a471b4c68cc5bdbcd"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Abyss/GnawedRibs.webp",
+      "size": 4842,
+      "hash": "8730c78d9bde18825dfdc6e6533518abecc275772eae422be396df35fe101001"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedCalvicle.webp",
+      "size": 3180,
+      "hash": "fa521b5125d1414a36d5a7331b2e1ff6ec6c81d2345c964926d72a955a8af79e"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedCranium.webp",
@@ -16101,6 +16151,16 @@
       "path": "assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedJawbone.webp",
       "size": 4842,
       "hash": "a0f7bad11615136b968b6e30bc42225d5cc1eb1b236f9c99e899662e5b58870c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedRibs.webp",
+      "size": 5424,
+      "hash": "110f68ef1412fdfd3668bc13bf78926cef0d7c14a9a81469fca9e825d34ecc51"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Abyss/PreservedSpine.webp",
+      "size": 4172,
+      "hash": "ff59db67d797700d35b2b33c87b997517b8c916c20470f1312e3e4eacd2615f4"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/AbyssalEyeSocketables/AmanamusGaze.webp",
@@ -16123,6 +16183,366 @@
       "hash": "107fe652fedb2291a448e3d2b9968e858b95abc40c2fbb94b0f85bba007d90f4"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/AlternateSkillGemCurrency.webp",
+      "size": 3740,
+      "hash": "13cd334d71838b1f251a0da2a29780425ae1be0e8ec1ea059d99e0746bf80780"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/AlternateSupportGemCurrency.webp",
+      "size": 3634,
+      "hash": "b0706ec3e64fcafa5281f31813135c1649feefe72a27f584133d9f9f68216592"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/AncientOrb.webp",
+      "size": 2240,
+      "hash": "dd417badab14f1380cb1b0f3f267746fc26eb36b7e29aceb84ed62b22187be41"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/AncientShard.webp",
+      "size": 1140,
+      "hash": "6011547171a22c0e1400e2f30a0cca710754e72552f7d195fc0af43704b64caf"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/AnnullOrb.webp",
+      "size": 2510,
+      "hash": "f1d346c37e81ebe5344611bc8e6d72e89c8b12c239e3640312e691a5726ba579"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/AnnullShard.webp",
+      "size": 1584,
+      "hash": "b55b81c7a14e374f67c86764859569bbc31c035211970bc960884d7d231eee41"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Atlas/MavenKeyFragment.webp",
+      "size": 2992,
+      "hash": "08e61644dec61ddcbe65d0bdcca5c2ab9e43410d297e55372a35e3a54581d302"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/AtlasDowngrade.webp",
+      "size": 3140,
+      "hash": "f97da55da5581d04fe792428058c1006e089a8a72917de3bf636def280a616c6"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier1.webp",
+      "size": 2798,
+      "hash": "55052be4231c1db23ba00a4c16113482f6a3e8ed76f95ecb3b1a66ec2d6fc4d0"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier2.webp",
+      "size": 3064,
+      "hash": "718264289bb47d6fd4d362d39e1ed501b91e36a230e0dced92786d893d31d323"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier3.webp",
+      "size": 3758,
+      "hash": "df9774bcd6800567137e4a2339b0e8a0bd0e87f4dc3c1d42fc67fed0d82661f5"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/AtlasRadiusTier4.webp",
+      "size": 4158,
+      "hash": "c80ffcc51f09d59939847b1d4c994cebed0265c7f55d59fc35ca9d40b124c57c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BestiaryOrbEmpty.webp",
+      "size": 2580,
+      "hash": "e6e17237e47fee95167c9aba31477d03f5ad6831369292d6872a649ae1a869d7"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BestiaryOrbFull.webp",
+      "size": 2732,
+      "hash": "353c805168a95930958ec4539f9c0406f90071beb5d8e38be7e4d59d8996123e"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap1.webp",
+      "size": 1744,
+      "hash": "dbdf052f4b22f92c2f1e353e15b3dd3227e28cac3f58e91857f3ee2493b556f2"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap10.webp",
+      "size": 4420,
+      "hash": "2c5a53aaf85775cc97007530c939590c0fe2862f5781556f5735d60726c2a4bc"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap2.webp",
+      "size": 2082,
+      "hash": "3486ebea9f15034a083104f301b7316f7d0a2a994b25c889b82410ebf98eb2d4"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap3.webp",
+      "size": 2710,
+      "hash": "12a5ed0f85ec1f31a9c1ebf8f45da8b4a67839fa0253c481dd2a91705e916899"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap4.webp",
+      "size": 1608,
+      "hash": "21ec01a07fab751798208bc30812abdc65cef3c5b84fd734eee447d15f7fc94e"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap5.webp",
+      "size": 2836,
+      "hash": "1153c4be57faaf0fe3e34b61bad7490782abc8c85ba15b32489ef60f571b424e"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap6.webp",
+      "size": 2228,
+      "hash": "6f96c154ed461b2b7fd03b2c6c1f18a26622617dc872e35eac442a3faf0693fc"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap7.webp",
+      "size": 1884,
+      "hash": "52f123c822b902f7acc9c1e67d126a92c11503d33f985c7bafb51efbc3287b53"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap8.webp",
+      "size": 2876,
+      "hash": "4e4123d70212451e03bde9aaeb199b3fe55f1a2169384e72284989f5ffb59a52"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BestiaryTrap9.webp",
+      "size": 2566,
+      "hash": "67eba361c610146ead0d2942dff6eac55793207c104cdceb8c50e3fbc5999193"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BindingOrb.webp",
+      "size": 1944,
+      "hash": "50559cc0f8d47f2a3bdd48bf096c2318c08500db6abba447d5cb59472880ccec"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/BindingShard.webp",
+      "size": 1230,
+      "hash": "be5e8a5bbdd5d805c704762d38c734c6a2287bb08f66a17c3a5e78bf4c1de26c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystAttack.webp",
+      "size": 4346,
+      "hash": "2238ccac1f25abb4a2b2f2fe9288ba3157a91629b94dee0d1314df6729974b01"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystAttribute.webp",
+      "size": 4162,
+      "hash": "4d676d6813be6b3be7e63e1fe3b8a37d23201e1f93f5faa6462bdedd998bb019"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystCaster.webp",
+      "size": 4364,
+      "hash": "201fbc4836b9e328ba582f610c8fa97d4332020dd18ef79a033a939093e1b1d9"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystChaos.webp",
+      "size": 4420,
+      "hash": "9776c7721f37877b9d97fb734a5bc37bfbe6a8b0115fa7766c3fd2a6dd77905f"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystCold.webp",
+      "size": 4350,
+      "hash": "16519c1f751167a3540480ad2501672274cee18ed6d56e4f7b8643f9bd2baa02"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystDefences.webp",
+      "size": 4392,
+      "hash": "10e02dad0140bd338ee86760085f4544da107cc132cb5fc26eca65391ee7d4a5"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystFire.webp",
+      "size": 4398,
+      "hash": "a2e5863ee82a8515c19b109a38f471bc5a9c9a7a9477428be4f1d383ce95b7a9"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystLife.webp",
+      "size": 4460,
+      "hash": "887eb4ad16078b00db02a8d7bc46e793f61bf2ccfb3dc59715298e76d18f0e19"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystLightning.webp",
+      "size": 4434,
+      "hash": "cd36d5abd21c33a41d886281eed3c0859c1df676686d4f9d453278cae72039bb"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystMana.webp",
+      "size": 4462,
+      "hash": "3fbbf54e83182f7307fad514ccd6863b95fd8594dc29c4242ff8b3d3f2fa0b39"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystNecrotic.webp",
+      "size": 4384,
+      "hash": "76af18f798cc4a25d9c61785466202827cca4ab63690632059d2afd3da391b7f"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystPhysical.webp",
+      "size": 4332,
+      "hash": "648267a2fb11a9586c801cebc7fcb7c88c1ecefcd1710655166886f6a6665d3e"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachCatalystSpeed.webp",
+      "size": 4328,
+      "hash": "a553d58a0e8b397160e3e6895795ff5946e4fa672593bdf756eebfa7203449e7"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachDesecration.webp",
+      "size": 4834,
+      "hash": "22f4a604589b2357cfc0fac32fc7ac1f0436cd027fa41b5f6e42ad23c1817280"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardChaos.webp",
+      "size": 1766,
+      "hash": "1fc3139d798e5f346b1abf67672ffcaa0e999a5900e99cb06143801d6417c118"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardCold.webp",
+      "size": 1718,
+      "hash": "dad70770fbe1e56595a66daf5137adc09cbf17ce6aa4d1105af414ef421bbbc0"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardFire.webp",
+      "size": 1906,
+      "hash": "551a2ddd11e8fc393201a934cb21e23351c0bcc238bfe98d1226c095b20930fe"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardLightning.webp",
+      "size": 1804,
+      "hash": "206abe58d65f1a62a326f07968034605cf9dff9cd0ddc02edcf0a7b9c2d5d784"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachShardPhysical.webp",
+      "size": 1446,
+      "hash": "94e24ee5c6098d087dd0bbde7657afe5d5cf1b3e6ccb279db9a2a0e983b99c19"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachstoneSplinter.webp",
+      "size": 2558,
+      "hash": "eb435783c4c8c71dc7b6f06edca75d7bf9ab5d4fe85967a6b63fdd5fb84d0f3a"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderChaos.webp",
+      "size": 4776,
+      "hash": "2dcc8e96942d7b0ee40e293ebc1eaef8f9d7c8edafb47660e2b8cb0411cfa705"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderCold.webp",
+      "size": 5100,
+      "hash": "668046bc69360a18d8bb9ed23d59eeb81f5d294eac5a254027f8620bb527fdba"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderFire.webp",
+      "size": 4770,
+      "hash": "30fbd8fb2b9d9702a80a811b3b4218e2b49a80ab18d56a3981a862b0f767b694"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderLightning.webp",
+      "size": 4746,
+      "hash": "dd33cf36f0fdc6343641a0ece8e4b04f1395574f5e7318c42bc71e6265bd437f"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/BreachUpgraderPhysical.webp",
+      "size": 4422,
+      "hash": "86fe8702144ace069655808c8fc7d55d2cfee8eceabbf69f160a184459889a87"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystAttack.webp",
+      "size": 5454,
+      "hash": "0ff3db36ec507e753372c09747f18bd8676973fa8993a8725e40ce351597ca9c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystAttribute.webp",
+      "size": 5288,
+      "hash": "1b0fb83bba1bc9b37aec4f556fd3194e4eaf94f72a76f1fd0780954ba0e24f86"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystCaster.webp",
+      "size": 5656,
+      "hash": "205f4473aa45c36114aa20bcaa17c5e0974c7404ca3c5ec89902344619893946"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystChaos.webp",
+      "size": 5558,
+      "hash": "1e4b7ae0a37eb403c48cf0eb8f1e26d41ee4fd99bdad9295227d634c0ebe928f"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystCold.webp",
+      "size": 5470,
+      "hash": "a291df16dab655940664e601fbccd15bab6bb7a7b336f7887ecb79a41ded7d69"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystDefences.webp",
+      "size": 5752,
+      "hash": "f832a05bc15f4981ec8cf56347796a0c50cbc0f999e60478e263272e622603df"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystFire.webp",
+      "size": 5810,
+      "hash": "c1195a4d6c613d9e2e9d260dab30d3073ae5366fe26eccbeba5d17d47d218d5e"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystLife.webp",
+      "size": 5690,
+      "hash": "63fcd02b94ac9a57e44736d05528dc888e4c4604d9392bf49465c5eb82870bb2"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystLightning.webp",
+      "size": 5616,
+      "hash": "43778faf61b382fa50813e40a8775f1e8dd1bac62087cc7addaa2d9e0f49fdda"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystMana.webp",
+      "size": 5752,
+      "hash": "36b8d120120c95658c9d6b556dd825fdc1f0f656805893af706427dd23613140"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystNecrotic.webp",
+      "size": 5702,
+      "hash": "253028a40a9f30a15ce7361d2b8247e7807a0b79ab0988223bf05761587dd235"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystPhysical.webp",
+      "size": 5662,
+      "hash": "cf0251defdff35ddca9a29b956da7cf5a9aa3830ae2571bbeefc3841e1ab6a92"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Breach/JewelCatalystSpeed.webp",
+      "size": 5664,
+      "hash": "5cde9233e9d9f50ae2e3b388acefc035bc3a3cb02accd5c36f0e291a6f651640"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ChaosShard.webp",
+      "size": 848,
+      "hash": "aea143f98fdf64ed058dcfcf03137bc89425b799f045c9587d9965ff7462eee6"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ChargedCompass.webp",
+      "size": 2602,
+      "hash": "715e30ed45bbd029be9685528822d3590c4d3dfbebb3717b13d684ebd1e692bb"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank1.webp",
+      "size": 1962,
+      "hash": "a3bd95b69e11bc627e28d2ca9070105fe922fbc05e7e5a6d607db9eba8acd371"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank2.webp",
+      "size": 2070,
+      "hash": "ea2c7004a5b305aad781508290dbcde3eb5c5973ba2a28344e5f0191b599aac0"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank3.webp",
+      "size": 2632,
+      "hash": "ac318fffcd03577cf5ec06eb9f3a117aaaeb7cea1758c1c012ad5d551b85155d"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CleansingFireOrbRank4.webp",
+      "size": 2742,
+      "hash": "09fbed18d02718ac9b0760a8762e1bec48e358149d5c879bbe7b669f76e540f8"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConflictOrbRank1.webp",
+      "size": 2756,
+      "hash": "e37741e8dcc3bcf5be45e2aca84548814bff896ccc023708c8865c5f3a453a4d"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/BloodmoonCurrencyItem.webp",
+      "size": 6620,
+      "hash": "0bd3a82f1e79ede9dd5b424b514c18334f8a294019a9212fe565a0179195fafa"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/CrimsonCopper.webp",
       "size": 4782,
       "hash": "6f3d48288df89167ae3e11e5b6d572b5f72e914f988efeaa4377abfb884b5223"
@@ -16133,9 +16553,34 @@
       "hash": "51a8359bbcfd7129b9927b5e882914a70c964be1a2e1a1230ae0f1884cf4a815"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/EzomyteBossBloodVial.webp",
+      "size": 3948,
+      "hash": "b6fbcfa418101d961f8130d56caedc80b67d8c084708dc0008d10e11df89e4c7"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/KaruiBossBloodVial.webp",
+      "size": 3486,
+      "hash": "00d491c1471b4525e2b15a63dec8ab07164779b68e121fb4744a26f2c6eb8bb1"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/MarakethBossBloodVial.webp",
+      "size": 3578,
+      "hash": "8c5e9992f750f7651917c3bf1808f5339b5ac2b78c91d6a3453a374f18e445e3"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectCrimsonIron.webp",
       "size": 4736,
       "hash": "713e94d9958f88de0fd23a419258f18ff5fb6b0f496409abd6b35dd068f2735c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectScarletHide.webp",
+      "size": 4826,
+      "hash": "8fce03c31f11c6d556e97e6ef05602a67ec268c0590385b6a4e4ec19b294e84e"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/PerfectVermilionGold.webp",
+      "size": 5566,
+      "hash": "97bbd3b2004d3a352a98bed62289a3684a24da9a12348622720a7a31b134e82f"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RawBloodstone.webp",
@@ -16148,9 +16593,89 @@
       "hash": "0bf4ecad2798baccc864afb3cc3a3ce1ff323c965781fe6d97e74305eaee90ef"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedScarletHide.webp",
+      "size": 4034,
+      "hash": "34482c787ab3ff4c3d5d058465cf5b97a8d12ad06e95c6dadf04d7091470c01c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedVermilionGold.webp",
+      "size": 4794,
+      "hash": "919ed747a2ec1c5b9470f51c844cb0079845b2434b33cdfee085591f86c83af4"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarOil.webp",
+      "size": 3334,
+      "hash": "8464c4933bef0b8a30582f6f73bf118d4c714f7d79730433c953ff6dd3119a72"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarResin.webp",
       "size": 5336,
       "hash": "03e923901a886b6eb157cd43a5dd756bb7f8a64446f485d08d6d256513b84640"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarThread.webp",
+      "size": 5240,
+      "hash": "f44c461225766a993a31726e6fcc42d821a2e517a01d8b7d9ca88add2b48bf20"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/ScarletHide.webp",
+      "size": 3188,
+      "hash": "65a0734ed12e636d5ed094838523d4a0ff87bee68c03a13000df0d382c2439c2"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/VampireBossBloodVial1.webp",
+      "size": 2938,
+      "hash": "707be9861f6ec77f66d4669ad5eeafc7a2d206c1591a6dd3759f965058649670"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/VampireBossBloodVial2.webp",
+      "size": 3434,
+      "hash": "1a9f826a5a9e55060c4375da8e2d4b365dc65bbcbe5c63d55577477c0aeb85ac"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/VermilionGold.webp",
+      "size": 4178,
+      "hash": "86de9fbed34e6c6afa94955c3d1c853ffdb9d408fa149852c13709000a346bd5"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyAddEquipmentSocket.webp",
+      "size": 4232,
+      "hash": "9a1221dc37aa2b89d7bac921e08aeb9e4a1d5856c134a7644d6ed0b7c0c60e00"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyAddEquipmentSocketShard.webp",
+      "size": 3430,
+      "hash": "ad458e00e1caf98193154020a611bad678350c752a468d96dad4737004b0b025"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyAddModToMagic.webp",
+      "size": 5672,
+      "hash": "b83b03f455f31f26038b9738e0ea9e74471d33aa4f2788738bf6e1174e630703"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyAddModToRare.webp",
+      "size": 5276,
+      "hash": "4d7620df0cf04dcf0068669d6c2ec3864441bdc33cdca8dfc45bef4711d2cf7b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyArmourQuality.webp",
+      "size": 5308,
+      "hash": "f13c79998b26c64e2e77a3c26a2c572b956dde7c8464a28072b81cfd4fdb9719"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyCoin.webp",
+      "size": 2040,
+      "hash": "e5f1eb076840ff291252b67bf7b8074f6194ed6a9281714f51952e7156c828cd"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyConvertToNormal.webp",
+      "size": 5388,
+      "hash": "a8d988bdabbf0f2b5ec29b9147326ff544c2bce981a6d5a58e3fe1b65fd04470"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyDuplicate.webp",
+      "size": 4886,
+      "hash": "2003748a74799193f7992bedbf49f3c18520fbdbac8ab94df37d8838be4bdf64"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyFlaskQuality.webp",
@@ -16158,9 +16683,339 @@
       "hash": "4adc250e2d204541d20ab7f312b71d0377258e73a6c26e81a48cd5fdaa7a2612"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyGemExperience.webp",
+      "size": 2826,
+      "hash": "f3c0d2c86723fbaf6d1c6776bc255c131f4943771d7277c80a300260fe61f36d"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyGemQuality.webp",
+      "size": 4292,
+      "hash": "62fb668da98e8d6cdd67e0b43c0b01ae4e857424d568f7a7557f248dc1c825ee"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyIdentification.webp",
+      "size": 4628,
+      "hash": "26804f3b9f5ba4212c5e10c80652316ee14982b841670f1229bb06d2710bd89a"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyIdentificationFragment.webp",
+      "size": 2076,
+      "hash": "cd5d52500dc9f0c6d557bf28c31f14899933ed5ee9fe40469464bcdbae5666fb"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyImplicitMod.webp",
+      "size": 2436,
+      "hash": "6b5a76825b715db6173f2091ea81bdce9923dde1313191abb6ad6e38c5699043"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyImprint.webp",
+      "size": 1980,
+      "hash": "059f580e0e36967d07cd2b71cc61addca1de33e0a00f60f31c6a3cca1fc6ae7a"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyImprintOrb.webp",
+      "size": 1840,
+      "hash": "a3fe4838a8dde5717116d9957bc69ba866c7ca0e9447855a80cd327a7d9f3b09"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyMapQuality.webp",
+      "size": 1184,
+      "hash": "ef869834343df2c01061adaa69e9cda81e063bc35c74c0fa7bc883b30a2ba3c7"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyModValues.webp",
+      "size": 4484,
+      "hash": "c1131ed6363049c70acf72ca9d8c675bde90fd44b49344538afe615d3a49cdd9"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyPassiveSkillRefund.webp",
+      "size": 1958,
+      "hash": "e1b0625f0186e08ecff39193bad1fb9fa7640ef85d1118a1cf5b54b902d80bee"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyPortal.webp",
+      "size": 4494,
+      "hash": "77dad9c3b8c776ba1799a6d55694ba3d206bdbc94fee431c569536df9b10b63d"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollMagic.webp",
+      "size": 5222,
+      "hash": "537dc77846b02b82bd3cc46c0a0d6651fd5f1976433f5a7646078252c1f47c49"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollMagicShard.webp",
+      "size": 3556,
+      "hash": "9d0ac994fe33512ee308cb13d82af30a4e02aaf4a0bf929e6797d66a030b0aa0"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollRare.webp",
+      "size": 5300,
+      "hash": "410b1785d02b13a71fcdd8309ead23c40e70f0dee7a16c4b475c397459c2879b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketColours.webp",
+      "size": 5202,
+      "hash": "051282dd3a073be626c44a30d58f72247f711957863f3ec4e54b88b7ff3a8bfd"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketLinks.webp",
+      "size": 2058,
+      "hash": "5cc32fcdb86fd9ecacb6e7d5f4ee6098c804b1a45299e91a68d1b00d133c4a2e"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketNumbers01.webp",
+      "size": 3488,
+      "hash": "c08fbebcf0584c5f02a12987ed72a32c7b3ad9366f60e7eafa6b76df195cc803"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketNumbers02.webp",
+      "size": 4658,
+      "hash": "af652f578501144a11a4b37b8365daa4d5fb814aedd0f3b31f70df625a526bf3"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyRerollSocketNumbers03.webp",
+      "size": 5736,
+      "hash": "f373a3e01661b4e4c029e5c8e1db75d7ae9fa6a5768bf59ba921caaffb2d81b8"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyRhoaFeather.webp",
+      "size": 1996,
+      "hash": "640760a26712eefad634aaca83396899c54da31dcd45e8bcdc5236ff6d744d93"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeMagicToRare.webp",
+      "size": 5458,
+      "hash": "2134f6d9eb4116f7308cd5bb9231e033ee110cd74a44dd9fabf095d3a702a319"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeMagicToRareShard.webp",
+      "size": 4056,
+      "hash": "c96a95a912885243bfeac0b2005d17c76b51d473f45b8abc25481ab9af761809"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToMagic.webp",
+      "size": 5146,
+      "hash": "7831effa019d1f3948d0760046801d57f38a9f0e1c500b15a622f94fba437cef"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToMagicShard.webp",
+      "size": 4630,
+      "hash": "fead24413f79505a86795655e12bdf7209241e192eeea61c8fa2b112925c478d"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToRare.webp",
+      "size": 4852,
+      "hash": "c45cfe686e96d831634051fca8f29cfe9e804db5df92753df394ab35f3a39578"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToRareShard.webp",
+      "size": 4644,
+      "hash": "056c7d97cc08b71ed067ede3df051b3077d6483bcc2b3b559335c3beb62867b0"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToUnique.webp",
+      "size": 5404,
+      "hash": "6618c36eb5dcb6fc47ce02aa826626c9115786571de422c657247b96dc3d2779"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyUpgradeToUniqueShard.webp",
+      "size": 3954,
+      "hash": "50395ac81e5966c67f2a06826828deb5c9e39a65169107e1ba91e4ea4df91b72"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyVaal.webp",
+      "size": 5626,
+      "hash": "2af419badfa4311fda3912f38dbf313f4cd00627cb20acdc115d0791aaad2ec6"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyWeaponMagicQuality.webp",
+      "size": 2592,
+      "hash": "1b59e8a6335062434c8baa7479b0f96bcb8f8e21f63a84080b33d9045d0fc6ff"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyWeaponQuality.webp",
+      "size": 3792,
+      "hash": "79a445e5367352476b2cda4f2a309fb9f247cbe47e7c9bfcb7067f9c8b789de5"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Delirium/DeliriumEndgameSocketable.webp",
       "size": 7234,
       "hash": "e643d8f812b5f8f643cca364416f9893d5dc69b52971e6e6f18c5241dcc7eaa5"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/AbberantFossil.webp",
+      "size": 2504,
+      "hash": "9c8289497e5ca155c461120b1f1bdd472b1b03c61ec9620cc975335bb41e3a4f"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/AethericFossil.webp",
+      "size": 2400,
+      "hash": "580555fdf17acfeccb891ddef83ab09a3a2198ba5d2b9a447fa8cdb783ff2db4"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/AmberEye.webp",
+      "size": 2438,
+      "hash": "a888aae8fc2584d382e7d19257ce3b492830a45b3add0cf136ccafcd3fd34814"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/AmberFang.webp",
+      "size": 2188,
+      "hash": "f56a76c3e276bfca0ffd7855a36e0b0e3410b29e5b77100a03fc465637577bae"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/AmberFireFly.webp",
+      "size": 2474,
+      "hash": "6fe57dfc0d9e9911829db8cd3df4b2eb05ddfe9b6599214ae70c9d238ed33195"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/BloodstainedFossil.webp",
+      "size": 2654,
+      "hash": "d761278810416d2ed2f5da4db7bb124e9cc0dde9f8cf2063935d049047dc4c6d"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/CorrodedFossil.webp",
+      "size": 2586,
+      "hash": "8d0c3ebdd0023656f8cdae1a366a9b2fabcb1fbfe2bc06063c8eacde2800f68b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/DenseFossil.webp",
+      "size": 2500,
+      "hash": "97cd7297a084c7300315d763493ee05e136b70a8f20dce1299d2f94215e84122"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/EnchantedFossil.webp",
+      "size": 2596,
+      "hash": "9bc1e8c6b714997e1a55d67491fab13042297e1ebf28cccfdb86d8150d4b34c9"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/EncrustedFossil.webp",
+      "size": 2708,
+      "hash": "97169202c8e2cac3b81ede773c9efef6c4946a0dd396910966dd61c8f0da5f4d"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/FacetedFossil.webp",
+      "size": 2520,
+      "hash": "d867bf9a570387e2f2f274b0b190c75089a2192a6bfea7fb1ca04595ac5c5582"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/FracturedFossil.webp",
+      "size": 2318,
+      "hash": "bdc68c46d84fe2462dd637a584e5d22246337fa1c3693ad43f03cbf999a7f5b2"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/GildedFossil.webp",
+      "size": 2546,
+      "hash": "6e71bbb509797a78bf9abc8a2e841e1f7ad7e34cd5d652189758ed9bf9a2b6e4"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/GlyphicFossil.webp",
+      "size": 2476,
+      "hash": "f89fd29c8266d6eaff89ef223b988004a1e2149456b4ad86df5ac97c72ceb2bd"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/JaggedFossil.webp",
+      "size": 2474,
+      "hash": "c8f6b361e4d51cc09f448295d690acff928af633783abf87d7169b5d4527170b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/LucentFossil.webp",
+      "size": 2036,
+      "hash": "d4bd982ab743810f966f5d4ed9d362b4f5fd5d8802b83cb8c89f6172453d265c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/MetallicFossil.webp",
+      "size": 2268,
+      "hash": "002f4e89255a8f94ac222617734a0d2f14a3bc1b2246c177f738242f078bef47"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/PerfectFossil.webp",
+      "size": 2450,
+      "hash": "b9caf1653e2a2e1077f89494e1339211e9a04d88be03217251d224cd4c5030ae"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/PrismaticFossil.webp",
+      "size": 2178,
+      "hash": "ec844d6177337d93544c50fcf2cb4ed4f4ddf05f8c6b561506948c7d0c003aa0"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/PristineFossil.webp",
+      "size": 2318,
+      "hash": "aac927ed25cefe92bfbdf2ddc6de4d26eb277d1c1a1d4b1b65066246c689414c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/ResonatingFossil.webp",
+      "size": 2306,
+      "hash": "779eb751c1def7ac67b8a4c04b4379050c14cc86187a0a3f0fa3a9c8450ed8f7"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/SanctifiedFossil.webp",
+      "size": 2298,
+      "hash": "eda7a4160da0353b7a789ec15dbec9747bdc945db2d99c97f79a394f91447a1b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/SerratedFossil.webp",
+      "size": 2478,
+      "hash": "3914cb2465ea405596020d88bc4a713ce25c215124890f5a4e03a7d4376fa6ef"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/ShudderingFossil.webp",
+      "size": 2334,
+      "hash": "fce774e51c8c21ac08d2f4cbf7f449fb4a064d7bcf422ae2ed158f006ecf892c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Delve/TangledFossil.webp",
+      "size": 2650,
+      "hash": "dba03f989d353de36e4460fc64b5e71ebf7bf3545acc520cf9b9fa149334b0b7"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledFear.webp",
+      "size": 3768,
+      "hash": "a97da062e10c5a212835f00230fc233fa560fff42bc2ed1422f4f27f2008377b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledIsolation.webp",
+      "size": 3850,
+      "hash": "674fb55ac0c36da2f8a680d1a574b78de524d411c8a6e62865de2702df0e4c64"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/ConcentratedDistilledSuffering.webp",
+      "size": 3654,
+      "hash": "12363a86ee1afd6f2c49a91fbe6b5ca672e286c934554795537d07c4e5773a34"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledGreed.webp",
+      "size": 2882,
+      "hash": "10ae656d2a00d5bf3a4b22c69beca4768833d91a7d4ab69161ec48bc99b2309f"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledGuilt.webp",
+      "size": 2712,
+      "hash": "c37965ebb1f0a075fd97035f9d45da5562a100641f403e99469ef62ee6a8720f"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DilutedDistilledIre.webp",
+      "size": 2760,
+      "hash": "e34144941f7cc02090336a9067be79e9fa07cc4a8c23fb5280977cbfc183ceba"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledDespair.webp",
+      "size": 3218,
+      "hash": "b9a2836c61a49d9e01c90638f95ce17c6e94d84871f7afd5b7e078af3d8f872b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledDisgust.webp",
+      "size": 3312,
+      "hash": "35cb5bebcde27252d84277857f3df67a35fc5bf1d0cdd503ecf83546948c5a64"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledEnvy.webp",
+      "size": 3408,
+      "hash": "1e1686e831c6d8906a3e0074f9592eb21c84b3f8f5062d9b38eda1cd789241b5"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/DistilledParanoia.webp",
+      "size": 3472,
+      "hash": "ff5bd9b0d1b6b6c51e38dedd00fbac17de8d5039684e68db7e55991dbfa3b3a1"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/TimelessUniqueBeastEmotion.webp",
@@ -16228,6 +17083,61 @@
       "hash": "471ebbf3ea4b015a61a4c1fae6c1ea9c789b834486785c8deb55daa751220d78"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/UniqueBeastEmotion.webp",
+      "size": 6338,
+      "hash": "a381d5dfaedba27f40223a8f9e7397875386d58082685a45940e66eb9e6cfe79"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/UniqueConstructsEmotion.webp",
+      "size": 6300,
+      "hash": "38a6de782839cf59d1064a1d37e8ee49137e4a6df971c8e91e42514f43c7b34e"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DistilledEmotions/UniqueHumansEmotion.webp",
+      "size": 6296,
+      "hash": "8ef10aef241da4490a823d215025c27a08226368d55a128fae8f2cf9bcc26d87"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DivineEnchantBodyArmourCurrency.webp",
+      "size": 3294,
+      "hash": "f7a357a5a56da9dc9a4ccb633e1c3582f775c57669035a692582cc8af4448e13"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/DivineEnchantWeaponCurrency.webp",
+      "size": 3440,
+      "hash": "2cd95344afd9c29c7d561c18db748bedeed29153918ad8c2ac281523950bb07c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/EldritchAnnulmentOrb.webp",
+      "size": 3664,
+      "hash": "3821ee0ea25ad3dcc3d1a88900e9ccb51cfc5c0e059952ba175b4abdd2b50e9a"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/EldritchChaosOrb.webp",
+      "size": 4174,
+      "hash": "c0e71c4e43b2315fe601c21eabbe3c11946647a66ce8ec35bc7b00a5c87953a0"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/EldritchExaltedOrb.webp",
+      "size": 3920,
+      "hash": "62bd5c2dbef80a19e249434889d4054aa8d3fa96b68ffa8795f891ccb316e8f4"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/EngineersOrb.webp",
+      "size": 2710,
+      "hash": "70249fda65b37aa443974c84c89e9fa8b6404eb4b0ef18ef5d40a04690922fd8"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/EngineersShard.webp",
+      "size": 1034,
+      "hash": "1cac273d19042de034e33b65b5be4ff9890cca7b2fb9cffd34b82ed1e65f23b4"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/AbyssalEssence.webp",
+      "size": 5796,
+      "hash": "2d62a5735f41b54981ffd4530014399e985e8f2e919d3eeda7f3d16bc53a5f2d"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/AllyEssence.webp",
       "size": 4956,
       "hash": "2c7a4e0456bd740c248b3056806ff52024f73814efc36054824bb976b0ef9919"
@@ -16243,6 +17153,16 @@
       "hash": "0b1dc751a514fdc5b6666cade2b0f0466b213b0e89bc5b4ed94b310466a93a52"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/AttackEssence.webp",
+      "size": 5090,
+      "hash": "f6d8b73ef1e0bfec0264dfa1d1192556c3f74b71dc6291900b057bdff2f7183d"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/AttackEssenceLesser.webp",
+      "size": 2506,
+      "hash": "7130a8eabaf53a53a337b83c8f4e09f67da81f96043a17e396f4e3d2d95b785e"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/AttackEssencePerfect.webp",
       "size": 7448,
       "hash": "7476b911530d62d27545ea8797cd9fedb1f356384f57a0183579361a7c655ad5"
@@ -16256,6 +17176,21 @@
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/AttributeEssenceLesser.webp",
       "size": 2374,
       "hash": "8ca9ad2f5772c6b0545c798b57651eea57222c780119387ce84d6d3da4677ec5"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/AttributeEssencePerfect.webp",
+      "size": 7238,
+      "hash": "ab90de37724ec4cc0aa539644acbaeed136a9d71587796bb88d81bd0c06e9a07"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/BloodboundEssence.webp",
+      "size": 7600,
+      "hash": "9f3b556875c9e84cf582455666b9bdcc0308f6e3e6bdef4d4a2d27e149188c46"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/BreachEssence.webp",
+      "size": 6518,
+      "hash": "0bb4d39cb08e4c085550b60ea219a610c0a3d43afd604b9784686f49b73fc36c"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/CasterEssence.webp",
@@ -16283,6 +17218,11 @@
       "hash": "a97221fdcb1e54f76752772ecf32fc9a07db487f4062f2d15fa893aac6262969"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/ChaosEssencePerfect.webp",
+      "size": 7192,
+      "hash": "d05c91f19373e4750d8a1490f079dd965dd135e7bc026cbee7d00729f6261ed2"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/ColdEssence.webp",
       "size": 5092,
       "hash": "f8b655b387f7017960f52fd9b7ed28df503beeb600ed2a45e81cde8fd1e57291"
@@ -16308,6 +17248,16 @@
       "hash": "8ebea5e95a385c44e7759d198d4889e2b43683c561b44150d0ebb3b9d3a013a4"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/ColdResistanceEssencePerfect.webp",
+      "size": 7134,
+      "hash": "9a38035d254f3a0e9de67c8c778aaf12751183bb8043d1355e1aaa617e01f566"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceDelirium.webp",
+      "size": 5294,
+      "hash": "04a5004da3f674c8fa6a05a13ce9eb92df946c695776010d3dc1360f5a517837"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceHorror.webp",
       "size": 5456,
       "hash": "05b63e902516ac9b07dbb88f058e0925f3c5dfa1f6fbebba9a2458a8558bec90"
@@ -16316,6 +17266,11 @@
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceHysteria.webp",
       "size": 4866,
       "hash": "537e065c87bf8641d99ac6b85ee12c19fa5aac84203fb0279212bccaf93ded68"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/CorruptedEssenceInsanity.webp",
+      "size": 4930,
+      "hash": "9ac5d00f10cbb04df36a036944f387a19a08e9147a0fd47c3ab0d61c36a51336"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/CriticalEssence.webp",
@@ -16328,6 +17283,11 @@
       "hash": "0398bfced7a805486866376b0a604fccec9170df5f1a03c4467749111b93b769"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/CriticalEssencePerfect.webp",
+      "size": 7016,
+      "hash": "1502d8ac2b82eef55354a06bc89a64c591f9e61826144df1eb1cf078113dd576"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/DefencesEssence.webp",
       "size": 5228,
       "hash": "f1f6817023485d09afb8df44fa5661453f9424c90054947e213d719bb329a4cc"
@@ -16336,6 +17296,11 @@
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/DefencesEssenceLesser.webp",
       "size": 2460,
       "hash": "3e877c4aa577e3e07be97820bee6466890deaa08e7e622857c9801eb5f2967d9"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/DefencesEssencePerfect.webp",
+      "size": 7096,
+      "hash": "0394ee29cda87a0c54e8247ef5ad166ccd64f25d74fa83ab72c3bc82b4ef53b3"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/FireEssence.webp",
@@ -16361,6 +17326,11 @@
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/FireResistanceEssenceLesser.webp",
       "size": 2542,
       "hash": "b8b6838818bc7d17f44e2bd169407b5bb5cb343de87df91e04128bc10816968e"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/FireResistanceEssencePerfect.webp",
+      "size": 7362,
+      "hash": "34f718549b2f3f040a9300e1b967af5f54303281f2a8df7c6a2f5814768772a1"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/GreaterAllyEssence.webp",
@@ -16468,6 +17438,11 @@
       "hash": "d9219b3240cdde7a5ac032a8543f10402dc078d575ef21f575281e8ceeb2feff"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/LifeEssencePerfect.webp",
+      "size": 7186,
+      "hash": "3b4d9518ad91d00d36447d06e155ecf6599000c493d3e793d6dacb02dcf9c951"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/LightningEssence.webp",
       "size": 5120,
       "hash": "b6d0c99675f4a4bcd4594f339293e8b15a850f92ac0f3bd8080e71c3a7cc2124"
@@ -16508,6 +17483,11 @@
       "hash": "3f460afb5b443162dc3aa0dff0112196a770094e6b1a58bdf70ccd8e96d1d367"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/ManaEssencePerfect.webp",
+      "size": 7280,
+      "hash": "0f7f33951fb9436ad90ab782900156970f4d8e57e4d0af57d0f9a8fc2863e6cd"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/PhysicalEssence.webp",
       "size": 5078,
       "hash": "b3ffed9cf60b93683a4d4ef28d6eb109b2a471a653076f2af9ab41b954d7de52"
@@ -16538,6 +17518,11 @@
       "hash": "0578796117a70a0cf35ae13d9422b79e30c238ea5a2ab5e518cf9aefbc4b038a"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/SanguarEssence.webp",
+      "size": 5712,
+      "hash": "966a4cd4e85101b1066c880ea427fb272b9ae52a73d7dd77e40a0ab1b37dbdb7"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedCasterEssence.webp",
       "size": 4704,
       "hash": "af6475cce5827ca6b4e8b091efb8c04edc837b3e8aeb13557ecb04244b5e730f"
@@ -16563,6 +17548,56 @@
       "hash": "5393bfdc54d6be0178ee885b932a39aee00d57e609b44ed2bbe31e64658e9e30"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Essence/SpeedEssencePerfect.webp",
+      "size": 7208,
+      "hash": "23fca5c7c687ef833848f5b53736a7c2f5ac32f46b1d76aa68f71b7afa6da556"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ExaltedShard.webp",
+      "size": 1432,
+      "hash": "db2e546c41c0fd435ea745f336d6101b7ddf7a161bb183e0c4b6a9f2950c887b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition/BarterRefreshCurrency.webp",
+      "size": 1730,
+      "hash": "c73b37fd77e7f87c6b6067aa00d768b38287b63accb12eca0ffce84df0ea7740"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition/ExpeditionSplinter.webp",
+      "size": 5226,
+      "hash": "46b9bff0e91e8ce192749c14f9675d5c13c277ea9e4f04c3722a42a4b2ace531"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition/FlaskInjector.webp",
+      "size": 2402,
+      "hash": "430e3fd3ee6c488def9eb8917f7b9b882f5f609446099665fdc9c368db3afcf3"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition/FlaskPlate.webp",
+      "size": 2590,
+      "hash": "cd241c0b8a1bd9adbb8b0c1c9ba1da9985d26365e371c138948c67a8cdf14a79"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune13.webp",
+      "size": 1954,
+      "hash": "ecabe122292bcab9c344bd720e04153559d60a48a443a94e10c91128d25d3a10"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune16.webp",
+      "size": 2322,
+      "hash": "89f4d86208a0e6dd92cf7b314d93189c09353dbb2becc4a4f62e9cbf14b615bb"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune17.webp",
+      "size": 3240,
+      "hash": "1f0c3102bba28fc6c4a53d2381b227865e5418d5fb49fdf6e512eda2ec55f348"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition/Rune6.webp",
+      "size": 2244,
+      "hash": "c840b03a9bfa5f4090b7ef3c540bfc64437c5407cba5ce7a15a132a1100a7fda"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/AddedWardGreater.webp",
       "size": 4412,
       "hash": "f418bd6a9aa32bcbde7c194cea7d9a891b0314cfdbdad5189ec41abd4808f53c"
@@ -16583,6 +17618,11 @@
       "hash": "3a178cd5e7f0871b489e913dd2242ca2ed1b3f1013a2693ddcaa417117a5c9a4"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy1.webp",
+      "size": 4918,
+      "hash": "6dc5b787349a682969f06e60fdbfe83e533fc9da3f8485e44d8ea3c8c45933f0"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy2.webp",
       "size": 5284,
       "hash": "61811e471fbfb4b783bd6e3af6d5ecf65a4749a8c9a8af1a1d3962268361fff4"
@@ -16601,6 +17641,26 @@
       "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/Alloy5.webp",
       "size": 3646,
       "hash": "5b2cd636f0ac53b2544fb5ebb5aa34adb3abb29a3feb43a92f528a595b9b8e5c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFlux.webp",
+      "size": 5960,
+      "hash": "c06328f5309985431572df3353ae206fa86ca05f9af09ddb8419cb02ce66fa89"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFluxCold.webp",
+      "size": 5828,
+      "hash": "bd3af35499a5e51850ab63079eecdc884ba9e59013f6fb152fa96b7fc16344b6"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFluxFire.webp",
+      "size": 5968,
+      "hash": "ad8faceb93fc92e7723a9e68033d804a325efc696551d0ffe0bbc75035806cc0"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/ArcaneFluxLightning.webp",
+      "size": 6002,
+      "hash": "e6d2b678aa3985dd0e7be836a8cefc3b4fb5fadd44f761e8d535de5b402b14de"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/CelestialVerisium.webp",
@@ -16763,6 +17823,16 @@
       "hash": "840a924c0d0f164a4fbe4f6a47dcf012595aa3d3b8c9c3a8f2e4d0decef96185"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrency.webp",
+      "size": 4638,
+      "hash": "d9deae04d835e100cd882944813b0a3daa1d46f04e06245a9cafcf77b8d322f6"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionGemCurrencyPowerful.webp",
+      "size": 5834,
+      "hash": "0d9eeffd99bcf58087bf410eb4964272e92ffef76a5b926585da531876e2e168"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/ExpeditionReligionAncientAugment.webp",
       "size": 4482,
       "hash": "5aac466b928c78049ac386c9b70d5563a3e8f186a8366d8471cd7a832056c896"
@@ -16848,9 +17918,34 @@
       "hash": "a9aeabe13afc7149fcecd66d28658157da708d7fc877d44595f32e7cbe773570"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/LiquidMetalVerisium.webp",
+      "size": 6204,
+      "hash": "bc4388b4ca974a4d9f27bb03b170e8a64f80fd24562394108c4e42799a474070"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/MedvedCrest.webp",
+      "size": 4900,
+      "hash": "ee6e566967b784616d396f4742666b9ab95029368b86e373108e7f4863139697"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/OlrothCrest.webp",
+      "size": 4872,
+      "hash": "f3c19c4096e0d6d6427287dbe94b366999fac3c4fa50073aca1c7eaf89fa1cef"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/PerfectVerisium.webp",
+      "size": 5340,
+      "hash": "71f71b73b992040ab2a2842c9723620cb5edaf0e1bf81c2b0a044b36fce07d63"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/PureVerisium.webp",
       "size": 3968,
       "hash": "cd2237091d4c411567aefb8e05b5f3d45fdc819d3fcfe760994687c88a30cf2f"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/RefinedVerisium.webp",
+      "size": 4298,
+      "hash": "25c81942a27baab98f1f8cac414d27615825a904cf5d178164a4dd14cfa85a51"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/RunicWard1.webp",
@@ -16938,6 +18033,11 @@
       "hash": "1f6489d62b40b95755fb550e7b28d8e0948a73463144b699dc32c0f90b2956c9"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/ScrapVerisium.webp",
+      "size": 3914,
+      "hash": "e3b0f15f12eb1d0b6236efa83dbdfc900dc00b34d34b5f0ef2b8ea2268a8323f"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/SovereignVerisium.webp",
       "size": 4078,
       "hash": "2b00b9d8f64e7a53338fe8bda17b91b17566576cb6dfe31bb70825952757376c"
@@ -16948,9 +18048,19 @@
       "hash": "b69224bece375e042fb259b93e37601edd2cd00ea05a00f0b8635acd5d96baf3"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/UhtredCrest.webp",
+      "size": 4782,
+      "hash": "e0e77f9bc77d9e36637fcc2fc90371a3f112ad6270e2064b98d65b5e3a651afd"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/UpgradeRune.webp",
       "size": 5620,
       "hash": "21ff99f3f155031f96059c0ea791d956a6ea4f2845225c5784889da32b903646"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/VoranaCrest.webp",
+      "size": 4578,
+      "hash": "3b836892c1010819b50b3bcbff9fbf7b4ab4b63ecba805522feb52cf49cf26c9"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Expedition2/WardRegenerationGreater.webp",
@@ -16973,9 +18083,174 @@
       "hash": "409ff83a8e847cc6a59fd73764c9fb8eb4c63c6c16a324d4c6b36c10cbf93602"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/FracturingOrb.webp",
+      "size": 4898,
+      "hash": "93d1cea46fba412aefe835be43d2410dbfcad044229e55b3e35e219ad59be180"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/FracturingOrbShard.webp",
+      "size": 1558,
+      "hash": "2a61d493ece412525d01f787d323dbc027c60d149db8b4d8c97924f8b1914ab4"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/HarbingerOrb.webp",
+      "size": 1788,
+      "hash": "20fe99f27e1065bfc8ea180f3b49d8b4296eaf629f7e0cf78960a7f63e7d59c6"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/HarbingerShard.webp",
+      "size": 650,
+      "hash": "c792e3a0f029060e4b4ca9e85764ce8440f6af2154ef3923aa823abbbeff0b03"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenBelt.webp",
+      "size": 2462,
+      "hash": "5559064f2a6e7971099dbe3710d62daec26abefe2620afd3cc3ff8da9d463028"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenHelm.webp",
+      "size": 2476,
+      "hash": "cf4aa70d43f8688bc911f9abc63d9524e33edda14a003fd51d7807d0073c1dac"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenQuiver.webp",
+      "size": 2430,
+      "hash": "1168c0cf1a81be604cfee7ef1b24502f9ec30de3198f31140e45d720b576bc10"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenShield.webp",
+      "size": 2408,
+      "hash": "af30119a2ea115cc4c36bfb1f9032ff45a934ef01e1a9f5aee5ad7828866aa71"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenStaff.webp",
+      "size": 2804,
+      "hash": "60127af6af7b4d1745de95b31521ba2d3197c81988405930dc31a55081305f62"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Harvest/HarbingerTokenSword.webp",
+      "size": 2610,
+      "hash": "698509aaf089bfdf8d9e137c85d8b997f5955e715b557f4c1dc0dd0c73805efc"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Harvest/PrimalLifeforce.webp",
+      "size": 2826,
+      "hash": "a7db5c2b9f21a093e79c43e1da92e65dc9932f93c60f324a5a1093ff0dd9a77d"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Harvest/SacredLifeforce.webp",
+      "size": 3668,
+      "hash": "f330b2283740a3259ee52992efe03db7a8ca6c001be1c6e853221240a135943c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Harvest/VividLifeforce.webp",
+      "size": 3046,
+      "hash": "f855a9d04f3a2f2c50e4d167cfd3f21cbd620831812d3464a977b9683ea893aa"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Harvest/WildLifeforce.webp",
+      "size": 3106,
+      "hash": "11cff398288a31023e6f92eab514664c3e61b2727545acab5b2606f410301d05"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Heist/HeistCoinCurrency.webp",
+      "size": 2716,
+      "hash": "b6b17f1b74a949eb68fff527c7d7fbb46293a2d46a4e14983fbf02c55abb0ea8"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeArmourersScrap.webp",
+      "size": 2620,
+      "hash": "3b1287cbe5054b5915d223ca4df5a26a138fc408c9a803cbcac2ea68f40548d2"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeBlacksmithWhetstone.webp",
+      "size": 2094,
+      "hash": "e65f4b5889b8671dbdc9e4ce2ff6c841369a4ce9c9ceeb831e97ea025a0451f1"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeChaosOrb.webp",
+      "size": 2928,
+      "hash": "9042ec40fada5d316e8ff700ea79876b0018f807f5633fe11899625fa387ce8a"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeChromaticOrb.webp",
+      "size": 2664,
+      "hash": "b11c28994043cc92887ef988f0de5e857fb16708cf5f07ddb896a26287b9f29e"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeExaltedOrb.webp",
+      "size": 2674,
+      "hash": "2d4cbfb59ddf504b8b0c29e1187e1e5bbe4b5bcaabd1adf4464361cdc4c9f6ce"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeJewellersOrb.webp",
+      "size": 2820,
+      "hash": "0bf91b205dcc8c7f0e34a06bce8f48b98e46091790c27b584372a71be301bd65"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeMythicOrb.webp",
+      "size": 2494,
+      "hash": "7e456033b0f1895edce9b6173e083924d42924b6a1b5629ee7dbb64edb575ab9"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeOrbOfFusing.webp",
+      "size": 2588,
+      "hash": "2460b4cb62a37411180c4f9914840cc262b3b2d398478a7313297e2a9b1713c5"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Hellscape/HellscapeTeardropOrb.webp",
+      "size": 2112,
+      "hash": "3f1ebc1f09df08f5f2bce7a2e482e0ae3550d4d6223a15bcdff12ebeef49e68b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/HinekorasLock.webp",
+      "size": 5446,
+      "hash": "011a0245284f63e42dce20b546b3204dfa78161e8fc384615cd811b401a8dc4a"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/HorizonOrb.webp",
+      "size": 3482,
+      "hash": "2df62fb1dacecaca8c20f34de1a9ebeece88d595da10a390e48afb6797ab73f1"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/HorizonShard.webp",
+      "size": 1326,
+      "hash": "c0679e60d7f32b3a463cf74874b27e5299974020afd794d3dcf382d854a33d91"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionAncientInfusion.webp",
+      "size": 4180,
+      "hash": "ae53f2cd797dc4cd7faa67ae4a1b79d0320f28bd423ca6b3c5cc5bc9e65dfb6c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCoreDestabliser.webp",
+      "size": 4784,
+      "hash": "2c0ad77fc887bff519d99bb3ffd01e5112dfcc835c99e3f8242205c1f90e1067"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb1.webp",
+      "size": 4364,
+      "hash": "168055fc8b6e96d8d7748ed32d8a197ea030e67eb265556583cd9a493b2cdea6"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb2.webp",
+      "size": 4562,
+      "hash": "f3a65ba985cb1afc6d2fc52abfac7647fd7e7e2948802f300553b2687439748a"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb3.webp",
       "size": 4274,
       "hash": "62b92c4bbeb610e4fcba1a1a060ce611e2b6fb542d5be467d5b5c0cad0513996"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCorruptionOrb4.webp",
+      "size": 4462,
+      "hash": "ab2e63558cd47cd0d20049c13f8ab11bf3281beba10523b6e4119a537bce06aa"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionCrystallisedCorruption.webp",
+      "size": 5050,
+      "hash": "be1ba53dc9526014f5b8cd08032b835d0d834844e893b3cbf79a21fc30f61bbd"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionGreaterVaalOrb.webp",
@@ -16986,6 +18261,81 @@
       "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionHistoricVaalOrb.webp",
       "size": 4874,
       "hash": "7045b4e0de50a92760d37c391bcbe51b0e69fc6953a5a98070a6c8d23f2e32c3"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/IncursionSocketableExtractorCurrency.webp",
+      "size": 5674,
+      "hash": "e3a1ab64c6d03ebd2218f4fd5a206da159d13171eeaf201c32813879146a314d"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaakArmourersScrap.webp",
+      "size": 4338,
+      "hash": "46d600eb74feecb38c9dd761e0ee3d689bbe6235fbbfc8b4ffc7ef43a92e5c1e"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaalArcanistsEtcher.webp",
+      "size": 3086,
+      "hash": "5e303acadf439e41785eb084906620497d399ee3ec8fc3684e37a83674d4be3e"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaalBlacksmithsWhetstone.webp",
+      "size": 3278,
+      "hash": "5bb65383fb2f0ca1180afb9a7f7a94760dc4521adc75bf9b0d17231a2bce5460"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionCraftingOrbs/VaalCatalyst.webp",
+      "size": 4932,
+      "hash": "091d872a594e76515a178a352f24c8b49d0337820f674a4c991c2a2e1a1eb74f"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/IncursionItemCorruption.webp",
+      "size": 6680,
+      "hash": "23b91de3af041c50fa78fece1f4a8a4ba014283eb3fb09488574934dfcbf5f26"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/BasiliskOrb.webp",
+      "size": 3298,
+      "hash": "c159b189b6ad3d4032884d86b02ed91b68809187907473c2bf1efa070abef51b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/ConquerorOrb.webp",
+      "size": 3422,
+      "hash": "0a5ac82e40db080040020249b9b86e8c95933aaf1fa3cf6b499a66fdfe9783de"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/CrusaderOrb.webp",
+      "size": 3086,
+      "hash": "c9717e95beefebe497e37876fc36ea54780ecba2d429cccb4004b1bb3e0dd57b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Influence_Exalts/EyrieOrb.webp",
+      "size": 3694,
+      "hash": "c632ff9613de153dffc1f54acd6436d994f427f98f45f7ae1f34a96a244a47a9"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/InfusedEngineersOrb.webp",
+      "size": 2722,
+      "hash": "a6c0439c47e929f701fcf85f7e49767459fd73517297d6ea92eeafa49890e84c"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/MavenOrb.webp",
+      "size": 2756,
+      "hash": "ea9c2d8e9d6d6b10027e57bdebc3f2b73a2fac07f1155eb12cbb09573d99b1c4"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/MirrorShard.webp",
+      "size": 1284,
+      "hash": "b6abe6b6bbcba70a9c092fe78a8003a9046612e9e0d5f2fa3d3e9e842f8ec3a9"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Necronet.webp",
+      "size": 2620,
+      "hash": "e08eca5a8f9b0638b49fb7d6d920810ac6b9e9986816b4c44fe362071559c506"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Oils/IchorExtractor.webp",
+      "size": 2256,
+      "hash": "72ac9ddcd7846b1cd4e4bed41784ccab92768cb807d4fb5eee6a2e401b4e0cbe"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/PerfectSoulCores/SoulCoreBlood.webp",
@@ -17056,6 +18406,26 @@
       "path": "assets/items/poe2db/Art/2DItems/Currency/PrecursorTablets/PrecursorTabletVampireUnique1.webp",
       "size": 5110,
       "hash": "ee5c958de9af5d3156de8324420c36c18f7d6f913edf62b7b3ed603655218e21"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ProphecyOrbRed.webp",
+      "size": 2636,
+      "hash": "039abe9bd4f06ce6099a0bf42bbe8db070d4a372b186ebcf75be8ab936e45896"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/RegretOrb.webp",
+      "size": 3130,
+      "hash": "e8711bf5caeb206fa477402033ea10464965431d89e73e73cb1d2c3f62213af6"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Ritual/Effigy.webp",
+      "size": 2840,
+      "hash": "829113217649d1bb988edcb7b7a3ce3b1962f7e9828faee04be8ba077ea3a0c2"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Ritual/NewRitualSplinter.webp",
+      "size": 4142,
+      "hash": "245afb61605f86f2039c50418381162aef59d00c9aa4bce0bf2f79b6293c0264"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Currency/Ritual/RitualAmbushPredators.webp",
@@ -17478,6 +18848,51 @@
       "hash": "36109ac2a0afc61a9d532b63b040df5b5cf24dab330325e41479e09039e0dc60"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Ruthless/CoinPileTier2.webp",
+      "size": 2116,
+      "hash": "3afe77f05b1d7bad9313cdf8f59c88ba6ae9f3ce6a2cae5e122f8f31b2dd47ee"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/SacredOrb.webp",
+      "size": 2688,
+      "hash": "251fd700591822f9475c27fcbcac024e65cb0d4ab1837c5cffa0fcf3cd1aabd8"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Sanctum/SanctumKeyBronze.webp",
+      "size": 1486,
+      "hash": "45cf69f3dcc16ec50c3b8bbd6acae64956ae29c56f51bb89a202e1a84b007ec0"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Sanctum/SanctumKeyGold.webp",
+      "size": 1566,
+      "hash": "71a2050431538f381451543f9f888df738d6f21c23872cbefeba8c4f565f00d8"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Sanctum/SanctumKeySilver.webp",
+      "size": 1438,
+      "hash": "9b7a161cb267f6a5013beca0105cd267b24482d7dd87f85ab23c708795cc99ce"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ScoutingReport.webp",
+      "size": 2000,
+      "hash": "56da51fc9a534362d4a048a0a9d779af62ed80f62bd1e8bf704723d1defee485"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/SealRed.webp",
+      "size": 2732,
+      "hash": "ea15eeafada8849080001eb4e00f0c9a7053c9b7dfcd18583bc5cc3c41dd3f09"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/SealWhite.webp",
+      "size": 2698,
+      "hash": "befa0253d592f67674393ea686a31334356a3be383bab9c6477f4e4ffd174c79"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/SealYellow.webp",
+      "size": 2770,
+      "hash": "7aacf2eb19264307bf459badc1e28464bbc15b39fa7382472a449ec8f1e37ee8"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/SoulCores/GreaterSoulCoreChaos.webp",
       "size": 4684,
       "hash": "0114da9642ceec4e639b17a4fe9bdc1fbd5a202732d1dd215419b5f3b13feb40"
@@ -17718,6 +19133,46 @@
       "hash": "befd8fb72c7938afe6e732612cf15bc72d89828eab974157758f89470b5b6ef9"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/StrongboxSkeletonKey.webp",
+      "size": 3332,
+      "hash": "2f4b765083da3d8ba6500b54f644e9f812f9123c8269c2b2fc8fd5a9c4b40771"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/SurveyorsCompass.webp",
+      "size": 2574,
+      "hash": "667b2c342852a2a173592329ec2598270317143d47b8dbb59b0c3a6ceb4490c1"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank1.webp",
+      "size": 1728,
+      "hash": "39e9bc3c51c33f8e8b39e53eabe99302b2aced4a5c8c23e81c4f463ebc2d2ffd"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank2.webp",
+      "size": 2306,
+      "hash": "5d6f12ff03a9a3cdda6dc4cb91df15321b1cbc39a49bc1e2755d9572c3bbbcbf"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank3.webp",
+      "size": 3334,
+      "hash": "af5cfad8a0f1cbc5976d69487b9b6c00c954210ef0c9d19658e8bac8418deaa7"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/TangleOrbRank4.webp",
+      "size": 3522,
+      "hash": "880835e757c002af2bf0c1e18f2aef9706c8a5651cf8edd0d79346a390a36683"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/Tattoos/NavaliSilverCoin.webp",
+      "size": 4270,
+      "hash": "1515c73ae67d8c38137c1630ba1f9805bba62a2b2be5755d806d848c1c4d1441"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/TencentFirstAnniversary.webp",
+      "size": 3002,
+      "hash": "038bf9ece88d919436d6c19b6b4243eda4e4e20ed448ef88d4ab30072aecae16"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/TormentedSpiritSocketables/AzmeriSocketableBear.webp",
       "size": 6110,
       "hash": "d56e8b024cc47e38bb281184bf8a5895d38acf9f6b88d7a565ac7179f29ad27e"
@@ -17876,6 +19331,56 @@
       "path": "assets/items/poe2db/Art/2DItems/Currency/TormentedSpiritSocketables/RitualCorruptedIdol3.webp",
       "size": 6750,
       "hash": "9b87be93e0e7faa074df82584d5d9733f1ee0e6dd3843efebf264e99d0b4a8bb"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/TransferOrb.webp",
+      "size": 3400,
+      "hash": "8720cab8f111db4dc0918d513eaa222fd523e531916e0d8f24b51d0225862208"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/VialArchitectsHand.webp",
+      "size": 1766,
+      "hash": "91e99299505ee0e6e927318697b28b2c59cc85ce105f7baf3472eb53a5536036"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/VialCowardsChains.webp",
+      "size": 1706,
+      "hash": "6aed0212cf47fd13814f03cd9b00d28e7e8160a7ea2498108bc0585361db2d85"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/VialDanceOffered.webp",
+      "size": 1656,
+      "hash": "fd1a39f0a28dafd43e68c60e8899c86eea5f4a9932da3e8fc3c7035d827075e3"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/VialSacrificialHeart.webp",
+      "size": 1784,
+      "hash": "aca83acf34c2675991c6e3459c23848e27d3948ec366e49d2b0d75e02416f86b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/VialSlumber.webp",
+      "size": 1766,
+      "hash": "57caed3dc12c0f6b2d97560322a7cf4805277fc9a632648a8cb2bc761a2c9b23"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/VialSoulCatcher.webp",
+      "size": 1736,
+      "hash": "3e2e462e4ae487ec576a188e1cdad77b4ca3a7aa22608b41980180d19c168883"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/VialSpiritDrinker.webp",
+      "size": 1862,
+      "hash": "66c0dc54847259f9745dad01c10739910babcff18f0e24d248afecd203fcc645"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/VialStoryVaal.webp",
+      "size": 1722,
+      "hash": "1e227af0e336ede1992a185a48608cb785f529f9d2d4ced398edf577c6e6daad"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/VialTemperedFlesh.webp",
+      "size": 1702,
+      "hash": "c817bee4a58579b02650626c085cfd57b0df250b2e410bfd93803357cef13bd4"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Flasks/Basetypes/FlaskLife01.webp",
@@ -18053,6 +19558,11 @@
       "hash": "9654da17ac217acb31e429eac74a6a366cbc615100f638f4136ac0ea9ab8fae0"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Jewels/RedCorrupt4.webp",
+      "size": 2140,
+      "hash": "f2b10762ed93a0f599aeafe73697daafb8c0aaf562998119a720a9e812982e12"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Jewels/RitualJewel.webp",
       "size": 5136,
       "hash": "40427a8c64446684683495acd979e2ecb4250c00380bb95b05640c04988ce1fe"
@@ -18158,9 +19668,39 @@
       "hash": "10847ad550dc0964602e3c6001ef3498c230dbb4e40a8d40553afca712db94ef"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Maps/DeliriumSplinter.webp",
+      "size": 3500,
+      "hash": "4c111ca8e4f21befd08d4a0b99f99a7b3146dab5640a5008f5bcc0bdf1951518"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Maps/EternalEmpireShard.webp",
+      "size": 1662,
+      "hash": "dca062e530b8448649480afd679fdafc7bae2ded966754069e9c40f24cf350f9"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Maps/KaruiShard.webp",
+      "size": 1786,
+      "hash": "f436e0bb78e548815d79d4931a77877717e6704135ade268582553d4f83554c7"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Maps/MarakethShard.webp",
+      "size": 1798,
+      "hash": "f60a0e8f336a98da02459aa9068029d86fa6cce97c971580c5d3d77bbea2486b"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Maps/TemplarShard.webp",
+      "size": 1728,
+      "hash": "55704c1fc13d8790ad46cdcc5c163edfbf9c9391d0c5d00a432080c703432d1b"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Maps/TempleMap.webp",
       "size": 2278,
       "hash": "20f5abfbab0ddbb4c914899642d00750a1b31ef1b246283deecba8cce0f4914f"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/Maps/VaalShard.webp",
+      "size": 1634,
+      "hash": "ae6c879b80c652dcad79448356849e3d7d5992de16bb42eda9a490c9ab02198d"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Offhand/Foci/Basetypes/Focus01.webp",
@@ -18761,6 +20301,11 @@
       "path": "assets/items/poe2db/Art/2DItems/Offhand/Talismans/WingbeatTalisman.webp",
       "size": 15728,
       "hash": "0636075e4418049959adb702e442d088aae08c3ea16d3245ad9008ff5825b8aa"
+    },
+    {
+      "path": "assets/items/poe2db/Art/2DItems/QuestItems/DamagedKalguuranTriskellion.webp",
+      "size": 13470,
+      "hash": "d46dc2159546c15d0932257dc1b20a66d80dfc915ce825438a9d7af2ce5e2621"
     },
     {
       "path": "assets/items/poe2db/Art/2DItems/Quivers/Basetypes/QuiverBlunt.webp",
@@ -28379,8 +29924,8 @@
     },
     {
       "path": "data/item-icons.json",
-      "size": 1140569,
-      "hash": "f8aad9aac696cab044cad0b8c3b7bc447bb1c1d925a985ebde1ddea1b67bdcdf"
+      "size": 1281486,
+      "hash": "773ecfdc0ca542b148b5df0906969f79f779177e2f1fbf0ae5b7f7b0b3e293d8"
     },
     {
       "path": "data/market-item-localizations.json",
@@ -36408,6 +37953,11 @@
       "hash": "0b4c0321aecd3a6dfbedb5f18b635e18419d9fabdf71a253d6e5b3521eb7fdbb"
     },
     {
+      "path": "superpoe-lua/BuildLoadRuntime.lua",
+      "size": 1613,
+      "hash": "b080b0efb5ebe0582d40ffb82ac5f2bdad5919d4183973ab9edd283fb1097473"
+    },
+    {
       "path": "superpoe-lua/DamageSourceResolver.lua",
       "size": 3756,
       "hash": "ddf8fc8f5d67c15be1582e042879ea3df7f1081624b1fc3fc139fd4453076bf5"
@@ -36424,8 +37974,8 @@
     },
     {
       "path": "superpoe-lua/manifest.json",
-      "size": 1066,
-      "hash": "49c8314ce53877d7fdcc8c6e7a3fc77de5bae1448ee85a4ec3630316812627ed"
+      "size": 1218,
+      "hash": "353a2bc64b55b4911873aead63701f72c7153ac0e283ef36277257c931718818"
     },
     {
       "path": "superpoe-lua/SkillGroupRuntime.lua",

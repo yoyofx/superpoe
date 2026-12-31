@@ -1,0 +1,25 @@
+.modifier-percentage-slider {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 4ch;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid #252525;
+  color: #c4c4c4;
+  font-size: 12px;
+}
+
+.modifier-percentage-slider input[type=range] {
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+  accent-color: #bdbdbd;
+  cursor: pointer;
+}
+
+.modifier-percentage-value {
+  color: #e0e0e0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

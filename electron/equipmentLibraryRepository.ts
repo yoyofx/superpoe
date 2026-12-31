@@ -1,3 +1,4 @@
+import { parsedTradeValue } from './xiletradeItemParser.js'
 import { hasClipboardRuneTag } from '../src/engine/clipboardRunes.js'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -228,7 +229,7 @@ function deriveItemView(item: CanonicalEquipmentItem): CanonicalItemView {
       ...(support ? { unsupported: !support.supported } : {}),
       ...(evidence ? { localized: { [evidence.original.locale]: evidence.original.displayText } } : {}),
       tradeStatIds: evidence?.queryStatId ? [evidence.queryStatId] : evidence?.candidateStatIds || [],
-      ...(evidence?.currentValues[0] != null ? { tradeValue: evidence.currentValues[0] } : {}),
+      ...(evidence ? parsedTradeValue(evidence) : {}),
     }
   })
   if (Array.isArray(item.modifierSnapshots)) {
@@ -250,7 +251,7 @@ function deriveItemView(item: CanonicalEquipmentItem): CanonicalItemView {
       unsupported: true,
       localized: { [evidence.original.locale]: evidence.original.displayText },
       tradeStatIds: evidence.queryStatId ? [evidence.queryStatId] : evidence.candidateStatIds,
-      ...(evidence.currentValues[0] != null ? { tradeValue: evidence.currentValues[0] } : {}),
+      ...parsedTradeValue(evidence),
     })
   }
   const sockets = lines.flatMap((line) => line.startsWith('Sockets:') ? [line.slice(8).trim()] : []).filter(Boolean).join(' ')

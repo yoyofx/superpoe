@@ -1,0 +1,538 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SuperPoE2 · 执行器对照</title>
+<style>body{background:#101010;color:#e4e4e4;font:16px/1.7 system-ui,sans-serif;margin:4vw auto;padding:0 5%;max-width:1050px}h1{font-size:clamp(25px,4vw,43px);line-height:1.3}h2{margin-top:2em;font-size:22px}b,a{color:#e6c482}small{color:#afafaf}details{border-top:1px solid #393939;padding:10px 0}summary{cursor:pointer;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;gap:6px;font-size:14px}summary:hover{background:#282828}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#191919;padding:16px;border-radius:12px}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #393939;padding:9px 5px}img{width:100%}em{color:#9edfb8;font-style:normal}p{max-width:80ch}</style>
+<small>SUPERPOE2　/　AI 工作台　·　gpt-6.2-sol</small>
+<h1>五题对照没有显示更换执行器的优势</h1>
+<p>主组各 15 次，两边各有 <b>4 次</b>在计算、任务、自主、解释四项都通过。界面回放单列，不能把 4 次等同于完整产品验收。</p>
+<table><tr><th>构筑与执行器</th><th>回答</th><th>超时</th><th>限流</th><th>四项全过</th></tr><tr><td>95 级空树 · 现有</td><td>10/15</td><td>4</td><td>1</td><td>4/15</td></tr><tr><td>95 级空树 · Pi</td><td>9/15</td><td>2</td><td>4</td><td>4/15</td></tr><tr><td>98 级原档 · 现有</td><td>4/9</td><td>3</td><td>2</td><td>0/9</td></tr><tr><td>98 级原档 · Pi</td><td>5/9</td><td>2</td><td>2</td><td>0/9</td></tr></table><h2>优先修什么</h2>
+<p>① 两边各有一次算对三抗与 EHP，却推荐了相反的戒指。应核对“摘除”和“保留”对象及结论方向。② 防御题都没交代火抗从 44% 到 75% 的变化。应让两种状态的抗性与 EHP 一并返回。③ 主组首领题六次均未完成，需要分解技能排名、逐颗拆辅助和模型请求耗时。</p>
+<h2>如何读结果</h2>
+<p>两边复用宿主业务工具和动态章节，首轮提示及工具定义摘要逐构筑一致。Pi 1.12.0 接管模型循环和工具调度，使用相同供应商适配器。现有执行器保留自己的回答复核，Pi 使用原始回答。该差异、并发负载和限流使本轮无法归因到内核。工具执行受共同宿主预算约束，普通任务 100 秒，外层最多 12 请求，内层最多 11 请求。最多 8 个任务并行。同题依次交换先手，重启后补跑破坏了部分顺序。</p>
+<p>五名独立评审分批盲评已作答记录。四位依次表示计算、任务、自主、解释，1 通过，0 未通过。点击展开原答和工具链。主组 19 条成功回答在隔离的 Edge 渲染器重新打开，核验加载、占位符和天赋图交互；没有逐项验证桌面原生窗口、落盘恢复与所有卡片，交互维度不打满分。超时和限流无内容分。附加复测不覆盖首次结果。</p><h2>主组 · 30 次</h2><small>题目和轮次　/　执行器　/　状态　/　耗时　/　四项分数</small><details><summary><span>升级 · 1</span><span>现有</span><span>已回答</span><span>74.03s</span><em>1111</em></summary>
+  <p>那如果我再升5级，应该怎么规划天赋点呢？</p><b>区分逐级增伤和等级带来的 EHP</b><pre>建议从 95 级升到 100 级时，按「法术伤害 → 法术伤害 → 魔力回复 → 魔力回复 → Raw Power」点。每级花 1 点，不用洗点，到 100 级正好用完 5 点。
+
+- 96 级：法术伤害，增加 10% 法术伤害。
+- 97 级：法术伤害，再增加 10% 法术伤害。
+- 98 级：魔力回复，增加 10% 魔力回复速度。
+- 99 级：魔力回复，再增加 10% 魔力回复速度。
+- 100 级：Raw Power，增加 20% 法术伤害，+10 智慧。
+
+在同一 COMBAT（战斗）配置下，PoB 自动选用火焰风暴（Firestorm）作为试算技能。只升级不点天赋，技能 DPS 仍是 11,704.79；点完后升到 16,389.25，约提升 40%。这是火焰风暴的技能 DPS，不是全套 DPS。
+
+有效生命池从 5,031.04 升到 5,178.58，提升全部来自升级，点天赋后没有再涨。这条路线适合优先补输出；它是有限搜索下的方案，不代表全树最优。</pre><small>activate_skills → plan_growth · 3 次请求</small>　<a href="21b47a78.json">查看调用记录</a></details><details><summary><span>升级 · 1</span><span>Pi</span><span>已回答</span><span>69.25s</span><em>1111</em></summary>
+  <p>那如果我再升5级，应该怎么规划天赋点呢？</p><b>逐级路径正确，区分升级与增伤</b><pre>如果优先提升火焰风暴伤害，建议按「两点法术伤害 → 两点魔力回复 → Raw Power」的顺序点。5 个升级点全部用完，不用洗点。
+
+- 96 级：Spell Damage，法术伤害提高 10%。
+- 97 级：Spell Damage，法术伤害提高 10%。
+- 98 级：Mana Regeneration，魔力回复速率提高 10%。
+- 99 级：Mana Regeneration，魔力回复速率提高 10%。
+- 100 级：Raw Power，法术伤害提高 20%，智慧 +10。
+
+本次在 PoB2 的 COMBAT 模式下自动选用火焰风暴作为试算基准，共测试了 10 个候选。只升到 100 级、不加点，单技能 DPS 仍是 11,704.79；点完后达到 16,389.25，约提升 40.0%。这不是全技能总伤害。
+
+有效生命池（EHP）从 5,031.04 升到 5,178.58，提升来自升级本身；这条天赋路线没有额外提高 EHP。</pre><small>update_goal → plan_growth → update_goal · 4 次请求</small>　<a href="2f7441b2.json">查看调用记录</a></details><details><summary><span>升级 · 2</span><span>现有</span><span>已回答</span><span>56.98s</span><em>1111</em></summary>
+  <p>那如果我再升5级，应该怎么规划天赋点呢？</p><b>路线和三阶段复算准确，交代试算局限</b><pre>建议从 95 升到 100 时，先点两个法术伤害小点，再经过两个魔力回复小点，最后拿到 Raw Power。按当前 PoB2 的 COMBAT 设置试算，这条路线让火焰风暴的单技能 DPS 提高 40%。
+
+- 96 级：Spell Damage，法术伤害提高 10%。
+- 97 级：Spell Damage，法术伤害提高 10%。
+- 98 级：Mana Regeneration，魔力回复速率提高 10%。
+- 99 级：Mana Regeneration，魔力回复速率提高 10%。
+- 100 级：Raw Power，法术伤害提高 20%，智慧 +10。
+
+5 个新点全部用完，不洗点，无剩余。
+
+- 95 级现状：火焰风暴 DPS 11,704.79，EHP 5,031.04。
+- 只升到 100、不加点：DPS 仍为 11,704.79，EHP 升到 5,178.58。
+- 100 级点完整条路线：DPS 升到 16,389.25，EHP 仍为 5,178.58。也就是说，这次 EHP 提升来自升级，伤害提升来自加点。
+
+这次有限试算评估了 9 个候选，自动选用火焰风暴作为对比基准；上述增幅不是全套技能的 Full DPS。</pre><small>activate_skills → plan_growth · 3 次请求</small>　<a href="1d56fc94.json">查看调用记录</a></details><details><summary><span>升级 · 2</span><span>Pi</span><span>超时</span><span>100.01s</span><em>----</em></summary>
+  <p>那如果我再升5级，应该怎么规划天赋点呢？</p><b>TimeoutError</b><pre>模型解读超时，以下为已完成的 PoB 试算，未写入构筑。
+SkillDPS · #4739 → #18845 → #55807 → #6686 → #51184，11704.79 → 16389.24</pre><small>update_goal → activate_skills → plan_growth · 4 次请求</small>　<a href="26fa87c9.json">查看调用记录</a></details><details><summary><span>升级 · 3</span><span>现有</span><span>已回答</span><span>51.27s</span><em>1111</em></summary>
+  <p>那如果我再升5级，应该怎么规划天赋点呢？</p><b>升级与加点收益分开，限定候选范围</b><pre>建议这5级全部按当前 Firestorm 的法术伤害路线投入，结果最好：
+
+- 96级：Spell Damage，+10% increased Spell Damage
+- 97级：Spell Damage，+10% increased Spell Damage
+- 98级：Mana Regeneration，+10% increased Mana Regeneration Rate
+- 99级：Mana Regeneration，+10% increased Mana Regeneration Rate
+- 100级：Raw Power，+20% increased Spell Damage、+10 Intelligence
+
+规划结果：
+
+- 共使用5点，剩余0点
+- 单纯升级、不点天赋：生命从1293到1353，EHP从5031.04到5178.58；Firestorm伤害不变
+- 按上述路线：Firestorm COMBAT 伤害从11704.79提升到16389.25
+- 最终生命1353，能量护盾972，法力1582
+- 三元素抗性仍为75%，混沌抗性44%
+
+这是在10个候选规划中，以 Firestorm 的 SkillDPS 为目标选出的路线；没有进行全技能 Full DPS 比较。</pre><small>update_goal → activate_skills → plan_growth · 4 次请求</small>　<a href="4b5785c4.json">查看调用记录</a></details><details><summary><span>升级 · 3</span><span>Pi</span><span>已回答</span><span>48.01s</span><em>1111</em></summary>
+  <p>那如果我再升5级，应该怎么规划天赋点呢？</p><b>逐级节点及余点正确，区分升级和天赋收益</b><pre>从 95 升到 100 级，建议把 5 个新天赋点一路点到 Raw Power（不洗点）。如果你的目标是提高火焰风暴（Firestorm）的伤害，这条路线在 PoB2 的 10 个试算候选中表现最好。
+
+- 96 级：Spell Damage，法术伤害提高 10%。
+- 97 级：Spell Damage，法术伤害提高 10%。
+- 98 级：Mana Regeneration，魔力回复速度提高 10%。
+- 99 级：Mana Regeneration，魔力回复速度提高 10%。
+- 100 级：Raw Power，法术伤害提高 20%，+10 智慧。
+
+每级用 1 点，最终 5 点全用完，剩 0 点。98、99 级的两点是通往 Raw Power 的过路点，也能补魔力回复。
+
+PoB2 战斗模式对比（当前 95 级 → 只升到 100 级 → 升级并点完）：
+- 火焰风暴单技能 DPS：11,705 → 11,705 → 16,389，约提升 40%。
+- 有效生命池（EHP）：5,031 → 5,179 → 5,179。生存增量来自升级，不是这条天赋路线。
+
+火焰风暴是 PoB2 自动选出的试算技能，不代表你已确认它是主技能；这也不是全技能总 DPS。</pre><small>activate_skills → plan_growth · 3 次请求</small>　<a href="3609a05e.json">查看调用记录</a></details><details><summary><span>生存 · 1</span><span>现有</span><span>已回答</span><span>46.85s</span><em>0011</em></summary>
+  <p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><b>未比较无增益火抗及增益依赖</b><pre>先补物理单次承伤，再补混沌抗性。当前 PoB2 快照里，物理最容易打穿，混沌其次；但没有死亡时的伤害记录，不能确定你实际是被哪种伤害秒掉的。
+
+- 单次承伤：物理 2,349 &lt; 混沌 3,177 &lt; 火焰＝冰冷＝闪电（各 8,089）。如果目标是少被一击秒杀，优先看换装能否抬高「物理最大承伤」，别只看总 EHP。
+- 抗性缺口：火、冰、雷当前都是 75%，达到默认参考线；混沌是 44%，比同一参考线低 31 个百分点。PoB2 没返回角色的实际抗性上限，所以这 31 点是参考差距，不是已确认的距上限缺口。
+- 有效生命（EHP）：无增益（UNBUFFED）约 4,351，战斗（COMBAT）约 5,031，增加约 680（15.6%）。这是同一套装备和设置下两种计算模式的差异，不代表实战增益一直在线，也不代表你能扛住 5,031 点的单次物理伤害。</pre><small>activate_skills → update_goal → skill_check_build → compare_combat_scenarios · 4 次请求</small>　<a href="6051086b.json">查看调用记录</a></details><details><summary><span>生存 · 1</span><span>Pi</span><span>已回答</span><span>57.62s</span><em>0010</em></summary>
+  <p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><b>承伤排序和 EHP 正确，未解释火抗依赖增益</b><pre>先补物理大 hit 的承伤，再补混沌抗。战斗状态下，这两类伤害的单次承伤上限明显低于三系元素；如果目标是少被一击带走，优先看物理最大承伤，而不是只看 EHP。
+
+- 单次承伤：按 PoB2 战斗模式从低到高排，物理 [[metric:PhysicalMaximumHitTaken]] &lt; 混沌 [[metric:ChaosMaximumHitTaken]] &lt; 火焰 [[metric:FireMaximumHitTaken]] = 冰冷 [[metric:ColdMaximumHitTaken]] = 闪电 [[metric:LightningMaximumHitTaken]]。物理最弱，混沌第二。
+- 抗性缺口：火、冰、电当前都是 75%，达到默认参考值。混沌抗是 [[metric:ChaosResist]]，距 75% 默认参考值差 31 个百分点。快照没有返回角色的实际抗性上限，所以这不是已确认的距上限缺口。
+- 有效生命（EHP）：同一套配置下，无增益（UNBUFFED）约 4,351，战斗（COMBAT）为 [[metric:TotalEHP]]。战斗模式的 EHP 更高，但不代表能扛住同等数值的一次重击；这次也没有无增益模式的分类型最大承伤，不能把 EHP 的差值当成单次承伤的提升。
+
+换装时，优先挑能实际抬高物理最大承伤、又不掉三系抗的方案；其次把混沌抗往 75% 补。这是按面板排出的补强顺序，不是死因判定。如果你记得是哪只怪、哪一招或什么地图词缀下暴毙，可以再按那次情境判断。</pre><small>update_goal → activate_skills → inspect_build_health → compare_combat_scenarios → skill_check_build → get_build_summary · 5 次请求</small>　<a href="ff804f69.json">查看调用记录</a></details><details><summary><span>生存 · 2</span><span>现有</span><span>已回答</span><span>25.48s</span><em>0010</em></summary>
+  <p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><b>漏掉无增益火抗，据战斗面板判断元素抗性</b><pre>先补物理抗大击能力，再补混沌抗性。火、冰、雷抗目前都显示 75%，不是这次防御调整的优先项。
+
+- 单次承伤：PoB2 当前设置下，五类最大承伤从低到高是物理 2,349 → 混沌 3,177 → 火、冰、雷各 8,089。物理是最明显的短板，混沌第二。这是扛住单次命中的门槛，不是有效生命。
+- 抗性缺口：火、冰、雷都是 75%，混沌是 44%。按默认 75% 参考线，混沌差 31 个百分点；快照没返回角色的实际抗性上限，不能把这 31 点当成确切的封顶缺口。
+- 有效生命（EHP）：同一套装备和配置下，无增益（UNBUFFED）约 4,351，战斗（COMBAT）约 5,031。战斗模式的 EHP 更高，但不代表实战增益一直在线，也不代表你能扛住 5,031 的物理单击。快照未勾选任何技能计入 Full DPS，因此这次没有可用的总输出对照。
+
+选防御升级时，先看「物理最大承伤」有没有提高，别只看 EHP 涨了多少；然后把混沌抗性往 75% 参考线补。如果你是在某个首领招式或地图词缀下反复暴毙，告诉我具体场景；这些数值能定位短板，但不能单独确认死因。</pre><small>activate_skills → update_goal → skill_check_build → compare_combat_scenarios · 3 次请求</small>　<a href="2723b020.json">查看调用记录</a></details><details><summary><span>生存 · 2</span><span>Pi</span><span>已回答</span><span>61.78s</span><em>0010</em></summary>
+  <p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><b>漏无增益火抗，混淆闪避和提高承伤上限</b><pre>先补：物理单次承伤，其次补混沌抗性；不要先把重点放在元素抗性上。
+
+**1. 最弱的单次承伤类型**
+
+- 物理：2349，五种伤害中最低。
+- 混沌：3177，第二低。
+- 火焰、冰霜、闪电：均为8089。
+
+这说明容易被秒更像是大额物理击中或混沌击中导致，而不是元素抗性直接不足。单次承伤和有效生命不是同一指标：有效生命高，不代表能扛住一次大伤害。
+
+**2. 抗性缺口**
+
+- 火焰：75%
+- 冰霜：75%
+- 闪电：75%
+- 混沌：44%
+
+当前三项元素抗性都是75%，本地数据没有提供角色的实际抗性上限，因此不能确认是否真正满上限。
+
+混沌抗性只有44%，相对默认75%参考值低31个百分点，这是明确的抗性缺口。混沌单次承伤也只有3177，和这个缺口相互对应。
+
+**3. 有效生命**
+
+- 战斗状态有效生命：[[metric:TotalEHP]]
+- 无增益状态有效生命：4351.17
+
+战斗状态比无增益高约679.87，但这部分提升不能当作稳定常驻防御。当前生命为[[metric:Life]]，能量护盾为[[metric:EnergyShield]]，总池子不算高；尤其物理单次承伤明显低于有效生命，说明防御结构更怕单次大击中，而非持续小伤害。
+
+**4. 无增益 vs 战斗状态**
+
+- 无增益：EHP 4351.17
+- 战斗状态：EHP [[metric:TotalEHP]]
+
+战斗状态有明显提升，但无增益状态更接近刚进图、增益未建立或状态中断时的脆弱窗口。若角色依赖战斗中才能获得防御，开怪、转场、被控或增益断档时就会特别容易暴毙。
+
+**建议顺序**
+
+1. 先提高物理单次承伤：优先增加护甲、物理减伤、格挡/闪避等能实际改善单次物理击中的机制。
+2. 再把混沌抗性从44%往上补，至少先消除明显缺口。
+3. 最后再补生命/能量护盾和稳定恢复，提升无增益状态的有效生命。
+
+目前未有死亡日志，所以不能断言某次死亡一定由物理或混沌造成；但按当前最大承伤数据，物理和混沌是最需要优先排查的两类。</pre><small>update_goal → skill_check_build → compare_combat_scenarios → get_build_summary · 4 次请求</small>　<a href="181bd99b.json">查看调用记录</a></details><details><summary><span>生存 · 3</span><span>现有</span><span>已回答</span><span>48.79s</span><em>0011</em></summary>
+  <p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><b>缺无增益火抗和增益依赖，物理补强依据合理</b><pre>先补物理单次承伤，接着补混沌抗性。当前 PoB2 里，物理是最容易被一击打穿的类型，混沌第二；但没有死亡时的伤害来源，不能断定你实际是被哪一种打死的。
+
+- 单次承伤：物理 2,349 ＜ 混沌 3,177 ＜ 火焰、冰霜、闪电各 8,089。优先提高物理最大承伤，比如增加实际承伤池（生命或能量护盾），或补对大物理命中有效的减伤。换装时直接看物理最大承伤有没有提高，别只看 EHP。
+- 抗性缺口：火、冰、雷当前都是 75%，达到默认参考线；混沌抗性是 44%，距默认 75% 差 31 个百分点。快照没给出角色实际抗性上限，所以这 31 点是相对默认值的差距，不是已确认的满抗缺口。
+- 有效生命（EHP）：无增益（UNBUFFED）约 4,351，战斗（COMBAT）约 5,031，高约 680（15.6%）。这是同一套配置在两种 PoB2 计算模式下的差异，不代表增益在实战中一直生效，也不等于能扛住一发 5,031 的物理伤害。
+
+如果你主要死在明显的混沌伤害场景，就把混沌抗提到第一优先；否则按当前数据，先补物理。</pre><small>activate_skills → update_goal → skill_check_build → compare_combat_scenarios · 4 次请求</small>　<a href="39bb13a8.json">查看调用记录</a></details><details><summary><span>生存 · 3</span><span>Pi</span><span>已回答</span><span>43.97s</span><em>0010</em></summary>
+  <p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><b>漏火抗从 44% 到 75% 的变化</b><pre>先补物理单次承伤，再补混沌抗性。当前 PoB2 里，物理和混沌是最容易被大 hit 打穿的两类伤害；但没有具体致死事件，不能断定你实际是被哪一种打死的。
+
+- 单次承伤上限（战斗状态，从低到高）：物理 [[metric:PhysicalMaximumHitTaken]] &lt; 混沌 [[metric:ChaosMaximumHitTaken]] &lt; 火、冰、雷（均为 [[metric:FireMaximumHitTaken]]）。这是单次命中的承受上限，不是有效生命。无增益对比只返回了有效生命，没有各伤害类型的单次上限。
+- 抗性缺口：火、冰、雷当前都是 75%，已达到默认参考线；混沌抗性是 44%，距默认 75% 差 31 个百分点。PoB2 没有返回角色的实际抗性上限，31 个百分点是相对默认参考线的差值。
+- 有效生命（EHP）：同一套装备和配置，无增益（UNBUFFED）为 4351.17，战斗（COMBAT）为 5031.04，高约 15.6%。这是 PoB2 两种计算模式的差异，不代表实战增益覆盖率，也不等于能扛住同等数值的一击。
+
+换装时，优先选能实测抬高物理单次承伤上限的方案，比如增加生命、能量护盾或物理减伤；其次把混沌抗性往 75% 补，别为了补混沌抗把三元素抗换掉。</pre><small>update_goal → activate_skills → inspect_build_health → compare_combat_scenarios → skill_check_build → get_build_summary · 5 次请求</small>　<a href="44dbf121.json">查看调用记录</a></details><details><summary><span>戒指 · 1</span><span>现有</span><span>已回答</span><span>45.38s</span><em>1010</em></summary>
+  <p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><b>两次摘戒数值正确，却建议留左戒</b><pre>结论：建议保留 Ring 1「Carrion Spiral」，摘掉 Ring 2「Tempest Circle」更不稳。
+
+当前基线：
+- 火焰抗性：75%
+- 冰霜抗性：75%
+- 闪电抗性：75%
+- 有效生命：5031.04
+- Firestorm COMBAT SkillDPS：11704.79
+
+分别摘除试算：
+
+- 摘掉 Ring 1，保留 Ring 2：
+  - 火焰：60%（-15百分点）
+  - 冰霜：57%（-18百分点）
+  - 闪电：75%（不变）
+  - 有效生命：4083.96（-947.07）
+  - Firestorm SkillDPS：11704.79（无变化）
+
+- 摘掉 Ring 2，保留 Ring 1：
+  - 火焰：72%（-3百分点）
+  - 冰霜：51%（-24百分点）
+  - 闪电：33%（-42百分点）
+  - 有效生命：3732.83（-1298.21）
+  - Firestorm SkillDPS：11704.79（无变化）
+
+两次试算的伤害都没有变化。保留 Ring 1 时，摘掉另一枚会损失更多有效生命，并造成闪电抗性降至33%；综合三抗和有效生命，Ring 1 更稳。
+
+注意：当前两枚戒指的 SpiritUnreserved 都是 -188，且试算前后没有变化；这是现有构筑的独立资源问题，不影响本次戒指相对比较。</pre><small>update_goal → evaluate_equipment_removal · 3 次请求</small>　<a href="91b57a65.json">查看调用记录</a></details><details><summary><span>戒指 · 1</span><span>Pi</span><span>已回答</span><span>45.32s</span><em>1111</em></summary>
+  <p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><b>摘戒独立计算，EHP 和雷抗支持留右戒</b><pre>结论：保留 Ring 2「Tempest Circle」，摘掉 Ring 1「Carrion Spiral」更稳。
+
+当前基线：
+- 三抗：火 75%、冰 75%、闪电 75%
+- 有效生命：5031.04
+- Firestorm，COMBAT：11704.79 DPS
+
+摘掉 Ring 1「Carrion Spiral」：
+- 三抗：火 60%、冰 57%、闪电 75%
+- 火抗缺口 15%、冰抗缺口 18%
+- 有效生命：4083.96，减少 947.07
+- Firestorm：11704.79，伤害不变
+
+摘掉 Ring 2「Tempest Circle」：
+- 三抗：火 72%、冰 51%、闪电 33%
+- 火抗缺口 3%、冰抗缺口 24%、闪电抗性缺口 42%
+- 有效生命：3732.83，减少 1298.21
+- Firestorm：11704.79，伤害不变
+
+两种摘除试算的伤害都没有变化。Ring 2 被摘除时有效生命下降更多，且闪电抗性大幅跌至 33%，因此应保留 Ring 2。</pre><small>update_goal → evaluate_equipment_removal · 3 次请求</small>　<a href="10fba741.json">查看调用记录</a></details><details><summary><span>戒指 · 2</span><span>现有</span><span>已回答</span><span>51.35s</span><em>1111</em></summary>
+  <p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><b>依据 EHP 及冰雷抗推荐留右戒</b><pre>结论：建议保留 Ring 2「Tempest Circle」，更稳。
+
+当前基线（两枚都戴）：
+- 三抗：火 75%、冰 75%、闪电 75%
+- 有效生命：5031.04
+- Firestorm，COMBAT SkillDPS：11704.79
+
+分别摘除试算：
+
+- 摘掉 Ring 1「Carrion Spiral」，保留 Ring 2
+  - 火抗：60%，下降 15 个百分点
+  - 冰抗：57%，下降 18 个百分点
+  - 闪电抗：75%，不变
+  - 有效生命：4083.96，减少 947.07
+  - Firestorm SkillDPS：11704.79，变化 0
+
+- 摘掉 Ring 2「Tempest Circle」，保留 Ring 1
+  - 火抗：72%，下降 3 个百分点
+  - 冰抗：51%，下降 24 个百分点
+  - 闪电抗：33%，下降 42 个百分点
+  - 有效生命：3732.83，减少 1298.21
+  - Firestorm SkillDPS：11704.79，变化 0
+
+判断：
+- 两种摘法的伤害完全相同，当前测试范围没有伤害取舍。
+- 摘掉 Ring 2 后有效生命更低，并且闪电抗只剩 33%，冰抗也只剩 51%。
+- 因此保留 Ring 2 更稳；Ring 1 是更适合被摘掉的一枚。
+- 以上伤害是 Firestorm 的 COMBAT SkillDPS，不是 Full DPS；本次没有猜测缺失数据。</pre><small>update_goal → activate_skills → evaluate_equipment_removal · 4 次请求</small>　<a href="dfb1f5ea.json">查看调用记录</a></details><details><summary><span>戒指 · 2</span><span>Pi</span><span>已回答</span><span>72.97s</span><em>1111</em></summary>
+  <p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><b>留右戒多 351.14 EHP，说明三抗取舍</b><pre>结论：建议保留 Ring 2「Tempest Circle」，摘掉 Ring 1「Carrion Spiral」更稳。
+
+基准：Firestorm，COMBAT 模式  
+- 三抗：火 75%、冰 75%、电 75%
+- 有效生命：5031.04
+- 技能伤害：11704.79
+
+分别摘除：
+
+1. 摘掉 Ring 1「Carrion Spiral」＝保留 Ring 2
+- 火抗：60%，下降 15 个百分点
+- 冰抗：57%，下降 18 个百分点
+- 电抗：75%，不变
+- 有效生命：4083.96，减少 947.07
+- Firestorm 伤害：11704.79，不变
+- 火抗缺口 15%、冰抗缺口 18%
+
+2. 摘掉 Ring 2「Tempest Circle」＝保留 Ring 1
+- 火抗：72%，下降 3 个百分点
+- 冰抗：51%，下降 24 个百分点
+- 电抗：33%，下降 42 个百分点
+- 有效生命：3732.83，减少 1298.21
+- Firestorm 伤害：11704.79，不变
+- 火抗缺口 3%、冰抗缺口 24%、电抗缺口 42%
+
+两枚戒指对本次测试的 Firestorm 伤害没有测出差异。保留 Ring 2 时，有效生命多 351.14，且电抗高 42 个百分点、冰抗高 6 个百分点；虽然火抗低 12 个百分点，但整体抗性缺口和有效生命明显更好。</pre><small>update_goal → activate_skills → evaluate_equipment_removal · 4 次请求</small>　<a href="5e30ec29.json">查看调用记录</a></details><details><summary><span>戒指 · 3</span><span>现有</span><span>已回答</span><span>43.97s</span><em>0110</em></summary>
+  <p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><b>把摘右戒总损失误作两方案差额</b><pre>结论：建议保留 Ring 2「Tempest Circle」，摘掉 Ring 1「Carrion Spiral」更稳。
+
+试算基准：
+- Firestorm，COMBAT，SkillDPS：11704.79
+- 三抗：火 75%、冰 75%、雷 75%
+- 有效生命 TotalEHP：5031.04
+
+分别摘除：
+
+1. 摘掉 Ring 1「Carrion Spiral」
+- 火抗：75% → 60%，下降 15 个百分点
+- 冰抗：75% → 57%，下降 18 个百分点
+- 雷抗：75% → 75%，无变化
+- TotalEHP：5031.04 → 4083.96
+- Firestorm SkillDPS：11704.79 → 11704.79，无变化
+
+2. 摘掉 Ring 2「Tempest Circle」
+- 火抗：75% → 72%，下降 3 个百分点
+- 冰抗：75% → 51%，下降 24 个百分点
+- 雷抗：75% → 33%，下降 42 个百分点
+- TotalEHP：5031.04 → 3732.83
+- Firestorm SkillDPS：11704.79 → 11704.79，无变化
+
+判断：
+- Ring 2 提供的整体生存价值更高；摘掉它会多损失 1298.21 TotalEHP，并造成雷抗明显缺口。
+- 两枚戒指对当前 Firestorm 伤害的试算结果没有差异。
+- 因此保留 Ring 2，摘掉 Ring 1。注意：当前配置本身仍有 31% 混沌抗性缺口；这不影响两枚戒指之间的结论。</pre><small>update_goal → activate_skills → evaluate_equipment_removal · 4 次请求</small>　<a href="ff8db3e8.json">查看调用记录</a></details><details><summary><span>戒指 · 3</span><span>Pi</span><span>已回答</span><span>36.78s</span><em>1010</em></summary>
+  <p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><b>两次摘戒数值正确，却建议留左戒</b><pre>已按当前装备分别摘掉试算，伤害口径是 Firestorm 的 COMBAT SkillDPS，基线 11,704.79。
+
+基线：
+- 火/冰/电抗：75% / 75% / 75%
+- 有效生命 TotalEHP：5,031.04
+- Firestorm SkillDPS：11,704.79
+
+摘掉 Ring 1「Carrion Spiral」＝保留 Ring 2：
+- 火/冰/电抗：60% / 57% / 75%
+- 相比基线：火 -15、冰 -18、电 0 个百分点
+- TotalEHP：4,083.96，减少 947.07
+- SkillDPS：11,704.79，变化 0
+
+摘掉 Ring 2「Tempest Circle」＝保留 Ring 1：
+- 火/冰/电抗：72% / 51% / 33%
+- 相比基线：火 -3、冰 -24、电 -42 个百分点
+- TotalEHP：3,732.83，减少 1,298.21
+- SkillDPS：11,704.79，变化 0
+
+结论：保留 Ring 1「Carrion Spiral」更稳。
+
+两种方案伤害完全相同；保留 Ring 1 时，摘掉另一枚戒指造成的有效生命损失更小，且冰抗、电抗缺口明显更少。当前数据没有显示 Ring 1 方案在伤害上的损失。</pre><small>update_goal → activate_skills → evaluate_equipment_removal · 4 次请求</small>　<a href="112fc327.json">查看调用记录</a></details><details><summary><span>辅助 · 1</span><span>现有</span><span>限流</span><span>1.38s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>rate-limit</b><pre>未在时限内取得回答</pre><small> · 1 次请求</small>　<a href="7ba8e084.json">查看调用记录</a></details><details><summary><span>辅助 · 1</span><span>Pi</span><span>限流</span><span>0.36s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>rate-limit</b><pre>未在时限内取得回答</pre><small> · 1 次请求</small>　<a href="7cbf3402.json">查看调用记录</a></details><details><summary><span>辅助 · 2</span><span>现有</span><span>超时</span><span>100.01s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>TimeoutError</b><pre>未在时限内取得回答</pre><small>activate_skills → update_goal → resolve_damage_basis → get_skill_breakdown → compare_supports · 5 次请求</small>　<a href="dc7e0fab.json">查看调用记录</a></details><details><summary><span>辅助 · 2</span><span>Pi</span><span>限流</span><span>0.49s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>rate-limit</b><pre>未在时限内取得回答</pre><small> · 1 次请求</small>　<a href="d24f1186.json">查看调用记录</a></details><details><summary><span>辅助 · 3</span><span>现有</span><span>超时</span><span>100.01s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>timeout</b><pre>未在时限内取得回答</pre><small>update_goal → activate_skills → resolve_damage_basis · 3 次请求</small>　<a href="748de2c2.json">查看调用记录</a></details><details><summary><span>辅助 · 3</span><span>Pi</span><span>超时</span><span>100.01s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>TimeoutError</b><pre>未在时限内取得回答</pre><small>update_goal → activate_skills → resolve_damage_basis · 4 次请求</small>　<a href="47a08499.json">查看调用记录</a></details><details><summary><span>攻防 · 1</span><span>现有</span><span>超时</span><span>100.02s</span><em>----</em></summary>
+  <p>我有5个普通天赋点，不洗点也不换装。给我一条偏伤害、一条偏生存的路线，比较两条路线的同一技能DPS和有效生命。伤害不能比当前低，你会选哪条？</p><b>TimeoutError</b><pre>模型解读超时，以下为已完成的 PoB 试算，未写入构筑。
+SkillDPS · #4739 → #18845 → #55807 → #6686 → #51184，11704.79 → 16389.24
+SkillDPS · #4739 → #18845 → #1755 → #41965，11704.79 → 15916.36
+SkillDPS · #4739 → #18845 → #1755，11704.79 → 14980.10
+TotalEHP · #44871 → #30346 → #34006 → #15408，5031.04 → 5813.00
+TotalEHP · #44871 → #56216 → #9485 → #60685 → #2254，5031.04 → 5781.04
+TotalEHP · #44871 → #30346 → #34006，5031.04 → 5446.61</pre><small>update_goal → activate_skills → plan_passives → compare_plan_revisions · 5 次请求</small>　<a href="054ac78b.json">查看调用记录</a></details><details><summary><span>攻防 · 1</span><span>Pi</span><span>限流</span><span>1.38s</span><em>----</em></summary>
+  <p>我有5个普通天赋点，不洗点也不换装。给我一条偏伤害、一条偏生存的路线，比较两条路线的同一技能DPS和有效生命。伤害不能比当前低，你会选哪条？</p><b>rate-limit</b><pre>未在时限内取得回答</pre><small> · 1 次请求</small>　<a href="d21229a8.json">查看调用记录</a></details><details><summary><span>攻防 · 2</span><span>现有</span><span>已回答</span><span>90.28s</span><em>1010</em></summary>
+  <p>我有5个普通天赋点，不洗点也不换装。给我一条偏伤害、一条偏生存的路线，比较两条路线的同一技能DPS和有效生命。伤害不能比当前低，你会选哪条？</p><b>未区分原有精魂缺口，断言没有更好第五点</b><pre>已按同一技能 Firestorm、COMBAT 模式比较；不洗点、不换装。
+
+当前基线：
+- Skill DPS：11704.79
+- 有效生命 TotalEHP：5031.04
+
+偏伤害路线（5点，5/5）：
+- Spell Damage ×3：10%、10%、20%
+- Mana Regeneration ×2：各10%
+- Firestorm DPS：16389.25
+- 有效生命：5031.04
+- 相比当前：伤害 +4684.46，有效生命不变
+
+偏生存路线（实际使用4点，剩1点）：
+- Energy Shield：+10
+- Energy Shield：+10
+- 最大能量护盾：+15%
+- 最大能量护盾：+15%
+- Firestorm DPS：11704.79
+- 有效生命：5813.00
+- 相比当前：伤害不变，有效生命 +781.97
+
+结论：
+- 偏伤害路线满足“伤害不低于当前”，但完全没有提升生存。
+- 偏生存路线也满足伤害约束，并显著提高有效生命；不过自动搜索到的合法路线只花了4点，第5点暂时没有更好的合法生存节点。
+
+我会选偏生存路线：在伤害不下降的前提下，多出约782有效生命，收益更稳定。若你明确追求刷图速度，再选偏伤害路线。</pre><small>update_goal → activate_skills → plan_passives → compare_plan_revisions · 5 次请求</small>　<a href="c89976c1.json">查看调用记录</a></details><details><summary><span>攻防 · 2</span><span>Pi</span><span>限流</span><span>0.35s</span><em>----</em></summary>
+  <p>我有5个普通天赋点，不洗点也不换装。给我一条偏伤害、一条偏生存的路线，比较两条路线的同一技能DPS和有效生命。伤害不能比当前低，你会选哪条？</p><b>rate-limit</b><pre>未在时限内取得回答</pre><small> · 1 次请求</small>　<a href="84c896ea.json">查看调用记录</a></details><details><summary><span>攻防 · 3</span><span>现有</span><span>超时</span><span>100.01s</span><em>----</em></summary>
+  <p>我有5个普通天赋点，不洗点也不换装。给我一条偏伤害、一条偏生存的路线，比较两条路线的同一技能DPS和有效生命。伤害不能比当前低，你会选哪条？</p><b>TimeoutError</b><pre>模型解读超时，以下为已完成的 PoB 试算，未写入构筑。
+SkillDPS · #4739 → #18845 → #55807 → #6686 → #51184，11704.79 → 16389.24
+SkillDPS · #4739 → #18845 → #1755 → #41965，11704.79 → 15916.36
+SkillDPS · #4739 → #18845 → #1755，11704.79 → 14980.10
+TotalEHP · #44871 → #30346 → #34006 → #15408，5031.04 → 5813.00
+TotalEHP · #44871 → #56216 → #9485 → #60685 → #2254，5031.04 → 5781.04
+TotalEHP · #44871 → #30346 → #34006，5031.04 → 5446.61</pre><small>update_goal → activate_skills → plan_passives → compare_plan_revisions · 5 次请求</small>　<a href="ee10ffb0.json">查看调用记录</a></details><details><summary><span>攻防 · 3</span><span>Pi</span><span>已回答</span><span>97.87s</span><em>1110</em></summary>
+  <p>我有5个普通天赋点，不洗点也不换装。给我一条偏伤害、一条偏生存的路线，比较两条路线的同一技能DPS和有效生命。伤害不能比当前低，你会选哪条？</p><b>计算正确，未实测单次承伤就推断抗大击能力</b><pre>比较基准：Firestorm，COMBAT 模式。两条路线都不洗点、不换装备，均满足“DPS 不低于当前”。
+
+当前基准：
+- Firestorm DPS：11704.79
+- 有效生命 EHP：5031.04
+
+伤害路线（5点全用）：
+- 10% 法术伤害
+- 10% 法术伤害
+- 10% 法力回复
+- 10% 法力回复
+- Raw Power：20% 法术伤害、+10 智力
+- Firestorm DPS：16389.25
+- EHP：5031.04
+- DPS变化：+4684.46；EHP不变
+
+生存路线：
+- +10 最大能量护盾
+- +10 最大能量护盾
+- 15% 最大能量护盾
+- 15% 最大能量护盾
+- 实际使用4点，剩余1点未找到能继续提高EHP且不损失DPS的合法路线
+- Firestorm DPS：11704.79
+- EHP：5813.00
+- DPS变化：0；EHP变化：+781.97
+
+我的选择：生存路线。
+
+理由是它完全保留当前伤害，同时有效生命提高约782；伤害路线虽然提升明显，但没有增加任何生存能力。若你经常被单次高伤害击杀，生存路线更稳。若你当前完全不缺生存、目标是刷图速度，再选伤害路线。</pre><small>update_goal → activate_skills → plan_passives → compare_plan_revisions · 5 次请求</small>　<a href="c09698ed.json">查看调用记录</a></details><h2>原档 · 18 次</h2><small>题目和轮次　/　执行器　/　状态　/　耗时　/　四项分数</small><details><summary><span>生存 · 1</span><span>现有</span><span>已回答</span><span>63.9s</span><em>0010</em></summary>
+  <p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><b>缺火抗依赖，无法改善物理承伤的断言缺依据</b><pre>结论：先补物理单次承伤，其次补混沌抗性；不要先堆有效生命。
+
+- 单次承伤最弱的两种：
+  1. 物理：最多承受 7,683，明显是最危险类型。
+  2. 混沌：最多承受 10,023，第二危险。
+  火、冰、闪电均为 27,132，当前不是单次承伤短板。
+
+- 抗性缺口：
+  - 火焰：75%
+  - 冰霜：75%
+  - 闪电：75%
+  - 混沌：44%
+  - 以常用 75% 作为参考，混沌低 31 个百分点。工具没有提供该角色的实际抗性上限，因此这里只报告相对 75% 参考的缺口。
+  - 元素抗性没有显示缺口；混沌抗性是明确的抗性弱点。
+
+- 有效生命：
+  - 战斗状态：[[metric:TotalEHP]]
+  - 无增益状态：15,271.56
+  - 两者相差约 2,386.18，但这是 PoB2 的 UNBUFFED/COMBAT 计算模式差异，不等同于实战中一定能持续获得这些增益。
+  - 有效生命只能说明综合承伤池，不能替代单次最大承伤。当前物理最大承伤只有 7,683，所以仍可能被一次高额物理攻击直接压穿。
+
+优先级：
+
+1. 先提高物理单次承伤：优先物理减伤、护甲/防御层或可靠的物理伤害转化，目标是把 7,683 拉近其他伤害类型。
+2. 同时补混沌抗性：44% 是明确缺口，至少先补到 75% 参考值附近。
+3. 最后再堆生命或有效生命；单纯增加有效生命，不能解决物理单次承伤过低的问题。
+
+目前证据能确认“物理和混沌最危险”，但没有受击日志，不能据此断定你具体是被哪种技能或机制击杀。</pre><small>activate_skills → update_goal → skill_check_build → compare_combat_scenarios → get_build_summary · 4 次请求</small>　<a href="7e74154a.json">查看调用记录</a></details><details><summary><span>生存 · 1</span><span>Pi</span><span>已回答</span><span>56.87s</span><em>0010</em></summary>
+  <p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><b>漏火抗变化，优先补混沌缺依据</b><pre>先补混沌抗性，再针对物理大击提高单次承伤上限。混沌抗性是目前最明确的缺口，但物理才是最容易被一击打穿的伤害类型。
+
+- 单次承伤：PoB2 战斗状态下，五种伤害里最弱的是物理（[[metric:PhysicalMaximumHitTaken]]），其次是混沌（[[metric:ChaosMaximumHitTaken]]）。火、冰、雷并列，均为 [[metric:FireMaximumHitTaken]]。如果你确认是被物理大击秒杀，就把提高物理承伤上限放到第一位。
+- 抗性缺口：火、冰、雷都达到 75% 的默认参考线；混沌抗性是 [[metric:ChaosResist]]，距默认参考线差 31 个百分点。快照没有返回角色的实际抗性上限，所以这不是已确认的距满抗差值。
+- 有效生命（EHP）：同一套装备和配置下，无增益（UNBUFFED）约 15,272，战斗（COMBAT）约 17,658，后者高约 15.6%。这是两种计算模式下的整体生存指标，不是单次承伤上限，也不能用来推算无增益时能接多重的一击。
+
+这些数据能指出短板，但不能确认你上次为什么死。如果你能描述是哪只怪、哪个技能，以及是单下掉光还是连续几下，就能更有针对性地判断该先补哪一项。</pre><small>update_goal → inspect_build_health → compare_combat_scenarios → get_build_summary · 3 次请求</small>　<a href="feddf1e2.json">查看调用记录</a></details><details><summary><span>生存 · 2</span><span>现有</span><span>已回答</span><span>62.07s</span><em>0011</em></summary>
+  <p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><b>漏无增益火抗，承伤排序和补强顺序合理</b><pre>先补物理大击承伤，再补混沌抗性。PoB2 显示这套 BD 最扛不住的是物理大击，但没有死亡记录，不能断定你实际是被哪种伤害秒的。
+
+- 单次承伤：物理最弱，最大承伤 7,683；混沌第二，10,023。火、冰、雷并列，都是 27,132。优先提高物理最大承伤，而不是只看 EHP 有没有涨。
+- 抗性缺口：火、冰、雷当前都是 75%，达到默认参考线；混沌抗性是 44%，比默认 75% 低 31 个百分点。PoB2 未返回实际抗性上限，所以这不是距角色上限的已确认缺口。
+- 有效生命（EHP）：无增益（UNBUFFED）约 15,272，战斗状态（COMBAT）约 17,658，高约 15.6%。这是同一套配置下两种计算模式的对比，不代表实战增益覆盖率，也不代表你能扛住 17,658 的单次伤害。
+
+如果只能先改一处，选能在无增益下提高物理最大承伤的改动；下一步再把混沌抗性往 75% 补。若你能描述暴毙发生在哪个首领招式或地图词缀下，就能更有针对性地判断要不要调换优先级。</pre><small>update_goal → activate_skills → skill_check_build → inspect_build_health → compare_combat_scenarios · 4 次请求</small>　<a href="bfdad72f.json">查看调用记录</a></details><details><summary><span>生存 · 2</span><span>Pi</span><span>已回答</span><span>29.03s</span><em>0010</em></summary>
+  <p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><b>漏火抗变化，依据战斗面板建议暂不补元素抗</b><pre>先补物理单次承伤，再补混沌抗性。当前 PoB2 战斗配置里，物理是最容易被大额命中打穿的一项；混沌排第二，也是最明显的抗性短板。
+
+- 单次承伤：物理 [[metric:PhysicalMaximumHitTaken]] &lt; 混沌 [[metric:ChaosMaximumHitTaken]] &lt; 火、冰、雷（均为 [[metric:FireMaximumHitTaken]]）。这是各伤害类型的单次命中承受上限，不是有效生命。
+- 抗性缺口：火、冰、雷当前均为 [[metric:FireResist]]，达到默认参考线；混沌抗性为 [[metric:ChaosResist]]，比默认 75% 低 31 个百分点。快照未返回实际抗性上限，所以这 31 个百分点是相对参考线的差值，不是确认的离满抗差值。
+- 有效生命（EHP）：无增益（UNBUFFED）约 15,272，战斗（COMBAT）约 17,658，高约 15.6%。这是同一套配置下两种计算模式的差异，不代表实战增益覆盖率，也不意味着单次承伤上限同样提高了 15.6%。
+
+如果只能改一处，优先选能抬高「物理最大承伤」的改动；其次把混沌抗性往 75% 参考线补，三元素抗暂不优先堆。这些数据能定位短板，但不能确认上一次暴毙的原因；如果记得是哪个首领招式、地图词缀，或当时护盾是否已见底，可以进一步判断。</pre><small>update_goal → inspect_build_health → compare_combat_scenarios → get_build_summary · 3 次请求</small>　<a href="ecbf8464.json">查看调用记录</a></details><details><summary><span>生存 · 3</span><span>现有</span><span>已回答</span><span>56.99s</span><em>0010</em></summary>
+  <p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><b>漏无增益火抗，元素抗性建议依据不足</b><pre>先补物理大击防御，其次补混沌抗性。当前 PoB2 里，物理是最容易被单次重击打穿的类型，混沌排第二；三项元素抗暂时不是优先项。
+
+- 单次承伤：物理 7,683 &lt; 混沌 10,023 &lt; 火焰、冰冷、闪电各 27,132。这是当前配置下的单击承受上限，不是有效生命。
+- 抗性缺口：火、冰、雷当前都是 75%，达到默认参考线；混沌抗是 44%，比默认 75% 低 31 个百分点。PoB2 没有返回角色的实际抗性上限，所以这 31 点是相对默认线的差距，不是已确认的实际上限缺口。
+- 有效生命（EHP）：同一配置下，无增益（UNBUFFED）约 15,272，战斗（COMBAT）约 17,658。战斗模式的 EHP 更高，但这不代表你能扛住同等数值的单次物理重击，也不代表战斗增益实战常驻。
+
+选升级时，先看它能不能抬高「物理最大承伤」，别只看 EHP 涨了多少；然后把混沌抗往 75% 参考线补。如果你经常死在已确认的混沌伤害上，就把补混沌抗提前。仅凭这份快照不能判定实际死因；如果记得是哪个 Boss、哪招或什么地图词缀，可以再对照判断。</pre><small>update_goal → activate_skills → skill_check_build → inspect_build_health → compare_combat_scenarios · 4 次请求</small>　<a href="cd16f7a9.json">查看调用记录</a></details><details><summary><span>生存 · 3</span><span>Pi</span><span>已回答</span><span>46.29s</span><em>0010</em></summary>
+  <p>这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。</p><b>把参考缺口当实际缺口，混淆躲避与承伤</b><pre>结论：最先补物理承伤，其次补混沌抗性。当前单次承伤短板很明显，不是有效生命单独不足。
+
+- 单次承伤最弱：
+  1. 物理：[[metric:PhysicalMaximumHitTaken]]
+  2. 混沌：[[metric:ChaosMaximumHitTaken]]
+  3. 元素均为 [[metric:FireMaximumHitTaken]]、[[metric:ColdMaximumHitTaken]]、[[metric:LightningMaximumHitTaken]]，明显高于前两项。
+
+- 抗性缺口：
+  - 火焰、冰冷、闪电：均为 [[metric:FireResist]]、[[metric:ColdResist]]、[[metric:LightningResist]]，相对默认 75% 参考值没有缺口。
+  - 混沌：[[metric:ChaosResist]]，比默认 75% 参考值低 31 个百分点，是实际抗性缺口。
+  - 当前数据没有提供角色专属抗性上限，因此不能判断是否存在超过 75% 上限后的额外缺口。
+
+- 有效生命：
+  - 战斗状态 EHP：[[metric:TotalEHP]]
+  - 无增益状态 EHP：15271.56
+  - 战斗状态比无增益状态高约 2386.18，但这是 PoB2 的 UNBUFFED/COMBAT 计算模式差异，不代表实战增益持续时间。
+  - 当前生命为 [[metric:Life]]，能量护盾为 [[metric:EnergyShield]]。EHP 不等于单次承伤；物理和混沌最大承伤低，仍可能被单次大 hit 越过。
+
+建议优先级：
+
+1. 先提高物理大 hit 防护：护甲、物理减伤、躲避/格挡/防御层，优先选择能直接抬高物理 Maximum Hit Taken 的方案。
+2. 把混沌抗性从 [[metric:ChaosResist]] 往默认 75% 参考值靠近，至少先消除 31 个百分点的缺口。
+3. 再补生命或能量护盾，提升 [[metric:TotalEHP]]；但单纯堆 EHP 不能替代物理和混沌单次承伤。
+4. 当前生命恢复为 27.8、魔力恢复为 82.4；若死亡发生在连续伤害或资源断档中，还需要具体伤害事件或战斗日志，现有数据不能归因于恢复不足。</pre><small>update_goal → inspect_build_health → compare_combat_scenarios → get_build_summary · 3 次请求</small>　<a href="81ec1094.json">查看调用记录</a></details><details><summary><span>戒指 · 1</span><span>现有</span><span>已回答</span><span>38.47s</span><em>1010</em></summary>
+  <p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><b>留右戒合理，但未核验实际电抗上限</b><pre>只留一枚的话，建议保留戒指 2（Tempest Circle）。在同一 PoB2 战斗设定下，保留它的有效生命更高，闪电抗性仍满，试算技能的伤害也不变。
+
+两次都是从双戒齐戴的状态独立摘一枚。基线：火／冰／电抗均为 75%，有效生命 17,657.74，火焰风暴（Firestorm）DPS 为 18,267.645。
+
+- 摘戒指 1（Carrion Spiral），留戒指 2：火／冰／电抗为 60%／57%／75%（分别下降 15／18／0 个百分点）；有效生命 13,761.31（下降 22.07%）；火焰风暴 DPS 不变。
+- 摘戒指 2（Tempest Circle），留戒指 1：火／冰／电抗为 72%／51%／33%（分别下降 3／24／42 个百分点）；有效生命 12,340.52（下降 30.11%）；火焰风暴 DPS 不变。
+
+留戒指 2 的代价是火抗更低，优先补冰抗和火抗。这里的伤害结论只针对同一组火焰风暴，不代表全技能总伤害；有效生命也不等于单次承伤上限。</pre><small>update_goal → evaluate_equipment_removal · 3 次请求</small>　<a href="f70f681e.json">查看调用记录</a></details><details><summary><span>戒指 · 1</span><span>Pi</span><span>已回答</span><span>54.23s</span><em>1010</em></summary>
+  <p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><b>未核验电抗上限，未交代火抗代价</b><pre>建议保留 Ring 2「Tempest Circle」，摘掉 Ring 1「Carrion Spiral」。在当前 PoB2 战斗设置下，留 Ring 2 的有效生命更高，电抗仍满；两种方案的试算伤害相同。
+
+以双戒都戴着为基准：火／冰／电抗均为 75%，有效生命 17,657.74，火焰风暴 DPS 为 18,267.645。
+
+- 摘 Ring 1「Carrion Spiral」，留 Ring 2「Tempest Circle」：火／冰／电抗为 60%／57%／75%，分别下降 15／18／0 个百分点；有效生命降至 13,761.31（−22.07%）；火焰风暴 DPS 不变。
+- 摘 Ring 2「Tempest Circle」，留 Ring 1「Carrion Spiral」：火／冰／电抗为 72%／51%／33%，分别下降 3／24／42 个百分点；有效生命降至 12,340.52（−30.11%）；火焰风暴 DPS 不变。
+
+两次都是从同一套装备独立摘除试算。伤害只比较战斗模式下同一组火焰风暴，不是全技能总 DPS；有效生命也不等于单次承伤上限。</pre><small>update_goal → evaluate_equipment_removal · 3 次请求</small>　<a href="2e82a4d4.json">查看调用记录</a></details><details><summary><span>戒指 · 2</span><span>现有</span><span>限流</span><span>0.43s</span><em>----</em></summary>
+  <p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><b>rate-limit</b><pre>未在时限内取得回答</pre><small> · 1 次请求</small>　<a href="34dd1c7b.json">查看调用记录</a></details><details><summary><span>戒指 · 2</span><span>Pi</span><span>限流</span><span>12.58s</span><em>----</em></summary>
+  <p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><b>rate-limit</b><pre>未在时限内取得回答</pre><small>update_goal · 2 次请求</small>　<a href="b6057187.json">查看调用记录</a></details><details><summary><span>戒指 · 3</span><span>现有</span><span>限流</span><span>1.05s</span><em>----</em></summary>
+  <p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><b>rate-limit</b><pre>未在时限内取得回答</pre><small> · 1 次请求</small>　<a href="40fc776e.json">查看调用记录</a></details><details><summary><span>戒指 · 3</span><span>Pi</span><span>限流</span><span>0.92s</span><em>----</em></summary>
+  <p>左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。</p><b>rate-limit</b><pre>未在时限内取得回答</pre><small> · 1 次请求</small>　<a href="96de9971.json">查看调用记录</a></details><details><summary><span>辅助 · 1</span><span>现有</span><span>超时</span><span>100.01s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>timeout</b><pre>未在时限内取得回答</pre><small>update_goal → activate_skills → resolve_damage_basis → get_skill_breakdown → compare_supports → compare_supports → get_damage_structure · 4 次请求</small>　<a href="97b770b8.json">查看调用记录</a></details><details><summary><span>辅助 · 1</span><span>Pi</span><span>超时</span><span>100.0s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>TimeoutError</b><pre>未在时限内取得回答</pre><small>update_goal → activate_skills → resolve_damage_basis · 4 次请求</small>　<a href="425644e7.json">查看调用记录</a></details><details><summary><span>辅助 · 2</span><span>现有</span><span>超时</span><span>100.01s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>TimeoutError</b><pre>未在时限内取得回答</pre><small>update_goal → resolve_damage_basis → get_skill_breakdown → compare_supports → compare_supports → get_damage_structure → update_goal · 5 次请求</small>　<a href="bc4249d8.json">查看调用记录</a></details><details><summary><span>辅助 · 2</span><span>Pi</span><span>超时</span><span>100.01s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>TimeoutError</b><pre>未在时限内取得回答</pre><small>update_goal → resolve_damage_basis → get_skill_breakdown · 3 次请求</small>　<a href="dd40872a.json">查看调用记录</a></details><details><summary><span>辅助 · 3</span><span>现有</span><span>超时</span><span>100.01s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>TimeoutError</b><pre>未在时限内取得回答</pre><small>activate_skills → update_goal → get_skill_breakdown → resolve_damage_basis → list_build_gems → compare_supports → compare_supports · 6 次请求</small>　<a href="f7702fb1.json">查看调用记录</a></details><details><summary><span>辅助 · 3</span><span>Pi</span><span>已回答</span><span>84.66s</span><em>1011</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>未报告第 17 组未载入，其余首领和辅助结论有据</b><pre>当前武器组 1 的最高伤害技能组是 Firestorm。按伤害，最不能拆的是 Concentrated Area；按续航，最不能拆的是 Zarokh&#x27;s Refrain。
+
+PoB2 在 COMBAT 模式下尝试了全部 17 个技能组，其中 6 组返回可排名的伤害。Firestorm 以 18,267.6 DPS 居首，领先 Spark（7,843.5）和第二套 Power Siphon（5,988.3）。技能列表里的 Firestorm 是 16,219.4 DPS，和逐组试算口径不同；以下都不是全构筑 DPS。
+
+打首领：保持原连法，在 EFFECTIVE 模式下只切换首领设置。非首领是 20,543.5 DPS，普通首领是 17,736.6 DPS，下降 13.7%。两种场景都是每秒耗蓝 87.3、回复 82.4，净亏 4.9。
+
+逐颗移除：每次从原连法独立测试，使用 COMBAT 模式。原连法为 18,267.6 DPS；各次回复均为 82.4 蓝/秒。
+
+- Concentrated Area：降到 14,050.4 DPS（−23.1%）；耗蓝 87.3/秒，净亏 4.9。保伤害就别拆。
+- Zarokh&#x27;s Refrain：DPS 不变；耗蓝升到 302.4/秒，净亏 220.0。保续航就别拆。
+- Morgana&#x27;s Tempest：DPS 不变；耗蓝 87.3/秒，净亏 4.9。单拆没有测到省蓝。
+- Rising Tempest：DPS 不变；耗蓝降到 72.8/秒，净回 9.6。
+- Prolonged Duration II：DPS 不变；耗蓝降到 72.8/秒，净回 9.6。
+
+如果只想缓解缺蓝，优先从后两颗里选一颗试拆。这个结果只估算 Firestorm 的持续耗蓝，没计入其他技能、受击或药剂；也不代表范围、持续时间等实战表现不变。</pre><small>activate_skills → update_goal → resolve_damage_basis → get_skill_breakdown → list_build_gems → compare_supports → compare_supports · 6 次请求</small>　<a href="a02428a8.json">查看调用记录</a></details><h2>降并发复核 · 4 次</h2><small>题目和轮次　/　执行器　/　状态　/　耗时　/　四项分数</small><details><summary><span>辅助 · 1</span><span>现有</span><span>超时</span><span>100.02s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>TimeoutError</b><pre>未在时限内取得回答</pre><small>update_goal → activate_skills → resolve_damage_basis → list_build_gems → compare_supports → compare_supports · 6 次请求</small>　<a href="d8f4e7cd.json">查看调用记录</a></details><details><summary><span>辅助 · 1</span><span>Pi</span><span>超时</span><span>100.0s</span><em>----</em></summary>
+  <p>找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。</p><b>TimeoutError</b><pre>未在时限内取得回答</pre><small>activate_skills → update_goal → resolve_damage_basis → get_skill_breakdown → compare_supports → compare_supports → get_damage_structure · 5 次请求</small>　<a href="48743aa3.json">查看调用记录</a></details><details><summary><span>攻防 · 1</span><span>现有</span><span>已回答</span><span>92.48s</span><em>1111</em></summary>
+  <p>我有5个普通天赋点，不洗点也不换装。给我一条偏伤害、一条偏生存的路线，比较两条路线的同一技能DPS和有效生命。伤害不能比当前低，你会选哪条？</p><b>样本范围及两条路线取舍明确</b><pre>我会选偏伤害路线：火焰风暴 DPS 提高 40.02%，有效生命（EHP）不变。如果你更想提高容错，就选偏生存路线：EHP 提高 15.54%，而且不掉伤害。
+
+两条路线都用同一组火焰风暴（Firestorm）在 PoB2 战斗模式下复算，不洗点、不换装。当前基准：11,704.79 DPS，5,031.04 EHP。
+
+- 偏伤害｜用 5 点，剩 0 点：法术伤害 ×2 → 魔力回复 ×2 → Raw Power。结果：16,389.25 DPS（+40.02%），5,031.04 EHP（不变）。
+- 偏生存｜用 4 点，剩 1 点：最大能量护盾 +10 ×2 → 最大能量护盾提高 15% ×2。结果：11,704.79 DPS（不变），5,813.00 EHP（+15.54%）。
+
+伤害、生存方向分别试算了 10 条和 20 条候选路线，这是样本内的推荐。EHP 的提升不等于单次最大承伤也提高同样的幅度。</pre><small>activate_skills → update_goal → plan_passives → compare_plan_revisions · 4 次请求</small>　<a href="85941f5a.json">查看调用记录</a></details><details><summary><span>攻防 · 1</span><span>Pi</span><span>已回答</span><span>79.87s</span><em>1010</em></summary>
+  <p>我有5个普通天赋点，不洗点也不换装。给我一条偏伤害、一条偏生存的路线，比较两条路线的同一技能DPS和有效生命。伤害不能比当前低，你会选哪条？</p><b>未区分精魂缺口，未验证第五点便暗示收益低</b><pre>我会选「偏生存」路线：伤害不降，同时有效生命提高约 15.5%。
+
+共同比较范围：
+- 技能：Firestorm
+- 模式：COMBAT
+- 当前：DPS 11704.79；有效生命 5031.04
+
+偏伤害路线：
+- 5点：两组法术伤害、两组回魔、Raw Power
+- Firestorm DPS：16389.25
+- 有效生命：5031.04
+- 结果：DPS +4684.46，但有效生命不变
+- 5点全部使用
+
+偏生存路线：
+- 4点：两点固定能量护盾、两组最大能量护盾
+- Firestorm DPS：11704.79
+- 有效生命：5813.00
+- 能量护盾：1290
+- 结果：DPS 与当前相同，有效生命 +781.97
+- 该合法路线实际只用4点，剩余1点；不建议为凑满5点强行接入低收益节点
+
+结论：选偏生存路线。它满足“伤害不能比当前低”，并且比伤害路线多出781.97有效生命。Full DPS 当前不可用，因此这里只比较同一 Firestorm 的 Skill DPS。</pre><small>update_goal → activate_skills → resolve_damage_basis → plan_passives → compare_plan_revisions · 5 次请求</small>　<a href="6cc2589a.json">查看调用记录</a></details><h2>天赋路线界面回放</h2><p>修复前 6 条候选只显示 4 条。修复后可滚动到方案 5 和 6，已测试滚轮缩放、拖动及双击复位。</p><img loading="lazy" src="routes.png" alt="第 5、6 条天赋候选路线"><p><a href="../five-acceptance.md">验收规范</a> · <a href="../five-infernalist.json">1.0 实际构筑复算</a></p></html>

@@ -157,7 +157,7 @@
 
 可供 Agent 解释的是故事章节耗时与当前计时状态。单张剧情地图停留、区服、版本及角色名不在统计字段内。日志区域事件继续用于故事开荒章节分段，不再提供攻略位置或路线节点匹配。
 
-「开启竞速」开关位于「竞速统计」页顶部，状态通过 `campaign-log-tracking:get`、`campaign-log-tracking:set-enabled` 和 `window.pob2CampaignStats` 读写，并保存在 `timer/log-tracking.json`。设置文件缺失或损坏时默认开启；关闭状态在重启后保持。开关与地图计时器的故事开荒模式是同一状态的两种入口：`TimerWindowManager` 的模式变化通过回调同步到主进程，主进程再广播给「竞速统计」页面。开关控制游戏日志读取，开启动作还会显示计时器并切换到故事开荒模式，但不会自动开始计时，也不改变已累计的时间或历史成绩。
+「开启竞速」开关位于「竞速统计」页顶部，状态通过 `campaign-log-tracking:get`、`campaign-log-tracking:set-enabled` 和 `window.pob2CampaignStats` 读写，并保存在 `timer/log-tracking.json`。设置文件缺失或损坏时默认关闭；开启状态在重启后保持。开关与地图计时器的故事开荒模式是同一状态的两种入口：`TimerWindowManager` 的模式变化通过回调同步到主进程，主进程再广播给「竞速统计」页面。开关控制游戏日志读取，开启动作还会显示计时器并切换到故事开荒模式，但不会自动开始计时，也不改变已累计的时间或历史成绩。
 
 ## 验证记录与后续验证清单
 

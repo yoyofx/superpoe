@@ -1,5 +1,11 @@
 /** Calculation result returned by the front-end PoB Lua worker or dev fallback backend. */
 export interface CalcResult {
+  ReqStr?:number
+  ReqDex?:number
+  ReqInt?:number
+  ReqLevel?:number
+  SpiritUnreserved?:number
+  InactiveBonded?:Record<string,string[]>
   // Attributes
   Str: number
   Dex: number
@@ -407,6 +413,9 @@ export interface SkillLevelReference {
 }
 
 export interface SkillCalculationDetails {
+  appliedSupports?:string[]
+  manaPerSecondCost?:number
+  manaCost?:number
   mode: SkillCalculationMode
   actor: SkillCalculationActor
   hasMinion: boolean

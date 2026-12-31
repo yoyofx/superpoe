@@ -52,6 +52,8 @@ export class PobLuaService {
   private cachedInput: string | null = null
   private cachedResult: unknown = null
 
+  get hasPendingRequests(){return this.pending.size>0}
+
   getBundleVersion(): string | undefined {
     try {
       const manifest = JSON.parse(readFileSync(path.join(this.resourcePaths().bundle, 'manifest.json'), 'utf8')) as { pob?: { version?: unknown } }
@@ -210,6 +212,7 @@ export class PobLuaService {
   }
 
   async rankSkills(input: {
+    calcMode?: "COMBAT"
     xml: string
     groupIds: string[]
     configOverrides?: Record<string, boolean | number | string>
@@ -222,6 +225,7 @@ export class PobLuaService {
   async generateTradeQuery(input: {
     xml: string
     slotName: string
+    skillGroupId?: string
     configOverrides?: Record<string, boolean | number | string>
     options?: FindBetterSearchOptions
   }): Promise<unknown> {

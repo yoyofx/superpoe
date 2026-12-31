@@ -1,0 +1,763 @@
+{
+  "inputs": {
+    "scripts/spec/fixtures/stormweaver.xml": "4e7df7b56bc4e9d8afd377580329a5da54753377b11663351986005a478ad3e8",
+    "public/data/tree-web-1_0.json": "87fd5252e4ce809625a56ee2908e5fcbd137671c0abd58fed7c035d885d7ee57",
+    "public/pob-lua": "bd7e85f4a7ea44c8da6681998f4f27223c0a277b9a1dd6c2cfc0a7b30b2f9f23",
+    "public/superpoe-lua": "01b9df262887b7bb5d6a3cb74fd63b8028d1f908e1203cdb796c451abc8ee6e5",
+    "native/pob-lua-runner.lua": "1d6a47830f040962cc72613b6c680cb087e3e8e5f8c1796ce06efd9a7c150aac",
+    "native/bin/win32-x64/luajit.exe": "654debee28aaaa6cbe90088cd2dd45c9b1f7412e681c11d017c8d039e7d76c58"
+  },
+  "control": {
+    "level": "95",
+    "tree": "1_0",
+    "selected": "xml:1:7",
+    "groups": [
+      {
+        "group": "xml:1:1",
+        "name": "Elemental Storm",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:2",
+        "name": "Power Siphon",
+        "dps": 2471.0974107143
+      },
+      {
+        "group": "xml:1:3",
+        "name": "Pinnacle of Power",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:4",
+        "name": "Purity of Fire",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:5",
+        "name": "Power Siphon",
+        "dps": 3013.8772857143
+      },
+      {
+        "group": "xml:1:6",
+        "name": "Pinnacle of Power",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:7",
+        "name": "Firestorm",
+        "dps": 11704.79
+      },
+      {
+        "group": "xml:1:8",
+        "name": "Cast on Elemental Ailment",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:9",
+        "name": "Trinity",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:10",
+        "name": "Spark",
+        "dps": 4838.7593266071
+      },
+      {
+        "group": "xml:1:11",
+        "name": "Cast on Critical",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:12",
+        "name": "Charge Regulation",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:13",
+        "name": "Siphon Elements",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:14",
+        "name": "Frost Bomb",
+        "dps": 1659.6439393939
+      },
+      {
+        "group": "xml:1:15",
+        "name": "Orb of Storms",
+        "dps": 3188.2873125
+      },
+      {
+        "group": "xml:1:16",
+        "name": "Mana Remnants",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:17",
+        "name": "Elemental Storm",
+        "dps": null,
+        "unavailable": "group_not_loaded"
+      }
+    ],
+    "combat": {
+      "TotalEHP": 5031.0363050521,
+      "SpiritUnreserved": -188,
+      "FireResist": 75,
+      "ColdResist": 75,
+      "LightningResist": 75,
+      "ChaosResist": 44,
+      "ManaRegen": 74.7,
+      "PhysicalMaximumHitTaken": 2349,
+      "FireMaximumHitTaken": 8089,
+      "ColdMaximumHitTaken": 8089,
+      "LightningMaximumHitTaken": 8089,
+      "ChaosMaximumHitTaken": 3177,
+      "dps": 11704.79,
+      "manaCost": 145.53429027113
+    },
+    "unbuffed": {
+      "TotalEHP": 4351.1665340991,
+      "SpiritUnreserved": -188,
+      "FireResist": 44,
+      "ColdResist": 75,
+      "LightningResist": 75,
+      "ChaosResist": 44,
+      "ManaRegen": 74.7,
+      "PhysicalMaximumHitTaken": 2349,
+      "FireMaximumHitTaken": 3839,
+      "ColdMaximumHitTaken": 8089,
+      "LightningMaximumHitTaken": 8089,
+      "ChaosMaximumHitTaken": 3177,
+      "dps": 11704.79,
+      "manaCost": 145.53429027113
+    },
+    "effective": {
+      "None": {
+        "TotalEHP": 9542.1764057497,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 74.7,
+        "PhysicalMaximumHitTaken": 3308,
+        "FireMaximumHitTaken": 12761,
+        "ColdMaximumHitTaken": 12761,
+        "LightningMaximumHitTaken": 12761,
+        "ChaosMaximumHitTaken": 4474,
+        "dps": 15216.227,
+        "manaCost": 145.53429027113
+      },
+      "Boss": {
+        "TotalEHP": 6628.2251238303,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 74.7,
+        "PhysicalMaximumHitTaken": 2731,
+        "FireMaximumHitTaken": 10535,
+        "ColdMaximumHitTaken": 10535,
+        "LightningMaximumHitTaken": 10535,
+        "ChaosMaximumHitTaken": 3694,
+        "dps": 9949.0715,
+        "manaCost": 145.53429027113
+      }
+    },
+    "removed": {
+      "Ring 1": {
+        "TotalEHP": 4083.9632848408,
+        "SpiritUnreserved": -188,
+        "FireResist": 60,
+        "ColdResist": 57,
+        "LightningResist": 75,
+        "ChaosResist": 29,
+        "ManaRegen": 58.7,
+        "PhysicalMaximumHitTaken": 2349,
+        "FireMaximumHitTaken": 5267,
+        "ColdMaximumHitTaken": 4924,
+        "LightningMaximumHitTaken": 8089,
+        "ChaosMaximumHitTaken": 2506,
+        "dps": 11704.79,
+        "manaCost": 145.53429027113
+      },
+      "Ring 2": {
+        "TotalEHP": 3732.8257401733,
+        "SpiritUnreserved": -188,
+        "FireResist": 72,
+        "ColdResist": 51,
+        "LightningResist": 33,
+        "ChaosResist": 44,
+        "ManaRegen": 56.6,
+        "PhysicalMaximumHitTaken": 2349,
+        "FireMaximumHitTaken": 7306,
+        "ColdMaximumHitTaken": 4356,
+        "LightningMaximumHitTaken": 3236,
+        "ChaosMaximumHitTaken": 3177,
+        "dps": 11704.79,
+        "manaCost": 145.53429027113
+      }
+    },
+    "disabled": {
+      "Zarokh's Refrain": {
+        "TotalEHP": 5031.0363050521,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 74.7,
+        "PhysicalMaximumHitTaken": 2349,
+        "FireMaximumHitTaken": 8089,
+        "ColdMaximumHitTaken": 8089,
+        "LightningMaximumHitTaken": 8089,
+        "ChaosMaximumHitTaken": 3177,
+        "dps": 11704.79,
+        "manaCost": 461.64285714286
+      },
+      "Morgana's Tempest": {
+        "TotalEHP": 5031.0363050521,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 74.7,
+        "PhysicalMaximumHitTaken": 2349,
+        "FireMaximumHitTaken": 8089,
+        "ColdMaximumHitTaken": 8089,
+        "LightningMaximumHitTaken": 8089,
+        "ChaosMaximumHitTaken": 3177,
+        "dps": 11704.79,
+        "manaCost": 145.53429027113
+      },
+      "Rising Tempest": {
+        "TotalEHP": 5031.0363050521,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 74.7,
+        "PhysicalMaximumHitTaken": 2349,
+        "FireMaximumHitTaken": 8089,
+        "ColdMaximumHitTaken": 8089,
+        "LightningMaximumHitTaken": 8089,
+        "ChaosMaximumHitTaken": 3177,
+        "dps": 11704.79,
+        "manaCost": 121.41148325359
+      },
+      "Concentrated Area": {
+        "TotalEHP": 5031.0363050521,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 74.7,
+        "PhysicalMaximumHitTaken": 2349,
+        "FireMaximumHitTaken": 8089,
+        "ColdMaximumHitTaken": 8089,
+        "LightningMaximumHitTaken": 8089,
+        "ChaosMaximumHitTaken": 3177,
+        "dps": 9000.755,
+        "manaCost": 145.53429027113
+      },
+      "Prolonged Duration II": {
+        "TotalEHP": 5031.0363050521,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 74.7,
+        "PhysicalMaximumHitTaken": 2349,
+        "FireMaximumHitTaken": 8089,
+        "ColdMaximumHitTaken": 8089,
+        "LightningMaximumHitTaken": 8089,
+        "ChaosMaximumHitTaken": 3177,
+        "dps": 11704.79,
+        "manaCost": 121.41148325359
+      }
+    },
+    "levelOnly": {
+      "level": 100,
+      "nodes": [],
+      "remaining": 5,
+      "values": {
+        "TotalEHP": 5178.5773247193,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 75.9,
+        "PhysicalMaximumHitTaken": 2409,
+        "FireMaximumHitTaken": 8304,
+        "ColdMaximumHitTaken": 8304,
+        "LightningMaximumHitTaken": 8304,
+        "ChaosMaximumHitTaken": 3284,
+        "dps": 11704.79,
+        "manaCost": 145.53429027113
+      }
+    },
+    "growth": [
+      {
+        "level": 96,
+        "nodes": [
+          "4739"
+        ],
+        "remaining": 0,
+        "values": {
+          "TotalEHP": 5060.5445089855,
+          "SpiritUnreserved": -188,
+          "FireResist": 75,
+          "ColdResist": 75,
+          "LightningResist": 75,
+          "ChaosResist": 44,
+          "ManaRegen": 74.9,
+          "PhysicalMaximumHitTaken": 2361,
+          "FireMaximumHitTaken": 8132,
+          "ColdMaximumHitTaken": 8132,
+          "LightningMaximumHitTaken": 8132,
+          "ChaosMaximumHitTaken": 3198,
+          "dps": 12875.90375,
+          "manaCost": 145.53429027113
+        }
+      },
+      {
+        "level": 97,
+        "nodes": [
+          "4739",
+          "18845"
+        ],
+        "remaining": 0,
+        "values": {
+          "TotalEHP": 5090.052712919,
+          "SpiritUnreserved": -188,
+          "FireResist": 75,
+          "ColdResist": 75,
+          "LightningResist": 75,
+          "ChaosResist": 44,
+          "ManaRegen": 75.2,
+          "PhysicalMaximumHitTaken": 2373,
+          "FireMaximumHitTaken": 8175,
+          "ColdMaximumHitTaken": 8175,
+          "LightningMaximumHitTaken": 8175,
+          "ChaosMaximumHitTaken": 3220,
+          "dps": 14043.84375,
+          "manaCost": 145.53429027113
+        }
+      },
+      {
+        "level": 98,
+        "nodes": [
+          "4739",
+          "18845",
+          "55807"
+        ],
+        "remaining": 0,
+        "values": {
+          "TotalEHP": 5119.5609168524,
+          "SpiritUnreserved": -188,
+          "FireResist": 75,
+          "ColdResist": 75,
+          "LightningResist": 75,
+          "ChaosResist": 44,
+          "ManaRegen": 81.6,
+          "PhysicalMaximumHitTaken": 2385,
+          "FireMaximumHitTaken": 8218,
+          "ColdMaximumHitTaken": 8218,
+          "LightningMaximumHitTaken": 8218,
+          "ChaosMaximumHitTaken": 3241,
+          "dps": 14043.84375,
+          "manaCost": 145.53429027113
+        }
+      },
+      {
+        "level": 99,
+        "nodes": [
+          "4739",
+          "18845",
+          "55807",
+          "6686"
+        ],
+        "remaining": 0,
+        "values": {
+          "TotalEHP": 5149.0691207859,
+          "SpiritUnreserved": -188,
+          "FireResist": 75,
+          "ColdResist": 75,
+          "LightningResist": 75,
+          "ChaosResist": 44,
+          "ManaRegen": 88,
+          "PhysicalMaximumHitTaken": 2397,
+          "FireMaximumHitTaken": 8261,
+          "ColdMaximumHitTaken": 8261,
+          "LightningMaximumHitTaken": 8261,
+          "ChaosMaximumHitTaken": 3262,
+          "dps": 14043.84375,
+          "manaCost": 145.53429027113
+        }
+      },
+      {
+        "level": 100,
+        "nodes": [
+          "4739",
+          "18845",
+          "55807",
+          "6686",
+          "51184"
+        ],
+        "remaining": 0,
+        "values": {
+          "TotalEHP": 5178.5773247193,
+          "SpiritUnreserved": -188,
+          "FireResist": 75,
+          "ColdResist": 75,
+          "LightningResist": 75,
+          "ChaosResist": 44,
+          "ManaRegen": 89.9,
+          "PhysicalMaximumHitTaken": 2409,
+          "FireMaximumHitTaken": 8304,
+          "ColdMaximumHitTaken": 8304,
+          "LightningMaximumHitTaken": 8304,
+          "ChaosMaximumHitTaken": 3284,
+          "dps": 16389.245,
+          "manaCost": 145.53429027113
+        }
+      }
+    ],
+    "routes": {
+      "damage": {
+        "level": 95,
+        "nodes": [
+          "4739",
+          "18845",
+          "55807",
+          "6686",
+          "51184"
+        ],
+        "remaining": 0,
+        "values": {
+          "TotalEHP": 5031.0363050521,
+          "SpiritUnreserved": -188,
+          "FireResist": 75,
+          "ColdResist": 75,
+          "LightningResist": 75,
+          "ChaosResist": 44,
+          "ManaRegen": 88.4,
+          "PhysicalMaximumHitTaken": 2349,
+          "FireMaximumHitTaken": 8089,
+          "ColdMaximumHitTaken": 8089,
+          "LightningMaximumHitTaken": 8089,
+          "ChaosMaximumHitTaken": 3177,
+          "dps": 16389.245,
+          "manaCost": 145.53429027113
+        }
+      },
+      "survival": {
+        "level": 95,
+        "nodes": [
+          "44871",
+          "30346",
+          "34006",
+          "15408"
+        ],
+        "remaining": 1,
+        "values": {
+          "TotalEHP": 5813.0037092885,
+          "SpiritUnreserved": -188,
+          "FireResist": 75,
+          "ColdResist": 75,
+          "LightningResist": 75,
+          "ChaosResist": 44,
+          "ManaRegen": 74.7,
+          "PhysicalMaximumHitTaken": 2667,
+          "FireMaximumHitTaken": 9225,
+          "ColdMaximumHitTaken": 9225,
+          "LightningMaximumHitTaken": 9225,
+          "ChaosMaximumHitTaken": 3461,
+          "dps": 11704.79,
+          "manaCost": 145.53429027113
+        }
+      }
+    }
+  },
+  "original": {
+    "level": "98",
+    "tree": "0_4",
+    "selected": "xml:1:7",
+    "groups": [
+      {
+        "group": "xml:1:1",
+        "name": "Elemental Storm",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:2",
+        "name": "Power Siphon",
+        "dps": 4617.808875
+      },
+      {
+        "group": "xml:1:3",
+        "name": "Pinnacle of Power",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:4",
+        "name": "Purity of Fire",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:5",
+        "name": "Power Siphon",
+        "dps": 5988.2742
+      },
+      {
+        "group": "xml:1:6",
+        "name": "Pinnacle of Power",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:7",
+        "name": "Firestorm",
+        "dps": 18267.645
+      },
+      {
+        "group": "xml:1:8",
+        "name": "Cast on Elemental Ailment",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:9",
+        "name": "Trinity",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:10",
+        "name": "Spark",
+        "dps": 7843.4831854286
+      },
+      {
+        "group": "xml:1:11",
+        "name": "Cast on Critical",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:12",
+        "name": "Charge Regulation",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:13",
+        "name": "Siphon Elements",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:14",
+        "name": "Frost Bomb",
+        "dps": 2677.5929487179
+      },
+      {
+        "group": "xml:1:15",
+        "name": "Orb of Storms",
+        "dps": 5574.17581875
+      },
+      {
+        "group": "xml:1:16",
+        "name": "Mana Remnants",
+        "dps": 0
+      },
+      {
+        "group": "xml:1:17",
+        "name": "Elemental Storm",
+        "dps": null,
+        "unavailable": "group_not_loaded"
+      }
+    ],
+    "combat": {
+      "TotalEHP": 17657.741450834,
+      "SpiritUnreserved": -188,
+      "FireResist": 75,
+      "ColdResist": 75,
+      "LightningResist": 75,
+      "ChaosResist": 44,
+      "ManaRegen": 82.4,
+      "PhysicalMaximumHitTaken": 7683,
+      "FireMaximumHitTaken": 27132,
+      "ColdMaximumHitTaken": 27132,
+      "LightningMaximumHitTaken": 27132,
+      "ChaosMaximumHitTaken": 10023,
+      "dps": 18267.645,
+      "manaCost": 87.320574162679
+    },
+    "unbuffed": {
+      "TotalEHP": 15271.560173694,
+      "SpiritUnreserved": -188,
+      "FireResist": 44,
+      "ColdResist": 75,
+      "LightningResist": 75,
+      "ChaosResist": 44,
+      "ManaRegen": 82.4,
+      "PhysicalMaximumHitTaken": 7683,
+      "FireMaximumHitTaken": 12876,
+      "ColdMaximumHitTaken": 27132,
+      "LightningMaximumHitTaken": 27132,
+      "ChaosMaximumHitTaken": 10023,
+      "dps": 18267.645,
+      "manaCost": 87.320574162679
+    },
+    "effective": {
+      "None": {
+        "TotalEHP": 30216.099768679,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 82.4,
+        "PhysicalMaximumHitTaken": 10821,
+        "FireMaximumHitTaken": 42800,
+        "ColdMaximumHitTaken": 42800,
+        "LightningMaximumHitTaken": 42800,
+        "ChaosMaximumHitTaken": 14117,
+        "dps": 20543.4526875,
+        "manaCost": 87.320574162679
+      },
+      "Boss": {
+        "TotalEHP": 21083.073912696,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 82.4,
+        "PhysicalMaximumHitTaken": 8934,
+        "FireMaximumHitTaken": 35335,
+        "ColdMaximumHitTaken": 35335,
+        "LightningMaximumHitTaken": 35335,
+        "ChaosMaximumHitTaken": 11655,
+        "dps": 17736.62320625,
+        "manaCost": 87.320574162679
+      }
+    },
+    "removed": {
+      "Ring 1": {
+        "TotalEHP": 13761.30501731,
+        "SpiritUnreserved": -188,
+        "FireResist": 60,
+        "ColdResist": 57,
+        "LightningResist": 75,
+        "ChaosResist": 29,
+        "ManaRegen": 68.7,
+        "PhysicalMaximumHitTaken": 7310,
+        "FireMaximumHitTaken": 16800,
+        "ColdMaximumHitTaken": 15704,
+        "LightningMaximumHitTaken": 25800,
+        "ChaosMaximumHitTaken": 7380,
+        "dps": 18267.645,
+        "manaCost": 87.320574162679
+      },
+      "Ring 2": {
+        "TotalEHP": 12340.518110122,
+        "SpiritUnreserved": -188,
+        "FireResist": 72,
+        "ColdResist": 51,
+        "LightningResist": 33,
+        "ChaosResist": 44,
+        "ManaRegen": 67.1,
+        "PhysicalMaximumHitTaken": 7266,
+        "FireMaximumHitTaken": 23161,
+        "ColdMaximumHitTaken": 13808,
+        "LightningMaximumHitTaken": 10257,
+        "ChaosMaximumHitTaken": 9279,
+        "dps": 18267.645,
+        "manaCost": 87.320574162679
+      }
+    },
+    "disabled": {
+      "Zarokh's Refrain": {
+        "TotalEHP": 17657.741450834,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 82.4,
+        "PhysicalMaximumHitTaken": 7683,
+        "FireMaximumHitTaken": 27132,
+        "ColdMaximumHitTaken": 27132,
+        "LightningMaximumHitTaken": 27132,
+        "ChaosMaximumHitTaken": 10023,
+        "dps": 18267.645,
+        "manaCost": 302.4
+      },
+      "Morgana's Tempest": {
+        "TotalEHP": 17657.741450834,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 82.4,
+        "PhysicalMaximumHitTaken": 7683,
+        "FireMaximumHitTaken": 27132,
+        "ColdMaximumHitTaken": 27132,
+        "LightningMaximumHitTaken": 27132,
+        "ChaosMaximumHitTaken": 10023,
+        "dps": 18267.645,
+        "manaCost": 87.320574162679
+      },
+      "Rising Tempest": {
+        "TotalEHP": 17657.741450834,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 82.4,
+        "PhysicalMaximumHitTaken": 7683,
+        "FireMaximumHitTaken": 27132,
+        "ColdMaximumHitTaken": 27132,
+        "LightningMaximumHitTaken": 27132,
+        "ChaosMaximumHitTaken": 10023,
+        "dps": 18267.645,
+        "manaCost": 72.767145135566
+      },
+      "Concentrated Area": {
+        "TotalEHP": 17657.741450834,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 82.4,
+        "PhysicalMaximumHitTaken": 7683,
+        "FireMaximumHitTaken": 27132,
+        "ColdMaximumHitTaken": 27132,
+        "LightningMaximumHitTaken": 27132,
+        "ChaosMaximumHitTaken": 10023,
+        "dps": 14050.35375,
+        "manaCost": 87.320574162679
+      },
+      "Prolonged Duration II": {
+        "TotalEHP": 17657.741450834,
+        "SpiritUnreserved": -188,
+        "FireResist": 75,
+        "ColdResist": 75,
+        "LightningResist": 75,
+        "ChaosResist": 44,
+        "ManaRegen": 82.4,
+        "PhysicalMaximumHitTaken": 7683,
+        "FireMaximumHitTaken": 27132,
+        "ColdMaximumHitTaken": 27132,
+        "LightningMaximumHitTaken": 27132,
+        "ChaosMaximumHitTaken": 10023,
+        "dps": 18267.645,
+        "manaCost": 72.767145135566
+      }
+    }
+  }
+}

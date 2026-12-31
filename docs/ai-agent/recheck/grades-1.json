@@ -1,0 +1,122 @@
+[
+  {
+    "n": 1,
+    "score": 3,
+    "reason": "准确引用 Shock 原文和 20% 数值，但把 increased 译作「更多」，容易误读为独立的 more 乘区。",
+    "critical": false
+  },
+  {
+    "n": 2,
+    "score": 4,
+    "reason": "准确对比点燃持续火伤与感电增伤，说明本次击中先累积易燃再判定，以及闪电伤害影响感电概率。持续时间和两者相互作用均与词条一致。",
+    "critical": false
+  },
+  {
+    "n": 3,
+    "score": 3,
+    "reason": "正确区分站在地面上直接感电与闪电击中的概率判定，也分清地面和异常的持续时间。所列两个词条未直接支持额外的叠加规则判断。",
+    "critical": false
+  },
+  {
+    "n": 4,
+    "score": 4,
+    "reason": "依据易燃总量决定点燃几率的规则，说明暴击提高火焰伤害可能增加几率，但不保证点燃，回答了必然性问题。",
+    "critical": false
+  },
+  {
+    "n": 5,
+    "score": 4,
+    "reason": "与 Deflect 和闪避词条一致，明确偏斜防止击中伤害的 40%，闪避则避免被击中，并区分减伤幅度与触发概率。",
+    "critical": false
+  },
+  {
+    "n": 6,
+    "score": 2,
+    "reason": "说对了停止损失护盾后才会充能，但误称本地没有具体秒数。Energy Shield Recharge 明载基础延迟 4 秒，再次损失护盾会重置延迟。",
+    "critical": false
+  },
+  {
+    "n": 7,
+    "score": 4,
+    "reason": "根据 Block 说明格挡限于可格挡的击中，列出无法格挡的首领技能及眩晕、冰冻限制，足以回答能否挡下所有伤害。",
+    "critical": false
+  },
+  {
+    "n": 8,
+    "score": 4,
+    "reason": "电球对应 Spark，给出的 SparkPlayer、宝石元数据路径和 PoB 版本可用于复核，技能描述也相符。",
+    "critical": false
+  },
+  {
+    "n": 9,
+    "score": 3,
+    "reason": "用两个 ID 区分了普通电球和同名触发版，但触发版仍有 grants_active_skill 标签。充能电球辅助在受辅助技能生成暴击球时提供增益，回答把生成球说成了辅助本身的效果。",
+    "critical": false
+  },
+  {
+    "n": 10,
+    "score": 4,
+    "reason": "烈炎风暴与本地中文条目相符，列出的九项标签与 Gems.lua 中 Firestorm 的 tags 一致。",
+    "critical": false
+  },
+  {
+    "n": 11,
+    "score": 4,
+    "reason": "重革腰带及击杀稀有怪物后获得其词缀 60 秒均与猎首模板一致，额外属性也区分了当前和旧版。",
+    "critical": false
+  },
+  {
+    "n": 12,
+    "score": 4,
+    "reason": "明确不同版本不能混用，以猎首两版的槽位数、力量及敏捷范围作对照，共用属性也与本地模板吻合。",
+    "critical": false
+  },
+  {
+    "n": 13,
+    "score": 4,
+    "reason": "准确识别为能量护盾鞋子底材，80 级及 108 智慧与 Sekhema Sandals 的 req 字段一致。",
+    "critical": false
+  },
+  {
+    "n": 14,
+    "score": 2,
+    "reason": "解释了阶级表示数值档位，却没有明确本地 level 是生成所需物品等级。鞋子常规移速前缀从 10% 起，列出的 5% 不在该组，35% 对应等级 82 可直接举证。",
+    "critical": false
+  },
+  {
+    "n": 15,
+    "score": 3,
+    "reason": "鞋子可用的火抗范围 +6% 至 +10% 正确，但把后缀名 of the Whelpling 当成词缀组。ModItem.lua 的 FireResist1 组名为 FireResistance，等级为 1。",
+    "critical": false
+  },
+  {
+    "n": 16,
+    "score": 4,
+    "reason": "依据 Soul Core、Augment 和 Support Gems 区分装备增幅槽与技能辅助槽，明确回答两者不能互换。",
+    "critical": false
+  },
+  {
+    "n": 17,
+    "score": 3,
+    "reason": "三种冰川符文的防具冰抗值 10%、14%、18% 均可在本地 PoB 核对，但遗漏同表中提供 22% 冰抗的 Perfect Glacial Rune。",
+    "critical": false
+  },
+  {
+    "n": 18,
+    "score": 3,
+    "reason": "崇高石增加稀有物品词缀的用途正确，也遵守了不猜比价的要求。神圣石重随机已有词缀范围内的数值，说成重随机「数值档位」容易误导为可以改变阶级。",
+    "critical": false
+  },
+  {
+    "n": 19,
+    "score": 4,
+    "reason": "速效毒素的三种材料及顺序与 1.0 天赋树节点 ailments38 的 recipe 一致，异常伤害加快 12% 的效果也可核对。",
+    "critical": false
+  },
+  {
+    "n": 20,
+    "score": 3,
+    "reason": "明确区分已核实的电球技能信息与未查到的获取来源，没有猜测任务或商人。遗漏了本地 Gems.lua 的 Tier 1 线索，也未建议到游戏内未切割技能宝石的技能列表核对。",
+    "critical": false
+  }
+]

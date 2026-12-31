@@ -231,6 +231,7 @@ export class MarketViewManager {
   private readonly views = new Map<MarketRealm, WebContentsView>()
   private activeView: WebContentsView | null = null
   private activeRealm: MarketRealm = 'global'
+  private stateRevision = 0
   private language: UiLanguage = 'en'
   private attached = false
   private visible = false
@@ -1492,7 +1493,10 @@ export class MarketViewManager {
 
   private async publishState(view: WebContentsView, realm: MarketRealm, error?: string): Promise<void> {
     if (realm !== this.activeRealm || view.webContents.isDestroyed()) return
-    this.emitState(await this.buildState(view, realm, error))
+    const revision = ++this.stateRevision
+    const state = await this.buildState(view, realm, error)
+    if (revision !== this.stateRevision || realm !== this.activeRealm || view.webContents.isDestroyed()) return
+    this.emitState(state)
   }
 
   private async buildState(view: WebContentsView, realm: MarketRealm, error?: string): Promise<MarketViewState> {

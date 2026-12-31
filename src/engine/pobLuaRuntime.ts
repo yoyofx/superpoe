@@ -18,7 +18,7 @@ export function installHostCompatibility(engine: LuaEngine) {
     arg = arg or {}
     if io then
       io.read = function()
-        error("PoB headless startup failed; promptMsg was set during initialization")
+        error("PoB headless startup failed: " .. tostring(__mainObject__ and __mainObject__.promptMsg))
       end
     end
     unpack = table.unpack or unpack
@@ -251,6 +251,7 @@ export function installBuildHelpers(engine: LuaEngine) {
     end
 
     require("SkillGroupRuntime").install()
+    require("BuildLoadRuntime").install()
   `)
 }
 

@@ -11,6 +11,7 @@ describe('official market listing normalization', () => {
         implicitMods: ['Grants Skill: Level 20 Test'],
         explicitMods: ['+109 to maximum Life', 'Fire Resistance is 35%'],
         craftedMods: ['+22 to Strength'],
+        pseudoMods: ['Sum: 1103', {text:'Sum: 1043'}],
         extended: {
           hashes: {
             implicit: [['implicit.stat_100', [0]]],
@@ -38,6 +39,7 @@ describe('official market listing normalization', () => {
     expect(result.item.preview.modifiers[2].currentValues).toEqual([])
     expect(result.item.preview.modifiers[3].sourceTags).toEqual(['crafted'])
     expect(result.item.raw).toContain('+109 to maximum Life')
+    expect(result.item.raw).not.toContain('Sum:')
     expect(result.item.preview.properties).toBeUndefined()
     expect(result.item.preview.requirements).toBeUndefined()
   })

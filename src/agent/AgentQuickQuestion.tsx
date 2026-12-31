@@ -49,12 +49,11 @@ export function AgentQuickQuestion() {
     input.current?.focus()
     setSending(true)
     setError(false)
-    setQuestion('')
     try {
       await bridge.ask(question.trim(), equipment.items.length ? equipment.items : undefined, equipment.items.length > 1 ? equipment.comparisonSlot : undefined, equipment.comparisonCode || undefined, gameOnly)
+      setQuestion('')
       equipment.clear()
     } catch {
-      setQuestion((current) => current || question)
       setError(true)
     } finally { setSending(false) }
   }
@@ -71,7 +70,7 @@ export function AgentQuickQuestion() {
   }}>
     <header className="poe-agent-heading">
       <Crosshair aria-hidden="true" />
-      <div><h2>{l('Quick question', '快捷提问', '快捷提問', '빠른 질문')}</h2>{buildName ? <button className="poe-agent-scope" type="button" title={l('Switch question scope', '切换提问范围', '切換提問範圍', '질문 범위 전환')} aria-pressed={gameOnly} onClick={() => { equipment.clear(); setGameOnly((value) => !value) }}>{gameOnly ? l('Game only', '仅游戏问答', '僅遊戲問答', '게임 질문만') : buildName} <span aria-hidden="true">↔</span></button> : <p>{l('No build open', '未打开构筑', '尚未開啟構築', '열린 빌드 없음')}</p>}</div>
+      <div><h2>{l('Quick question', '快捷提问', '快捷提問', '빠른 질문')}</h2>{buildName ? <button className="poe-agent-scope" type="button" title={l('Switch question scope', '切换提问范围', '切換提問範圍', '질문 범위 전환')} disabled={sending} aria-pressed={gameOnly} onClick={() => { equipment.clear(); setGameOnly((value) => !value) }}>{gameOnly ? l('Game only', '仅游戏问答', '僅遊戲問答', '게임 질문만') : buildName} <span aria-hidden="true">↔</span></button> : <p>{l('No build open', '未打开构筑', '尚未開啟構築', '열린 빌드 없음')}</p>}</div>
       <div className="poe-agent-heading-actions">
         <button className="icon-command" type="button" title={l('Continue in assistant', '在助手中继续', '在助手中繼續', '도우미에서 계속')} aria-label={l('Continue in assistant', '在助手中继续', '在助手中繼續', '도우미에서 계속')} onClick={() => void bridge.openPanel().catch(() => setError(true))}><PanelRightOpen /></button>
         <button className="icon-command" type="button" aria-label={l('Close', '关闭', '關閉', '닫기')} onClick={close}><X /></button>
@@ -80,7 +79,7 @@ export function AgentQuickQuestion() {
     <AgentSessionControls bridge={bridge} conversation={conversation} lang={language} disabled={sending || Boolean(running)} onError={() => setError(true)} onFocusQuestion={() => input.current?.focus()} />
     <form className="poe-agent-form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
       <PastedEquipment item={equipment} lang={language} slots={comparisonSlots} />
-      <input ref={input} value={question} maxLength={2000} onPaste={gameOnly ? undefined : equipment.paste} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => {
+      <input autoFocus readOnly={sending} ref={input} value={question} maxLength={2000} onPaste={gameOnly ? undefined : equipment.paste} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => {
         if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault()
       }} placeholder={gameOnly ? l('Ask about PoE2', '提问 PoE2 游戏知识', '提問 PoE2 遊戲知識', 'PoE2에 관해 질문') : equipment.itemText ? l('Ask about this item (optional)', '也可以问这件装备（可选）', '也可以問這件裝備（選填）', '이 장비에 관해 질문 (선택)') : l('Ask, or paste a PoB2 item or build code', '提问、粘贴 PoB2 装备或构筑码', '提問、貼上 PoB2 裝備或構築碼', '질문하거나 PoB2 장비 또는 빌드 코드 붙여넣기')} aria-label={l('Question', '问题', '問題', '질문')} />
       {running ? <button type="button" className="icon-command" onClick={() => cancel(running.id)} aria-label={l('Cancel request', '取消提问', '取消提問', '질문 취소')}><X /></button>

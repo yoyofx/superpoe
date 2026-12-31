@@ -1,0 +1,38 @@
+{
+ "text": "左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。",
+ "answer": null,
+ "events": [],
+ "trace": {
+  "plan": [],
+  "attempts": [],
+  "pending": [],
+  "revised": false
+ },
+ "reason": "rate-limit",
+ "status": "model-error",
+ "model": "gpt-6.2-sol",
+ "snapshot": "172ef6c606311fd1c549b24da36dac2c62c4ba0b4feb00e42c50488e26306cf2",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 924,
+ "providerError": "rate-limit",
+ "requests": [
+  {
+   "ms": 5,
+   "prompt": "4ba453f5f92a1944b32f2cf3f0cee1287f3e961bf7f0ef8b3bd58badadd42522",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c"
+  }
+ ],
+ "assessment": {
+  "id": "96de9971",
+  "sample": "original",
+  "engine": "pi",
+  "round": 3,
+  "question": 3,
+  "status": "rate-limit",
+  "seconds": 0.92,
+  "requests": 1,
+  "score": "----",
+  "review": "rate-limit",
+  "replay": false
+ }
+}

@@ -50,7 +50,7 @@
 | `superpoe-global-settings` | 默认服务器、退出确认、UI 缩放、更新通道等 |
 | `pob2-language` | 当前 UI 语言 |
 
-内置 Agent 分析活动构筑时，由界面提供对应 revision 的快照，包含当前未保存编辑。已保存构筑读取和 `.spoe` 文件打开继续使用现有入口。见 [活动构筑会话](../src/engine/pobBuildSession.ts) 与 [内置 Agent 设计](superpoe2-built-in-agent-design.md)。
+内置 Agent 分析活动构筑时，由界面提供对应 revision 的快照，包含当前未保存编辑。已保存构筑读取和 `.spoe` 文件打开继续使用现有入口。见 [活动构筑会话](../src/engine/pobBuildSession.ts) 与 [内置 Agent 设计](ai-agent/superpoe2-built-in-agent-design.md)。
 
 URL Hash 仍可用于临时分享天赋状态，但不能作为可靠保存介质。
 
@@ -66,7 +66,7 @@ URL Hash 仍可用于临时分享天赋状态，但不能作为可靠保存介�
 | `trade/reference/` | 官方 Stat 等引用数据缓存 | 可删除缓存 |
 | `currency-market/` | 第三方通货行情缓存 | 可删除缓存 |
 | `timer/campaign.sqlite` | 故事开荒计时与统计 | 本地计时数据 |
-| `timer/log-tracking.json` | 游戏日志追踪开关，与地图计时器的故事开荒模式同步 | 本地设置，默认开启 |
+| `timer/log-tracking.json` | 游戏日志追踪开关，与地图计时器的故事开荒模式同步 | 本地设置，默认关闭 |
 | `Partitions/superpoe-trade-cn/` | 国服 Chromium persistent session | 敏感 Session 数据 |
 | `Partitions/superpoe-trade-global/` | 国际服 Chromium persistent session | 敏感 Session 数据 |
 

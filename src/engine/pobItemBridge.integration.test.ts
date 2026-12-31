@@ -30,7 +30,7 @@ describe('native PoB item bridge', () => {
     expect(response.data).toMatchObject({
       success: true,
       item: { format: 'pob2-item' },
-      view: { rarity: 'RARE', name: 'Doom Branch', baseType: 'Wrapped Quarterstaff', itemClass: 'Staff' },
+      view: { rarity: 'RARE', name: 'Doom Branch', baseType: 'Wrapped Quarterstaff', itemClass: 'Quarterstaff' },
     })
     expect(response.data.item.raw).toContain('+100 to maximum Life')
     expect(response.data.view.modifiers[0]).toMatchObject({

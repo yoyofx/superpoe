@@ -1,0 +1,260 @@
+{
+ "text": "那如果我再升5级，应该怎么规划天赋点呢？",
+ "answer": "如果优先提升火焰风暴伤害，建议按「两点法术伤害 → 两点魔力回复 → Raw Power」的顺序点。5 个升级点全部用完，不用洗点。\n\n- 96 级：Spell Damage，法术伤害提高 10%。\n- 97 级：Spell Damage，法术伤害提高 10%。\n- 98 级：Mana Regeneration，魔力回复速率提高 10%。\n- 99 级：Mana Regeneration，魔力回复速率提高 10%。\n- 100 级：Raw Power，法术伤害提高 20%，智慧 +10。\n\n本次在 PoB2 的 COMBAT 模式下自动选用火焰风暴作为试算基准，共测试了 10 个候选。只升到 100 级、不加点，单技能 DPS 仍是 11,704.79；点完后达到 16,389.25，约提升 40.0%。这不是全技能总伤害。\n\n有效生命池（EHP）从 5,031.04 升到 5,178.58，提升来自升级本身；这条天赋路线没有额外提高 EHP。",
+ "events": [
+  {
+   "checks": [
+    "plan_growth"
+   ],
+   "pending": [
+    "plan_growth"
+   ],
+   "requirements": [
+    "再升5级，应该怎么规划天赋点"
+   ]
+  },
+  {
+   "from": 95,
+   "autoBasis": {
+    "groupId": "xml:1:7",
+    "name": "Firestorm",
+    "source": "trial",
+    "dps": 11704.79,
+    "mode": "COMBAT"
+   },
+   "tested": 10,
+   "steps": [
+    {
+     "level": 96,
+     "node": "4739",
+     "remaining": 0
+    },
+    {
+     "level": 97,
+     "node": "18845",
+     "remaining": 0
+    },
+    {
+     "level": 98,
+     "node": "55807",
+     "remaining": 0
+    },
+    {
+     "level": 99,
+     "node": "6686",
+     "remaining": 0
+    },
+    {
+     "level": 100,
+     "node": "51184",
+     "remaining": 0
+    }
+   ],
+   "objective": "SkillDPS",
+   "base": {
+    "TotalEHP": 5031.0363050521,
+    "Life": 1293,
+    "EnergyShield": 972,
+    "Mana": 1530,
+    "Armour": 873,
+    "Evasion": 1107,
+    "FireResist": 75,
+    "ColdResist": 75,
+    "LightningResist": 75,
+    "ChaosResist": 44,
+    "FullDPS": null,
+    "SkillDPS": 11704.79
+   },
+   "plans": [
+    {
+     "levelOnly": {
+      "TotalEHP": 5178.5773247193,
+      "Life": 1353,
+      "EnergyShield": 972,
+      "Mana": 1555,
+      "Armour": 873,
+      "Evasion": 1107,
+      "FireResist": 75,
+      "ColdResist": 75,
+      "LightningResist": 75,
+      "ChaosResist": 44,
+      "FullDPS": null,
+      "SkillDPS": 11704.79
+     },
+     "level": 100,
+     "remaining": 0,
+     "handle": "revision-1",
+     "target": "51184",
+     "pointsUsed": {
+      "budget": 5,
+      "spent": 5,
+      "refunded": 0,
+      "remaining": 0
+     },
+     "nodes": [
+      {
+       "id": "4739",
+       "name": "Spell Damage",
+       "stats": [
+        "10% increased Spell Damage"
+       ]
+      },
+      {
+       "id": "18845",
+       "name": "Spell Damage",
+       "stats": [
+        "10% increased Spell Damage"
+       ]
+      },
+      {
+       "id": "55807",
+       "name": "Mana Regeneration",
+       "stats": [
+        "10% increased Mana Regeneration Rate"
+       ]
+      },
+      {
+       "id": "6686",
+       "name": "Mana Regeneration",
+       "stats": [
+        "10% increased Mana Regeneration Rate"
+       ]
+      },
+      {
+       "id": "51184",
+       "name": "Raw Power",
+       "stats": [
+        "20% increased Spell Damage",
+        "+10 to Intelligence"
+       ]
+      }
+     ],
+     "groupId": "xml:1:7",
+     "path": [
+      "4739",
+      "18845",
+      "55807",
+      "6686",
+      "51184"
+     ],
+     "refunds": [],
+     "score": 4684.454999999998,
+     "values": {
+      "TotalEHP": 5178.5773247193,
+      "Life": 1353,
+      "EnergyShield": 972,
+      "Mana": 1582,
+      "Armour": 873,
+      "Evasion": 1107,
+      "FireResist": 75,
+      "ColdResist": 75,
+      "LightningResist": 75,
+      "ChaosResist": 44,
+      "FullDPS": null,
+      "SkillDPS": 16389.245
+     }
+    }
+   ]
+  },
+  {
+   "checks": [],
+   "pending": [],
+   "requirements": [
+    "再升5级，应该怎么规划天赋点"
+   ]
+  }
+ ],
+ "trace": {
+  "goals": [
+   {
+    "version": 1,
+    "requirements": [
+     "再升5级，应该怎么规划天赋点"
+    ]
+   },
+   {
+    "version": 2,
+    "requirements": [
+     "再升5级，应该怎么规划天赋点"
+    ]
+   }
+  ],
+  "plan": [],
+  "attempts": [
+   {
+    "tool": "update_goal",
+    "ok": true
+   },
+   {
+    "tool": "plan_growth",
+    "ok": true
+   },
+   {
+    "tool": "update_goal",
+    "ok": true
+   }
+  ],
+  "pending": [],
+  "revised": true
+ },
+ "reason": null,
+ "status": "answered",
+ "model": "gpt-6.2-sol",
+ "snapshot": "16ff9979beae3ddfe8ecdea2d4980c3f149b8ac809799c4537dcab65b8bb3ad9",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 69249,
+ "providerError": null,
+ "requests": [
+  {
+   "ms": 5,
+   "prompt": "4e6530acd45fc6e567b02487b91a30b047b8742249ebe9e0906d164850f53cd9",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "update_goal",
+     "arguments": "{\"checks\":[\"plan_growth\"],\"requirements\":[\"再升5级，应该怎么规划天赋点\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 4932,
+   "prompt": "c56a4eaf80cddece717961971b53f13e2bd3ab4f1252772f53f71716d31d23fb",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "plan_growth",
+     "arguments": "{\"levels\":5}"
+    }
+   ]
+  },
+  {
+   "ms": 38984,
+   "prompt": "85323d9f87fc077188bef3196cc7cbeb1a44785357cd081f790505ec022e80c3",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "update_goal",
+     "arguments": "{\"checks\":[],\"requirements\":[\"再升5级，应该怎么规划天赋点\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 62114,
+   "prompt": "bd045558cbfab4a310f7631a51699d0e9ef0f67928808e684422d54c7563d9ee",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c"
+  }
+ ],
+ "assessment": {
+  "id": "2f7441b2",
+  "sample": "control",
+  "engine": "pi",
+  "round": 1,
+  "question": 1,
+  "status": "answered",
+  "seconds": 69.25,
+  "requests": 4,
+  "score": "1111",
+  "review": "逐级路径正确，区分升级与增伤",
+  "replay": true
+ }
+}

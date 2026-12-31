@@ -1,21 +1,15 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { controlForCode } from '../src/types/controllerCoop.js'
 import path from 'node:path'
 import { Poe2MemoryCoordinator } from './poe2MemorySession.js'
 import { PlayerResourceMemoryReader } from './playerResourceMemory.js'
-import type { MacroInputMode } from '../src/types/macro.js'
-import type { AutoPotionConfig, AutoPotionResourceConfig, AutoPotionState, PlayerResourceSnapshot } from '../src/types/autoPotion.js'
+import type { PotionDevice, AutoPotionConfig, AutoPotionResourceConfig, AutoPotionState, PlayerResourceSnapshot } from '../src/types/autoPotion.js'
 
 export type AutoPotionResource = 'life' | 'mana'
 type AutoPotionFile = Omit<AutoPotionConfig, 'enabled'>
 
 const POLL_INTERVAL_MS = 100
 const DEFAULT_COOLDOWN_MS = 1_000
-const CONTROLLER_CODES = new Set([
-  'button:a', 'button:b', 'button:x', 'button:y', 'button:lb', 'button:rb',
-  'button:start', 'button:back', 'button:left-thumb', 'button:right-thumb',
-  'dpad:up', 'dpad:down', 'dpad:left', 'dpad:right', 'trigger:lt', 'trigger:rt',
-])
-
 function defaultConfig(): AutoPotionConfig {
   return {
     enabled: false,
@@ -35,7 +29,7 @@ function normalizeBinding(value: unknown): AutoPotionResourceConfig['binding'] {
   if (typeof value !== 'object') return null
   const input = value as { device?: unknown; code?: unknown; label?: unknown }
   if ((input.device !== 'keyboard' && input.device !== 'controller') || typeof input.code !== 'string' || typeof input.label !== 'string') return null
-  if (input.device === 'controller' && !CONTROLLER_CODES.has(input.code)) return null
+  if (input.device === 'controller' && !controlForCode(input.code)) return null
   if (input.device === 'keyboard' && !/^vk:(?:[1-9]|[1-9]\d|1\d\d|2[0-4]\d|25[0-5])$/.test(input.code)) return null
   if (!input.label.trim() || input.label.length > 96) return null
   return { device: input.device, code: input.code, label: input.label.trim() }
@@ -93,7 +87,7 @@ export class AutoPotionService {
     private readonly memory: Poe2MemoryCoordinator,
     private readonly getGameProcess: () => { pid: number; foreground: boolean } | undefined,
     private readonly canSendController: () => boolean,
-    private readonly sendAction: (device: MacroInputMode, code: string) => Promise<void>,
+    private readonly sendAction: (device: PotionDevice, code: string) => Promise<void>,
     onChanged?: (state: AutoPotionState) => void,
   ) {
     this.filePath = path.join(userDataPath, 'macros', 'auto-potion.v1.json')
@@ -231,7 +225,7 @@ export class AutoPotionService {
       }
       if (!this.armed[resource]) continue
       if (config.binding.device === 'controller' && !this.canSendController()) {
-        this.message = '请先连接虚拟手柄'
+        this.message = '手柄绑定已暂停，请开启单手柄模式'
         continue
       }
       const previousTrigger = this.lastTriggered[resource] ?? 0

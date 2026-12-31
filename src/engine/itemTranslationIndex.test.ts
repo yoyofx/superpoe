@@ -16,6 +16,15 @@ describe('CN item translation index', () => {
     expect(index.statToChinese('Grants Skill: Level 20 Cast on Block')).toBe('获得技能: 20 级格挡时施放')
   })
 
+  it('only matches numeric durations in the seconds templates', () => {
+    const index = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rCN'))
+    const affix = 'Hits with this Weapon Penetrate 50% Cold Resistance against Frozen Enemies'
+
+    expect(index.statToChinese(affix)).toBeUndefined()
+    expect(index.statToChinese('2.5s')).toBe('2.5 秒')
+    expect(index.statToEnglish('2.5 秒')).toBe('2.5s')
+  })
+
   it('round-trips signed supplemental modifiers from the item translation files', () => {
     const index = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rCN'))
     const english = '-2% to Chaos Resistance for each Corrupted Item Equipped'

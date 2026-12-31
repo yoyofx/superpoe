@@ -1,0 +1,238 @@
+{
+ "text": "那如果我再升5级，应该怎么规划天赋点呢？",
+ "answer": "建议从 95 升到 100 时，先点两个法术伤害小点，再经过两个魔力回复小点，最后拿到 Raw Power。按当前 PoB2 的 COMBAT 设置试算，这条路线让火焰风暴的单技能 DPS 提高 40%。\n\n- 96 级：Spell Damage，法术伤害提高 10%。\n- 97 级：Spell Damage，法术伤害提高 10%。\n- 98 级：Mana Regeneration，魔力回复速率提高 10%。\n- 99 级：Mana Regeneration，魔力回复速率提高 10%。\n- 100 级：Raw Power，法术伤害提高 20%，智慧 +10。\n\n5 个新点全部用完，不洗点，无剩余。\n\n- 95 级现状：火焰风暴 DPS 11,704.79，EHP 5,031.04。\n- 只升到 100、不加点：DPS 仍为 11,704.79，EHP 升到 5,178.58。\n- 100 级点完整条路线：DPS 升到 16,389.25，EHP 仍为 5,178.58。也就是说，这次 EHP 提升来自升级，伤害提升来自加点。\n\n这次有限试算评估了 9 个候选，自动选用火焰风暴作为对比基准；上述增幅不是全套技能的 Full DPS。",
+ "events": [
+  {
+   "loaded": [
+    "passives"
+   ],
+   "available": [
+    "update_goal",
+    "design_build",
+    "probe_modifier",
+    "skill_explain_build",
+    "skill_check_build",
+    "compare_supports",
+    "resolve_damage_basis",
+    "evaluate_passive_path",
+    "plan_passives",
+    "plan_growth",
+    "plan_refunds",
+    "get_build_summary",
+    "get_skill_breakdown",
+    "get_damage_structure",
+    "inspect_build_health",
+    "compare_combat_scenarios",
+    "compare_affix_investment",
+    "find_build_passive",
+    "inspect_equipped_item",
+    "list_build_gems",
+    "evaluate_equipment_removal",
+    "prepare_trade_query"
+   ]
+  },
+  {
+   "from": 95,
+   "autoBasis": {
+    "groupId": "xml:1:7",
+    "name": "Firestorm",
+    "source": "trial",
+    "dps": 11704.79,
+    "mode": "COMBAT"
+   },
+   "tested": 9,
+   "steps": [
+    {
+     "level": 96,
+     "node": "4739",
+     "remaining": 0
+    },
+    {
+     "level": 97,
+     "node": "18845",
+     "remaining": 0
+    },
+    {
+     "level": 98,
+     "node": "55807",
+     "remaining": 0
+    },
+    {
+     "level": 99,
+     "node": "6686",
+     "remaining": 0
+    },
+    {
+     "level": 100,
+     "node": "51184",
+     "remaining": 0
+    }
+   ],
+   "objective": "SkillDPS",
+   "base": {
+    "TotalEHP": 5031.0363050521,
+    "Life": 1293,
+    "EnergyShield": 972,
+    "Mana": 1530,
+    "Armour": 873,
+    "Evasion": 1107,
+    "FireResist": 75,
+    "ColdResist": 75,
+    "LightningResist": 75,
+    "ChaosResist": 44,
+    "FullDPS": null,
+    "SkillDPS": 11704.79
+   },
+   "plans": [
+    {
+     "levelOnly": {
+      "TotalEHP": 5178.5773247193,
+      "Life": 1353,
+      "EnergyShield": 972,
+      "Mana": 1555,
+      "Armour": 873,
+      "Evasion": 1107,
+      "FireResist": 75,
+      "ColdResist": 75,
+      "LightningResist": 75,
+      "ChaosResist": 44,
+      "FullDPS": null,
+      "SkillDPS": 11704.79
+     },
+     "level": 100,
+     "remaining": 0,
+     "handle": "revision-1",
+     "target": "51184",
+     "pointsUsed": {
+      "budget": 5,
+      "spent": 5,
+      "refunded": 0,
+      "remaining": 0
+     },
+     "nodes": [
+      {
+       "id": "4739",
+       "name": "Spell Damage",
+       "stats": [
+        "10% increased Spell Damage"
+       ]
+      },
+      {
+       "id": "18845",
+       "name": "Spell Damage",
+       "stats": [
+        "10% increased Spell Damage"
+       ]
+      },
+      {
+       "id": "55807",
+       "name": "Mana Regeneration",
+       "stats": [
+        "10% increased Mana Regeneration Rate"
+       ]
+      },
+      {
+       "id": "6686",
+       "name": "Mana Regeneration",
+       "stats": [
+        "10% increased Mana Regeneration Rate"
+       ]
+      },
+      {
+       "id": "51184",
+       "name": "Raw Power",
+       "stats": [
+        "20% increased Spell Damage",
+        "+10 to Intelligence"
+       ]
+      }
+     ],
+     "groupId": "xml:1:7",
+     "path": [
+      "4739",
+      "18845",
+      "55807",
+      "6686",
+      "51184"
+     ],
+     "refunds": [],
+     "score": 4684.454999999998,
+     "values": {
+      "TotalEHP": 5178.5773247193,
+      "Life": 1353,
+      "EnergyShield": 972,
+      "Mana": 1582,
+      "Armour": 873,
+      "Evasion": 1107,
+      "FireResist": 75,
+      "ColdResist": 75,
+      "LightningResist": 75,
+      "ChaosResist": 44,
+      "FullDPS": null,
+      "SkillDPS": 16389.245
+     }
+    }
+   ]
+  }
+ ],
+ "trace": {
+  "plan": [],
+  "attempts": [
+   {
+    "tool": "plan_growth",
+    "ok": true
+   }
+  ],
+  "pending": [],
+  "revised": false
+ },
+ "reason": null,
+ "status": "answered",
+ "model": "gpt-6.2-sol",
+ "snapshot": "16ff9979beae3ddfe8ecdea2d4980c3f149b8ac809799c4537dcab65b8bb3ad9",
+ "host": "d5750c84e1d5515e469cd4c8d657bb2f25f036094e7fa3d1e857f4d8dd50b4b4",
+ "ms": 56981,
+ "providerError": null,
+ "requests": [
+  {
+   "ms": 9,
+   "prompt": "4e6530acd45fc6e567b02487b91a30b047b8742249ebe9e0906d164850f53cd9",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "activate_skills",
+     "arguments": "{\"domains\":[\"passives\"]}"
+    }
+   ]
+  },
+  {
+   "ms": 6204,
+   "prompt": "bd045558cbfab4a310f7631a51699d0e9ef0f67928808e684422d54c7563d9ee",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c",
+   "calls": [
+    {
+     "name": "plan_growth",
+     "arguments": "{\"levels\":5}"
+    }
+   ]
+  },
+  {
+   "ms": 48340,
+   "prompt": "bd045558cbfab4a310f7631a51699d0e9ef0f67928808e684422d54c7563d9ee",
+   "schema": "66c90c18ba9ad6226bf8a5b3c13a48cf12e6b0d855441a81ef62a40db449169c"
+  }
+ ],
+ "assessment": {
+  "id": "1d56fc94",
+  "sample": "control",
+  "engine": "host",
+  "round": 2,
+  "question": 1,
+  "status": "answered",
+  "seconds": 56.98,
+  "requests": 3,
+  "score": "1111",
+  "review": "路线和三阶段复算准确，交代试算局限",
+  "replay": true
+ }
+}

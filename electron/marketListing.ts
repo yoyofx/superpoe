@@ -8,6 +8,7 @@ import type {
   MarketDomListingRef,
   MarketFavoriteSource,
   MarketPriceSnapshot,
+  TradeListingPreview,
 } from '../src/types/market.js'
 import { marketSourceKey } from './equipmentLibraryRepository.js'
 import { marketAffixToPobText } from './marketPobAffix.js'
@@ -186,7 +187,9 @@ function modifierDetails(raw: unknown) {
 
 function modifierGroups(item: Record<string, unknown>): Array<[string, unknown[]]> {
   const standard = ['enchant', 'rune', 'implicit', 'explicit', 'fractured', 'crafted', 'desecrated']
-  const extra = Object.keys(item).filter((key) => key.endsWith('Mods') && !standard.includes(key.slice(0, -4)))
+  // Trade2 pseudoMods are derived search statistics (including weighted Sum).
+  // Keep them on the response for ranking, never equip them as modifiers.
+  const extra = Object.keys(item).filter((key) => key !== 'pseudoMods' && key.endsWith('Mods') && !standard.includes(key.slice(0, -4)))
   return [...standard, ...extra.map((key) => key.slice(0, -4))].flatMap((group) => {
     const modifiers = item[`${group}Mods`]
     return Array.isArray(modifiers) && modifiers.length ? [[group, modifiers]] : []
@@ -410,6 +413,131 @@ function normalizePrice(listing: Record<string, unknown>): MarketPriceSnapshot |
   const currency = cleanText(price.currency)
   if (amount == null || !currency) return null
   return { amount, currency, display: `${amount} ${currency}` }
+}
+
+function listingRarity(value: unknown): TradeListingPreview['rarity'] {
+  const rarity = cleanText(value).toLowerCase()
+  if (rarity === 'normal' || rarity === 'white') return 'normal'
+  if (rarity === 'magic' || rarity === 'blue') return 'magic'
+  if (rarity === 'rare' || rarity === 'yellow') return 'rare'
+  if (rarity === 'unique' || rarity === 'orange') return 'unique'
+  return 'other'
+}
+
+function safeIconUrl(value: unknown): string | undefined {
+  const iconUrl = cleanText(value)
+  return /^https?:\/\//iu.test(iconUrl) ? iconUrl : undefined
+}
+
+function sumNumbers(values: Array<number | undefined>): number | undefined {
+  const present = values.filter((value): value is number => value != null && Number.isFinite(value))
+  return present.length ? present.reduce((sum, value) => sum + value, 0) : undefined
+}
+
+function itemWeaponStats(item: Record<string, unknown>): TradeListingPreview['weaponStats'] {
+  const physicalDps = propertyNumber(item, /physical dps|每秒物理伤害|每秒物理傷害/i)
+  const elementalDps = propertyNumber(item, /elemental dps|每秒元素伤害|每秒元素傷害/i)
+  const chaosDps = propertyNumber(item, /chaos dps|每秒混沌伤害|每秒混沌傷害/i)
+  const totalDps = propertyNumber(item, /^dps$|^每秒伤害$|^每秒傷害$/i) || sumNumbers([physicalDps, elementalDps, chaosDps])
+  return totalDps == null ? undefined : { totalDps, ...(physicalDps == null ? {} : { physicalDps }), ...(elementalDps == null ? {} : { elementalDps }), ...(chaosDps == null ? {} : { chaosDps }) }
+}
+
+function itemDefenseStats(item: Record<string, unknown>): TradeListingPreview['defenseStats'] | undefined {
+  const stats = {
+    armour: propertyNumber(item, /armour|护甲|護甲/i),
+    evasion: propertyNumber(item, /evasion|闪避|閃避/i),
+    energyShield: propertyNumber(item, /energy shield|能量护盾|能量護盾/i),
+    runicWard: propertyNumber(item, /runic ward|符文结界|符文結界/i),
+    block: propertyNumber(item, /block|格挡|格擋/i),
+    spirit: propertyNumber(item, /spirit|精魂/i),
+  }
+  return Object.values(stats).some((value) => value != null) ? stats : undefined
+}
+
+function itemSummaryStats(item: Record<string, unknown>): string[] {
+  const properties = displayStats(item.properties).flatMap((property) => property.values.map((value) => `${property.key}: ${value}`))
+  const requirements = displayStats(item.requirements).flatMap((property) => property.values.map((value) => `${property.key}: ${value}`))
+  return [...properties, ...requirements].slice(0, 8)
+}
+
+function itemDetailLines(item: Record<string, unknown>): string[] {
+  const lines = [
+    item.identified === false ? 'Unidentified' : '',
+    item.corrupted === true ? 'Corrupted' : '',
+    item.fractured === true ? 'Fractured' : '',
+    item.crafted === true ? 'Crafted' : '',
+  ].filter(Boolean)
+  return lines
+}
+
+function itemAffixGroups(item: Record<string, unknown>): NonNullable<TradeListingPreview['affixGroups']> {
+  const groups: NonNullable<TradeListingPreview['affixGroups']> = []
+  for (const [rawGroup, modifiers] of modifierGroups(item)) {
+    const defaultKind = rawGroup === 'implicit' || rawGroup === 'enchant' ? 'implicit' : rawGroup === 'explicit' || rawGroup === 'crafted' || rawGroup === 'fractured' ? 'other' : rawGroup === 'prefix' ? 'prefix' : rawGroup === 'suffix' ? 'suffix' : 'other'
+    for (const modifier of modifiers) {
+      const details = modifierDetails(modifier)
+      if (!details.line) continue
+      const kind = defaultKind === 'implicit' ? 'implicit' : details.affixKind ?? defaultKind
+      const current = groups[groups.length - 1]
+      if (!current || current.kind !== kind) {
+        groups.push({ kind, values: [details.line], ...(details.tier?.rank == null ? {} : { tierRanks: [details.tier.rank] }) })
+        continue
+      }
+      current.values.push(details.line)
+      if (current.tierRanks || details.tier?.rank != null) {
+        current.tierRanks = [...(current.tierRanks || Array(current.values.length - 1).fill(null)), details.tier?.rank ?? null]
+      }
+    }
+  }
+  return groups
+}
+
+function listingPreview(result: Record<string, unknown>): TradeListingPreview | undefined {
+  const id = cleanText(result.id)
+  const item = record(result.item)
+  const name = cleanText(item.name)
+  const baseType = cleanText(item.baseType) || cleanText(item.typeLine)
+  if (!id || (!name && !baseType)) return undefined
+  const listing = record(result.listing)
+  const preview: TradeListingPreview = {
+    id,
+    name,
+    baseType,
+    price: normalizePrice(listing),
+    hideoutAvailable: Boolean(cleanText(listing.hideout_token)),
+  }
+  try {
+    const summaryStats = itemSummaryStats(item)
+    const detailLines = itemDetailLines(item)
+    const affixGroups = itemAffixGroups(item)
+    const weaponStats = itemWeaponStats(item)
+    const defenseStats = itemDefenseStats(item)
+    return {
+      ...preview,
+      rarity: listingRarity(item.rarity),
+      iconUrl: safeIconUrl(item.icon),
+      ...(weaponStats ? { weaponStats } : {}),
+      ...(defenseStats ? { defenseStats } : {}),
+      ...(summaryStats.length ? { summaryStats } : {}),
+      ...(detailLines.length ? { detailLines } : {}),
+      ...(affixGroups.length ? { affixGroups } : {}),
+    }
+  } catch {
+    return preview
+  }
+}
+
+export function tradeListingPreviews(payload: unknown): TradeListingPreview[] {
+  const results = record(payload).result
+  if (!Array.isArray(results)) throw new Error('Invalid trade listing response')
+  return results.flatMap((entry) => {
+    try {
+      const preview = listingPreview(record(entry))
+      return preview ? [preview] : []
+    } catch {
+      return []
+    }
+  })
 }
 
 export function normalizeMarketListing(

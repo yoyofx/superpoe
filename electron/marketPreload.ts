@@ -1213,8 +1213,11 @@ const ACTIONS_CLASS = 'superpoe-market-actions'
 const AFFIX_TIER_BADGE_CLASS = 'superpoe-market-affix-tier-badge'
 const AFFIX_TIER_GROUP_CLASS = 'superpoe-market-affix-tier-group'
 const AFFIX_TIER_RANGE_CLASS = 'superpoe-market-affix-tier-range'
+const AFFIX_SOURCE_BADGE_CLASS = 'superpoe-market-affix-source-badge'
+const AFFIX_ADD_BUTTON_CLASS = 'superpoe-market-affix-add'
 const AFFIX_TIER_ROW_MARKER = 'data-superpoe-affix-tier-row'
 const AFFIX_TIER_SELECTOR = '.item-mod > .lc.l.pr, .item-mod > .lc.l.su'
+const AFFIX_SOURCE_SELECTOR = '.item-mod > .lc.l'
 const CARD_MARKER = 'data-superpoe-market-listing'
 const RESULT_CARD_SELECTORS = [
   '.resultset .row[data-id]',
@@ -1881,6 +1884,148 @@ function affixTierBand(tier: number): string {
   return String(Math.min(tier, MARKET_AFFIX_TIER_PALETTE.length - 1))
 }
 
+function affixSourceLabels(row: Element): Array<{ key: string; label: string }> {
+  const classes = new Set(Array.from(row.classList))
+  const has = (name: string): boolean => classes.has(name) || classes.has(`item-mod--${name}`)
+  const sources: Array<{ key: string; label: string }> = []
+  const add = (key: string, label: string): void => {
+    if (!sources.some((source) => source.key === key)) sources.push({ key, label })
+  }
+  if (has('implicit')) add('implicit', l('Implicit', '固有', '固有', '고유'))
+  if (has('crafted')) add('crafted', l('Crafted', '工艺', '工藝', '제작'))
+  if (has('fractured')) add('fractured', l('Fractured', '裂界', '裂界', '분열'))
+  if (has('desecrated')) add('desecrated', l('Desecrated', '亵渎', '褻瀆', '모독'))
+  if (has('corrupted')) add('corrupted', l('Corrupted', '腐化', '腐化', '타락'))
+  if (has('mutated')) add('mutated', l('Mutated', '变异', '變異', '변이'))
+  if (has('rune')) add('rune', l('Rune', '符文', '符文', '룬'))
+  if (has('enchant') || has('enchantment')) add('enchant', l('Enchant', '附魔', '附魔', '부여'))
+  return sources
+}
+
+function decorateAffixSource(element: Element): void {
+  const row = element.parentElement
+  if (!row?.classList.contains('item-mod')) return
+  const detail = row.querySelector<HTMLElement>(':scope > .lc.r')
+  const existing = detail?.querySelector<HTMLElement>(`:scope > .${AFFIX_SOURCE_BADGE_CLASS}`)
+  element.querySelector<HTMLElement>(`:scope > .${AFFIX_SOURCE_BADGE_CLASS}`)?.remove()
+  const sources = affixSourceLabels(row)
+  if (!sources.length) {
+    existing?.remove()
+    element.removeAttribute('data-superpoe-affix-source')
+    return
+  }
+  if (!detail) return
+  const signature = sources.map((source) => source.key).join('+')
+  element.setAttribute('data-superpoe-affix-source', signature)
+  if (existing?.dataset.superpoeAffixSource === signature) return
+  const badge = existing || document.createElement('span')
+  badge.className = AFFIX_SOURCE_BADGE_CLASS
+  badge.dataset.superpoeAffixSource = signature
+  badge.dataset.superpoeAffixSourcePrimary = sources[0].key
+  badge.textContent = sources.map((source) => source.label).join(' · ')
+  badge.title = sources.map((source) => source.label).join(' / ')
+  badge.setAttribute('aria-hidden', 'true')
+  if (badge.parentElement !== detail) detail.append(badge)
+}
+
+function decorateAffixSources(root: ParentNode = document): void {
+  if (root instanceof Element && root.matches(AFFIX_SOURCE_SELECTOR)) decorateAffixSource(root)
+  for (const element of Array.from(root.querySelectorAll(AFFIX_SOURCE_SELECTOR))) decorateAffixSource(element)
+}
+
+function affixRowStatHint(row: Element): string | undefined {
+  const elements = [row, ...Array.from(row.querySelectorAll('[data-stat-id], [data-field], [data-id]'))]
+  for (const candidate of elements) {
+    for (const attribute of ['data-stat-id', 'data-field', 'data-id']) {
+      const value = candidate.getAttribute(attribute)?.trim()
+      if (value && (attribute === 'data-stat-id' || value.includes('.'))) return value
+    }
+  }
+  return undefined
+}
+
+function affixRowText(row: Element): string {
+  const detail = row.querySelector('.lc.r')
+  if (!detail) return normalizeMarketText(row.textContent || '')
+  return normalizeMarketText(Array.from(detail.childNodes)
+    .filter((node) => !(node instanceof Element && node.matches(`.${AFFIX_SOURCE_BADGE_CLASS}, .${AFFIX_ADD_BUTTON_CLASS}`)))
+    .map((node) => node.textContent || '').join(' '))
+}
+
+function decorateAffixAddButton(row: Element): void {
+  const detail = row.querySelector<HTMLElement>(':scope > .lc.r')
+  if (!detail) return
+  row.removeAttribute('title')
+  row.removeAttribute('data-tooltip')
+  row.querySelectorAll<HTMLElement>(':scope [title], :scope [data-tooltip]').forEach((element) => {
+    if (!element.classList.contains(AFFIX_ADD_BUTTON_CLASS)) {
+      element.removeAttribute('title')
+      element.removeAttribute('data-tooltip')
+    }
+  })
+  detail.querySelectorAll<HTMLElement>(`.${AFFIX_ADD_BUTTON_CLASS}`).forEach((button) => button.remove())
+  if (row.querySelector(`:scope > .${AFFIX_ADD_BUTTON_CLASS}`)) return
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = AFFIX_ADD_BUTTON_CLASS
+  const icon = document.createElement('span')
+  icon.className = 'superpoe-market-affix-add-icon'
+  icon.textContent = '+'
+  const label = document.createElement('span')
+  label.className = 'superpoe-market-affix-add-label'
+  label.textContent = l('Add filter', '加入筛选', '加入篩選', '필터 추가')
+  button.append(icon, label)
+  button.title = l('Add this stat to the market filter', '将该词缀加入集市筛选', '將該詞綴加入市集篩選', '이 속성을 거래소 필터에 추가')
+  button.setAttribute('aria-label', button.title)
+  button.dataset.state = 'idle'
+  button.addEventListener('click', (event) => {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    if (button.dataset.state === 'pending') return
+    button.dataset.state = 'pending'
+    icon.textContent = '…'
+    label.textContent = l('Adding', '添加中', '加入中', '추가 중')
+    void ipcRenderer.invoke('market-enhancement:add-affix-filter', {
+      text: affixRowText(row).slice(0, 2_048),
+      statId: affixRowStatHint(row),
+    }).then((result: unknown) => {
+      const ok = result && typeof result === 'object' && (result as { ok?: unknown }).ok === true
+      button.dataset.state = ok ? 'added' : 'error'
+      icon.textContent = ok ? '✓' : '!'
+      if (ok) {
+        label.textContent = l('Added', '已加入', '已加入', '추가됨')
+        button.title = l('Added to the market filter', '已加入集市筛选', '已加入市集篩選', '거래소 필터에 추가됨')
+      } else {
+        label.textContent = l('Not matched', '未匹配', '未配對', '일치하지 않음')
+        button.title = l('This stat could not be matched', '未能匹配该词缀', '未能配對該詞綴', '속성을 찾지 못함')
+      }
+      setTimeout(() => {
+        if (!button.isConnected) return
+        button.dataset.state = 'idle'
+        icon.textContent = '+'
+        label.textContent = l('Add filter', '加入筛选', '加入篩選', '필터 추가')
+        button.title = l('Add this stat to the market filter', '将该词缀加入集市筛选', '將該詞綴加入市集篩選', '이 속성을 거래소 필터에 추가')
+      }, 1_800)
+    }).catch(() => {
+      button.dataset.state = 'error'
+      icon.textContent = '!'
+      label.textContent = l('Failed', '添加失败', '加入失敗', '추가 실패')
+      setTimeout(() => {
+        if (!button.isConnected) return
+        button.dataset.state = 'idle'
+        icon.textContent = '+'
+        label.textContent = l('Add filter', '加入筛选', '加入篩選', '필터 추가')
+      }, 1_800)
+    })
+  }, true)
+  row.prepend(button)
+}
+
+function decorateAffixAddButtons(root: ParentNode = document): void {
+  if (root instanceof Element && root.matches('.item-mod')) decorateAffixAddButton(root)
+  for (const row of Array.from(root.querySelectorAll('.item-mod'))) decorateAffixAddButton(row)
+}
+
 function decorateAffixTier(element: Element): void {
   const existing = element.querySelector<HTMLElement>(
     `:scope > :is(.${AFFIX_TIER_BADGE_CLASS}, .${AFFIX_TIER_GROUP_CLASS})`,
@@ -1888,25 +2033,35 @@ function decorateAffixTier(element: Element): void {
   const ranges = Array.from(element.querySelectorAll(':scope > .d'), (range) =>
     normalizeMarketText(range.textContent || ''))
   const label = normalizeMarketText(Array.from(element.childNodes)
-    .filter((node) => node !== existing && !(node instanceof Element && node.matches('.d')))
+    .filter((node) => node !== existing && !(node instanceof Element && node.matches(`.d, .${AFFIX_SOURCE_BADGE_CLASS}`)))
     .map((node) => node.textContent).join(''))
   const matches = label.split(/\s*\+\s*/u).map((part) => part.match(/^([PS])?\s*(\d{1,3})$/iu))
   const compound = matches.length > 1
   const row = element.parentElement
+  const elementStyle = (element as HTMLElement).style
   if (matches.some((match) => !match) || (compound && ranges.length > 0 && ranges.length !== matches.length)) {
     element.removeAttribute('data-superpoe-affix-tier')
     element.removeAttribute('data-superpoe-affix-tier-band')
     element.removeAttribute('data-superpoe-affix-kind')
     element.removeAttribute('data-superpoe-affix-tier-compound')
     existing?.remove()
-    if (!row?.querySelector(':scope > .lc.l[data-superpoe-affix-tier]')) row?.removeAttribute(AFFIX_TIER_ROW_MARKER)
+    if (!row?.querySelector(':scope > .lc.l[data-superpoe-affix-tier]')) {
+      row?.removeAttribute(AFFIX_TIER_ROW_MARKER)
+      row?.removeAttribute('data-superpoe-affix-kind')
+      row?.removeAttribute('data-superpoe-affix-tier-band')
+      row?.style.removeProperty('--superpoe-affix-tier-color')
+      row?.style.removeProperty('--superpoe-affix-tier-bg')
+      row?.style.removeProperty('--superpoe-affix-tier-border')
+      row?.style.removeProperty('--superpoe-affix-tier-glow')
+      elementStyle.removeProperty('--superpoe-affix-kind-color')
+    }
     return
   }
   const parts = matches.map((match, index) => {
     const [, marker, number] = match!
     const tier = Number(number)
     const prefix = marker ? marker.toUpperCase() === 'P' : element.classList.contains('pr')
-    const kindLabel = prefix ? l('Prefix', '前缀', '前綴', '접두') : l('Suffix', '后缀', '後綴', '접미')
+    const kindLabel = prefix ? l('Prefix', '前', '前', '접두') : l('Suffix', '后', '後', '접미')
     return { tier, kind: prefix ? 'prefix' : 'suffix', kindLabel, range: ranges[index] || '' }
   })
   const first = parts[0]
@@ -1915,6 +2070,9 @@ function decorateAffixTier(element: Element): void {
   element.setAttribute('data-superpoe-affix-kind', first.kind)
   element.toggleAttribute('data-superpoe-affix-tier-compound', compound)
   row?.setAttribute(AFFIX_TIER_ROW_MARKER, 'true')
+  row?.setAttribute('data-superpoe-affix-kind', first.kind)
+  row?.setAttribute('data-superpoe-affix-tier-band', affixTierBand(first.tier))
+  elementStyle.setProperty('--superpoe-affix-kind-color', first.kind === 'prefix' ? '#d0a274' : '#aac486')
 
   const signature = JSON.stringify(parts)
   if (existing?.dataset.superpoeAffixDisplay === signature) return
@@ -2066,6 +2224,8 @@ function scan(root: ParentNode = document): void {
   if (root instanceof Element && root.matches(RESULT_CARD_SELECTORS)) decorateCard(root)
   for (const card of root.querySelectorAll(RESULT_CARD_SELECTORS)) decorateCard(card)
   decorateAffixTiers(root)
+  decorateAffixSources(root)
+  decorateAffixAddButtons(root)
   publishCurrentPageListings()
   scheduleStatusRequest()
 }
@@ -2189,6 +2349,33 @@ function installStyle(): void {
     .superpoe-market-page-focus {
       animation: superpoe-market-page-focus 1.8s ease-in-out !important;
     }
+    .item-popup .item-name,
+    .item-popup .item-name .name,
+    .item-popup .item-name .typeLine,
+    .item-popup .item-name .type-line,
+    .item-popup .itemLevel,
+    .item-popup .item-level,
+    .item-popup .requirements,
+    .item-popup .property,
+    .item-popup .properties > div,
+    .item-popup .item-popup__property,
+    .item-popup .item-mod > .lc.l,
+    .item-popup .item-mod > .lc.r {
+      font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif !important;
+      font-size: 12px !important;
+      line-height: 1.45 !important;
+      letter-spacing: .08px !important;
+      text-rendering: geometricPrecision !important;
+    }
+    .item-popup .item-name .name {
+      font-size: 15px !important;
+      font-weight: 700 !important;
+    }
+    .item-popup .item-name .typeLine,
+    .item-popup .item-name .type-line {
+      font-size: 12.5px !important;
+      font-weight: 600 !important;
+    }
     .item-mod[${AFFIX_TIER_ROW_MARKER}] {
       position: relative !important;
     }
@@ -2205,6 +2392,12 @@ function installStyle(): void {
       height: 1px !important;
       background: linear-gradient(90deg, transparent, rgba(195, 195, 195, .13) 10%, rgba(195, 195, 195, .13) 90%, transparent) !important;
       pointer-events: none !important;
+    }
+    .item-mod > .lc.r {
+      color: #d4d4d4 !important;
+      font: 500 12px/1.4 "Segoe UI", "Microsoft YaHei", Arial, sans-serif !important;
+      letter-spacing: .08px !important;
+      text-rendering: geometricPrecision !important;
     }
     .item-mod > .lc.l.pr[data-superpoe-affix-tier],
     .item-mod > .lc.l.su[data-superpoe-affix-tier] {
@@ -2225,6 +2418,144 @@ function installStyle(): void {
       overflow: visible !important;
       transition: none !important;
     }
+    .${AFFIX_SOURCE_BADGE_CLASS} {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      position: static !important;
+      width: auto !important;
+      max-width: 120px !important;
+      height: 17px !important;
+      box-sizing: border-box !important;
+      margin-left: 10px !important;
+      padding: 0 6px !important;
+      overflow: hidden !important;
+      border: 1px solid rgba(151, 151, 151, .42) !important;
+      border-radius: 3px !important;
+      background: rgba(95, 95, 95, .16) !important;
+      color: #c2c2c2 !important;
+      font: 700 8.5px/1 "Segoe UI", Arial, sans-serif !important;
+      letter-spacing: .1px !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
+      vertical-align: middle !important;
+      pointer-events: none !important;
+    }
+    .${AFFIX_SOURCE_BADGE_CLASS}[data-superpoe-affix-source-primary=crafted] {
+      border-color: rgba(142, 196, 170, .62) !important;
+      background: rgba(74, 132, 104, .2) !important;
+      color: #a8d8bd !important;
+    }
+    .${AFFIX_SOURCE_BADGE_CLASS}[data-superpoe-affix-source-primary=fractured] {
+      border-color: rgba(201, 161, 93, .62) !important;
+      background: rgba(151, 105, 43, .2) !important;
+      color: #e0bd7e !important;
+    }
+    .${AFFIX_SOURCE_BADGE_CLASS}[data-superpoe-affix-source-primary=desecrated],
+    .${AFFIX_SOURCE_BADGE_CLASS}[data-superpoe-affix-source-primary=corrupted] {
+      border-color: rgba(215, 134, 125, .62) !important;
+      background: rgba(143, 62, 55, .2) !important;
+      color: #e5a09a !important;
+    }
+    .${AFFIX_SOURCE_BADGE_CLASS}[data-superpoe-affix-source-primary=implicit],
+    .${AFFIX_SOURCE_BADGE_CLASS}[data-superpoe-affix-source-primary=enchant],
+    .${AFFIX_SOURCE_BADGE_CLASS}[data-superpoe-affix-source-primary=rune] {
+      border-color: rgba(154, 187, 218, .58) !important;
+      background: rgba(74, 112, 150, .18) !important;
+      color: #b8d2eb !important;
+    }
+    .${AFFIX_ADD_BUTTON_CLASS} {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-sizing: border-box !important;
+      width: 30px !important;
+      min-width: 30px !important;
+      height: 18px !important;
+      margin: 0 8px 0 0 !important;
+      padding: 0 4px !important;
+      border: 1px solid rgba(201, 171, 104, .62) !important;
+      border-radius: 3px !important;
+      background: linear-gradient(135deg, rgba(75, 64, 36, .94), rgba(31, 27, 18, .96)) !important;
+      color: #f6e5ac !important;
+      font: 800 14px/16px "Segoe UI", Arial, sans-serif !important;
+      gap: 3px !important;
+      vertical-align: middle !important;
+      cursor: pointer !important;
+      pointer-events: auto !important;
+      opacity: .58 !important;
+      visibility: visible !important;
+      position: absolute !important;
+      left: 0 !important;
+      top: 50% !important;
+      transform: translateY(-50%) translateX(0) scale(1) !important;
+      transition: opacity .16s ease, visibility .16s ease, transform .16s ease, border-color .16s ease, box-shadow .16s ease !important;
+    }
+    .${AFFIX_ADD_BUTTON_CLASS} .superpoe-market-affix-add-icon {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 12px !important;
+      flex: 0 0 12px !important;
+    }
+    .${AFFIX_ADD_BUTTON_CLASS} .superpoe-market-affix-add-label {
+      display: none !important;
+      overflow: hidden !important;
+      max-width: 0 !important;
+      white-space: nowrap !important;
+      font-size: 10px !important;
+      line-height: 1 !important;
+      transition: max-width .16s ease !important;
+    }
+    .item-mod:hover > .${AFFIX_ADD_BUTTON_CLASS},
+    .${AFFIX_ADD_BUTTON_CLASS}:focus-visible {
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: translateY(-50%) translateX(0) scale(1) !important;
+    }
+    .item-mod:hover > .${AFFIX_ADD_BUTTON_CLASS} {
+      width: auto !important;
+      min-width: 68px !important;
+      padding: 0 6px !important;
+    }
+    .item-mod:hover > .${AFFIX_ADD_BUTTON_CLASS} .superpoe-market-affix-add-label,
+    .${AFFIX_ADD_BUTTON_CLASS}:focus-visible .superpoe-market-affix-add-label {
+      display: inline-block !important;
+      max-width: 72px !important;
+    }
+    .${AFFIX_ADD_BUTTON_CLASS}:hover {
+      border-color: #fff0b8 !important;
+      background: radial-gradient(circle at 35% 30%, #5d5031, #1e1a12 72%) !important;
+      color: #fff3bd !important;
+      box-shadow: 0 0 0 2px rgba(201, 171, 104, .12), 0 0 12px rgba(201, 171, 104, .28) !important;
+    }
+    .${AFFIX_ADD_BUTTON_CLASS}[data-state=added] {
+      border-color: #83c8a0 !important;
+      color: #a8e0bd !important;
+    }
+    .${AFFIX_ADD_BUTTON_CLASS}[data-state=error] {
+      border-color: #c77d73 !important;
+      color: #e4a098 !important;
+    }
+    .item-mod[data-superpoe-affix-tier-band="1"] > .${AFFIX_ADD_BUTTON_CLASS} {
+      border-color: #ff8f82 !important;
+      background: linear-gradient(135deg, rgba(127, 41, 34, .96), rgba(70, 20, 20, .94)) !important;
+      color: #fff0eb !important;
+      box-shadow: inset 0 1px rgba(255, 226, 220, .16), 0 0 10px rgba(255, 91, 79, .2) !important;
+    }
+    .item-mod {
+      position: relative !important;
+      overflow: visible !important;
+    }
+    .item-mod > .${AFFIX_ADD_BUTTON_CLASS} {
+      left: -96px !important;
+      width: 30px !important;
+      min-width: 30px !important;
+    }
+    .item-mod:hover > .${AFFIX_ADD_BUTTON_CLASS} {
+      width: 68px !important;
+      min-width: 68px !important;
+    }
     ${MARKET_AFFIX_TIER_PALETTE.map(({ color, background, border, glow }, band) => `
     .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="${band}"],
     .item-mod > .lc.l.su[data-superpoe-affix-tier-band="${band}"],
@@ -2244,14 +2575,18 @@ function installStyle(): void {
       right: auto !important;
       bottom: auto !important;
       box-sizing: border-box !important;
-      min-width: 30px !important;
-      height: 19px !important;
+      min-width: 64px !important;
+      width: 64px !important;
+      height: 22px !important;
+      min-height: 22px !important;
+      box-sizing: border-box !important;
       padding: 0 6px !important;
       border: 1px solid var(--superpoe-affix-tier-border) !important;
+      border-left: 3px solid var(--superpoe-affix-kind-color, var(--superpoe-affix-tier-border)) !important;
       border-radius: 4px !important;
       background: var(--superpoe-affix-tier-bg) !important;
       color: var(--superpoe-affix-tier-color) !important;
-      font: 700 10.5px/1 "Segoe UI", Arial, sans-serif !important;
+      font: 700 11px/1 "Segoe UI", Arial, sans-serif !important;
       letter-spacing: .15px !important;
       text-shadow: 0 0 7px var(--superpoe-affix-tier-glow) !important;
       box-shadow: inset 0 1px rgba(255, 255, 255, .06), 0 0 7px var(--superpoe-affix-tier-glow) !important;
@@ -2261,25 +2596,79 @@ function installStyle(): void {
     .item-mod > .lc.l[data-superpoe-affix-tier]:not([data-superpoe-affix-tier-compound]) > .d {
       display: inline-block !important;
       position: absolute !important;
-      left: 62px !important;
+      left: 64px !important;
       top: 50% !important;
       right: auto !important;
       bottom: auto !important;
       width: auto !important;
       min-width: 0 !important;
-      height: auto !important;
+      height: 22px !important;
+      min-height: 22px !important;
+      box-sizing: border-box !important;
       margin: 0 !important;
-      padding: 0 !important;
+      padding: 0 8px !important;
+      border: 1px solid var(--superpoe-affix-tier-border) !important;
+      border-left: 0 !important;
+      border-radius: 0 4px 4px 0 !important;
+      background: var(--superpoe-affix-tier-bg) !important;
       overflow: visible !important;
       color: var(--superpoe-affix-tier-color) !important;
-      font: 500 10.5px/1 "Segoe UI", Arial, sans-serif !important;
+      font: 700 11px/20px "Segoe UI", Arial, sans-serif !important;
       letter-spacing: 0 !important;
       text-shadow: none !important;
       white-space: nowrap !important;
       visibility: visible !important;
-      opacity: .78 !important;
+      opacity: 1 !important;
+      box-shadow: 0 0 7px var(--superpoe-affix-tier-glow) !important;
       transform: translateY(-50%) !important;
       transition: none !important;
+    }
+    .item-mod[data-superpoe-affix-tier-band="1"] > .lc.r {
+      position: relative !important;
+      z-index: 1 !important;
+      min-height: 25px !important;
+      padding: 3px 8px 3px 10px !important;
+      border: 1px solid rgba(255, 126, 113, .46) !important;
+      border-left: 3px solid #ff8f82 !important;
+      border-radius: 4px !important;
+      background: linear-gradient(90deg, rgba(105, 33, 29, .68), rgba(65, 20, 20, .38) 70%, transparent) !important;
+      color: #ffe5df !important;
+      font: 700 12.5px/1.35 "Segoe UI", "Microsoft YaHei", Arial, sans-serif !important;
+      letter-spacing: .12px !important;
+      text-shadow: 0 0 8px rgba(255, 91, 79, .42) !important;
+      box-shadow: inset 0 1px rgba(255, 220, 214, .08), 0 0 12px rgba(255, 91, 79, .16) !important;
+    }
+    .item-mod > .lc.l[data-superpoe-affix-tier-band="1"] > .${AFFIX_TIER_BADGE_CLASS} {
+      min-width: 70px !important;
+      width: 70px !important;
+      height: 23px !important;
+      min-height: 23px !important;
+      border-color: #ff8f82 !important;
+      background: linear-gradient(135deg, rgba(127, 41, 34, .96), rgba(70, 20, 20, .94)) !important;
+      color: #fff0eb !important;
+      font-size: 12px !important;
+      font-weight: 800 !important;
+      letter-spacing: .25px !important;
+      text-shadow: 0 0 8px rgba(255, 91, 79, .48) !important;
+      box-shadow: inset 0 1px rgba(255, 226, 220, .16), 0 0 12px rgba(255, 91, 79, .24) !important;
+    }
+    .item-mod > .lc.l[data-superpoe-affix-tier-band="1"] > .d {
+      left: 70px !important;
+      min-height: 23px !important;
+      height: 23px !important;
+      box-sizing: border-box !important;
+      padding: 3px 9px !important;
+      border-color: #ff8f82 !important;
+      background: linear-gradient(90deg, rgba(127, 41, 34, .72), rgba(70, 20, 20, .52)) !important;
+      color: #fff0eb !important;
+      font-size: 12px !important;
+      font-weight: 800 !important;
+      line-height: 15px !important;
+      text-shadow: 0 0 7px rgba(255, 91, 79, .36) !important;
+      box-shadow: 0 0 10px rgba(255, 91, 79, .2) !important;
+    }
+    .item-mod > .lc.l[data-superpoe-affix-tier]:not([data-superpoe-affix-tier-compound]) > .${AFFIX_TIER_BADGE_CLASS} {
+      border-radius: 4px 0 0 4px !important;
     }
     .item-mod > .lc.l[data-superpoe-affix-tier-compound] > .d {
       display: none !important;
@@ -2301,8 +2690,9 @@ function installStyle(): void {
     .${AFFIX_TIER_GROUP_CLASS} .${AFFIX_TIER_BADGE_CLASS} {
       position: static !important;
       transform: none !important;
-      padding: 0 3px !important;
+      padding: 0 4px !important;
       min-width: 24px !important;
+      border-left-width: 2px !important;
     }
     .${ACTIONS_CLASS} {
       display: inline-flex !important;

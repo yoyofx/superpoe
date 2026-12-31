@@ -16,6 +16,13 @@
 - 主进程类型检查：`npx.cmd tsc -p tsconfig.electron.json`
 - 主进程构建：`npm.cmd run build:electron:main`
 
+## AI 工作台真实对话验收（Windows）
+- 用户要求在程序中实测 Agent 时，优先通过 Electron 自身的 webContents 在可见的开发主窗口自动操作，保留正常会话和历史。无需控制系统鼠标、键盘或另开实例。模型会实际计费，确认测试范围已获授权。
+- 复测中文知识库场景用 `npm.cmd run test:agent:knowledge`。命令调用标准 `dev:restart`，会重启当前开发环境并重建主进程。保持终端运行或用隐藏的 Start-Process 并重定向日志。使用正常的本机模型配置，勿设置 SUPERPOE_DESKTOP_TEST。普通启动不会触发测试。
+- 脚本在空白会话发送电球与烈炎风暴对比题，核对真实工具记录、表格、技能引用、右栏详情、图标及折叠，保留窗口供查看。测试中切换会话会中断验收。
+- 查看日志 `[knowledge-test] report` 给出的临时目录。以 result.json 的 passed、checks、trace 和实际截图为准。启动成功不代表验收通过。逐项核对部分结果及回答准确性，其他场景应另写用例。报告、截图和本机配置不提交。
+- 入口为 [启动脚本](scripts/check_agent_knowledge.mjs) 和 [知识库问答验收](electron/agent/knowledgeJourney.ts)。单元测试或模拟回复单独报告。
+
 ## 文档目录
 修改模块前，先读对应的设计或维护文档。
 
@@ -35,7 +42,7 @@
 | [docs/resource-pipeline-standard.md](docs/resource-pipeline-standard.md) | 资源管线标准 |
 | [docs/game-update-1.0-upstream-reference.md](docs/game-update-1.0-upstream-reference.md) | PoE2 1.0 上游依赖、外部服务、素材许可证和更新顺序 |
 | [docs/equipment-library-organization-and-selection-design.md](docs/equipment-library-organization-and-selection-design.md)、[docs/equipment-library-workbench-design.md](docs/equipment-library-workbench-design.md) | 装备库组织/选择/工作台 |
-| [docs/superpoe2-built-in-agent-design.md](docs/superpoe2-built-in-agent-design.md)、[docs/equipment-analysis-agent-spec.md](docs/equipment-analysis-agent-spec.md) | 内置 Agent 与装备分析规格 |
+| [docs/ai-agent/README.md](docs/ai-agent/README.md) | AI Agent 产品需求、交互原型、技术架构与装备分析规格 |
 | [docs/timer-modes-and-campaign-design.md](docs/timer-modes-and-campaign-design.md) | 计时器模式与剧情设计 |
 | [docs/story-guide-content-maintenance-and-editor.md](docs/story-guide-content-maintenance-and-editor.md) | 剧情向导维护与编辑器 |
 | [docs/story-guide-map-radar-maintenance.md](docs/story-guide-map-radar-maintenance.md) | 剧情地图雷达来源、地标规则和版本更新 |

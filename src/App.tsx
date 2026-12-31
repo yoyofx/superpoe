@@ -35,6 +35,8 @@ import { encodeBuildCode, encodeXmlToCode, getEncodeClassPayload } from '@/engin
 import { compareBuildCodes, type BuildUpdateDiff, type BuildUpdateSection } from '@/engine/buildDiff'
 import { mergeBuildUpdateCode } from '@/engine/buildUpdateMerge'
 import { SUPERPOE_PACKAGE_VERSION } from '@/engine/appVersion'
+import {useWorkspaceEnabled} from '@/agent/workspaceFlag'
+import { AgentSettingsDialog } from '@/agent/AgentSettingsPane'
 import { GlobalSettingsDialog } from '@/components/GlobalSettingsDialog'
 import { loadAppSettings, saveAppSettings, type AppSettings } from '@/engine/appSettings'
 import {
@@ -59,6 +61,7 @@ import type { AgentAction, AgentBuildSnapshot, AgentTask } from '@/types/agent'
 import { parseEquipmentObject } from '@/engine/equipment'
 import { getRenderTreePoint, getSelectedAscendancyProjection } from '@/engine/treeRenderShared'
 
+const KnowledgeWorkspace = lazy(() => import('@/knowledge/KnowledgeWorkspace'))
 const TreePixiCanvas = lazy(() => import('@/components/TreePixiCanvas').then((module) => ({ default: module.TreePixiCanvas })))
 const NodeTooltip = lazy(() => import('@/components/NodeTooltip').then((module) => ({ default: module.NodeTooltip })))
 const JewelSocketPanel = lazy(() => import('@/components/JewelSocketPanel').then((module) => ({ default: module.JewelSocketPanel })))
@@ -80,6 +83,9 @@ function AuthenticatedWorkspace() {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const { session, requestLogin } = useAuth()
+  const [deskRequest,requestDesk]=useState(0)
+  const workspaceEnabled=useWorkspaceEnabled()
+  const deskMemory=useMemo(()=>({views:new Map<string,import('./agent/DeskChat').DeskView>(),references:new Map<string,import('./knowledge/catalog').EntityRef[]>(),drafts:new Map<string,string>(),pins:new Map<string,AgentBuildSnapshot>(),labs:new Map<string,import('./agent/Lab').LabDraft>()}),[session?.user.id,workspaceEnabled])
   const [agentNavigation, setAgentNavigation] = useState<{ action: AgentAction }>()
   const agentBuildContext = useRef<{ session: ReturnType<typeof getActiveBuildSession>; signature: string; id: string } | null>(null)
   const agentUpdateBaseline = useRef<{ session: ReturnType<typeof getActiveBuildSession>; xml: string } | null>(null)
@@ -99,6 +105,14 @@ function AuthenticatedWorkspace() {
       return { screen: next, history: [...current.history, current.screen], hasOpenBuild: next === 'editor' || current.hasOpenBuild }
     })
   }, [])
+  useEffect(()=>{
+    if(workspaceEnabled)return
+    setNavigation(current=>{
+      const history=current.history.filter(t=>t!=='ai-workbench')
+      if(current.screen!=='ai-workbench'&&history.length===current.history.length)return current
+      return {...current,history,screen:current.screen==='ai-workbench'?(history.pop()??'center'):current.screen}
+    })
+  },[workspaceEnabled,screen])
   const [windowBorderless, setWindowBorderless] = useState(false)
   const updateWindowBorderless = useCallback(async (borderless: boolean) => {
     const bridge = window.pob2Desktop
@@ -398,9 +412,18 @@ function AuthenticatedWorkspace() {
   useEffect(() => window.pob2CampaignStats?.onOpenRequested(openCampaignStats), [openCampaignStats])
 
   const openGameOverlays = useCallback(() => setScreen('game-overlays'), [setScreen])
+  const [coopShortcut, setCoopShortcut] = useState(0)
+  useEffect(() => {
+    if (screen !== 'controller-coop') setCoopShortcut(0)
+  }, [screen])
+  const openControllerCoop = useCallback(() => {
+    setCoopShortcut(value => value + 1)
+    setScreen('controller-coop')
+  }, [setScreen])
   const openMacros = useCallback(() => setScreen('macros'), [setScreen])
 
   useEffect(() => window.pob2GameOverlays?.onOpenRequested?.(openGameOverlays), [openGameOverlays])
+  useEffect(() => window.pob2GameOverlays?.onOpenControllerCoopRequested?.(openControllerCoop), [openControllerCoop])
   useEffect(() => window.pob2GameOverlays?.onOpenMacrosRequested?.(openMacros), [openMacros])
 
   useEffect(() => {
@@ -1047,6 +1070,27 @@ function AuthenticatedWorkspace() {
     }
     setActiveView(view)
   }, [requestLogin])
+  const openBuildChat = workspaceEnabled ? () => {
+    requestDesk(value => value + 1)
+    setScreen('ai-workbench')
+  } : undefined
+  const startBuildChat = async () => {
+    if (!openBuildChat) return
+    // Preserve local-only work when the main process looks for an unused conversation.
+    const retained = new Set(deskMemory.pins.keys())
+    for (const [id, refs] of deskMemory.references) if (refs.length) retained.add(id)
+    for (const [id, draft] of deskMemory.drafts) if (draft.trim()) retained.add(id)
+    for (const [id, view] of deskMemory.views) {
+      if (view.local || view.equipment?.items.length || view.equipment?.comparisonCode || view.objects.length) retained.add(id)
+      if (view.pure) retained.add(id)
+    }
+    try {
+      await window.pob2Agent?.newConversation([...retained])
+      openBuildChat()
+    } catch {
+      setSaveNotice({type: 'error', message: l('Could not start a chat', '新建对话失败，请重试', '無法新增對話，請重試', '새 대화를 시작할 수 없습니다')})
+    }
+  }
   const openLibrary = useCallback(() => {
     requestLogin(() => setScreen('library'))
   }, [requestLogin, setScreen])
@@ -1186,7 +1230,7 @@ function AuthenticatedWorkspace() {
     return {
       name: buildName, buildId: activeBuildId ?? undefined, xml, revision: state.pobBuildRevision, weaponSet: state.activeWeaponSet,
       profileName: profile?.name, configOverrides: profile?.values ?? {}, contextId: agentBuildContext.current.id,
-      slots: agentSlots, nodes, canUpdate: Boolean(activeBuildId && buildSourceUrl && (buildSource === 'wegame' || buildSource === 'poe-ninja')),
+      unsavedChanges: saveStatus !== 'saved', slots: agentSlots, nodes, canUpdate: Boolean(activeBuildId && buildSourceUrl && (buildSource === 'wegame' || buildSource === 'poe-ninja')),
     }
   }
   const openAgentAction = async (action: AgentAction, task: AgentTask): Promise<boolean> => {
@@ -1240,20 +1284,29 @@ function AuthenticatedWorkspace() {
 
   return (
     <GlobalNavigationProvider active={screen} canOpenEditor={hasOpenBuild} onNavigate={handleGlobalNavigation}>
-    <AgentWorkspace buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
+    <AgentWorkspace labs={deskMemory.labs} owner={session?.user.id} continueInDesk={openBuildChat} buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
     <div className={`superpoe-app${windowBorderless ? ' window-borderless' : ''}${screen !== 'center' && screen !== 'trade' ? ' workbench-page-screen' : ''}${screen === 'editor' ? ' build-editor-screen' : ''}${screen === 'library' ? ' library-screen' : ''}`}>
       {screen === 'center'
         ? <BuildCenter updateControlRef={setUpdateControlAnchor} onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onLibrary={openLibrary} onReference={() => openReference()} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} timerVisible={timerVisible} gameRealm={appSettings.defaultRealm} gameLaunching={gameLaunching} onLaunchGame={() => void handleLaunchGame()} />
+        : workspaceEnabled && screen === 'ai-workbench'
+          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><KnowledgeWorkspace key={session?.user.id||'local'} desk={{ owner:session?.user.id,memory:deskMemory,request:deskRequest,openMarket:()=>requestLogin(()=>{requestDesk(v=>v+1);setMarketWorkspace('market');setScreen('trade')}),openSource:(entryId,sourceKey)=>requestLogin(()=>{
+            void window.pob2Market?.openLibrarySource(entryId,sourceKey).then(r=>{
+              if(r.kind!=='market-favorite')return
+              requestDesk(v=>v+1)
+              setMarketWorkspace('market')
+              setScreen('trade')
+            },()=>window.alert('原商品链接已失效，请刷新收藏后重试。'))
+          }),snapshot: getAgentBuildSnapshot, buildName: hasOpenBuild ? buildName : undefined, onAction: openAgentAction }} onAgentSettings={() => setSettingsOpen('agent')} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} /></Suspense>
         : screen === 'currency'
           ? <Suspense fallback={<WorkspaceLoading language={lang} />}><CurrencyMarketPage onBack={goBack} onSettings={() => setSettingsOpen(true)} realm={appSettings.defaultRealm} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => {}} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} /></Suspense>
         : screen === 'campaign-stats'
           ? <CampaignStatisticsPage onSettings={() => setSettingsOpen(true)} onBack={goBack} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={() => {}} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'game-overlays'
-          ? <GameOverlaysPage onBack={goBack} onSettings={() => setSettingsOpen(true)} priceCheckEnabled={appSettings.priceCheckEnabled} priceCheckHotkey={appSettings.priceCheckHotkey} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
+          ? <GameOverlaysPage onControllerCoop={openControllerCoop} onBack={goBack} onSettings={() => setSettingsOpen(true)} priceCheckEnabled={appSettings.priceCheckEnabled} priceCheckHotkey={appSettings.priceCheckHotkey} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'macros'
           ? <MacroPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'controller-coop'
-          ? <ControllerCoopPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
+          ? <ControllerCoopPage shortcut={coopShortcut} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'reference'
           ? <ReferencePage suspended={workspaceModalOpen} initialSite={referenceOpenRequest.site} openRequestId={referenceOpenRequest.id} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'about' || screen === 'changelog'
@@ -1265,7 +1318,7 @@ function AuthenticatedWorkspace() {
         : screen === 'trade'
           ? <Suspense fallback={<WorkspaceLoading language={lang} />}><MarketShell realm={appSettings.defaultRealm} suspended={workspaceModalOpen} view={marketWorkspace} onViewChange={setMarketWorkspace} monitoring={monitoring} onBack={goBack} onLibrary={openLibrary} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} onRestoreWindowFrame={windowBorderless ? restoreWindowFrame : undefined} /></Suspense>
           : <>
-      <Toolbar activeView={activeView} onViewChange={handleViewChange} onTradeCenter={openTradeCenter} onCommunity={openCommunity} monitoring={monitoring} buildName={buildName} buildSource={buildSource} buildSourceUrl={buildSourceUrl} onBuildNameChange={handleBuildNameChange} saveStatus={saveStatus} onBack={goBack} onLibrary={openLibrary} onImport={() => setImportOpen(true)} onSave={handleSave} onSaveCopy={() => void handleSaveCopy()} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
+      <Toolbar onBuildChat={workspaceEnabled ? startBuildChat : undefined} activeView={activeView} onViewChange={handleViewChange} onTradeCenter={openTradeCenter} onCommunity={openCommunity} monitoring={monitoring} buildName={buildName} buildSource={buildSource} buildSourceUrl={buildSourceUrl} onBuildNameChange={handleBuildNameChange} saveStatus={saveStatus} onBack={goBack} onLibrary={openLibrary} onImport={() => setImportOpen(true)} onSave={handleSave} onSaveCopy={() => void handleSaveCopy()} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
       <main className="workspace-view">
         {!treeData ? <WorkspaceLoading language={lang} error={error} /> : <Suspense fallback={<WorkspaceLoading language={lang} />}>
         {activeView === 'passive' && (
@@ -1283,9 +1336,9 @@ function AuthenticatedWorkspace() {
       </>}
       <NewBuildDialog open={newBuildOpen} defaultRealm={appSettings.defaultRealm} onClose={() => setNewBuildOpen(false)} onCreate={(input) => void handleCreateBuild(input)} />
       <UnifiedImportDialog open={importOpen} hasCurrentBuild={screen === 'editor'} defaultRealm={appSettings.defaultRealm} onClose={() => setImportOpen(false)} onConfirm={handleImportConfirmation} />
+      {settingsOpen === 'agent' && <AgentSettingsDialog onClose={() => setSettingsOpen(false)} />}
       <GlobalSettingsDialog
-        open={Boolean(settingsOpen)}
-        initialTab={settingsOpen === 'agent' ? 'agent' : 'general'}
+        open={settingsOpen === true}
         settings={appSettings}
         onChange={handleSettingsChange}
         onClose={() => setSettingsOpen(false)}

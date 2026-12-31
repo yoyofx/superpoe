@@ -37,9 +37,11 @@ declare global {
       getToolbarVisibility(): Promise<import('./types/gameOverlays').GameOverlayToolbarVisibility | null>
       setToolbarVisibility(id: import('./types/gameOverlays').GameOverlayFeatureId, visible: boolean): Promise<import('./types/gameOverlays').GameOverlayToolbarVisibility>
       setEnabled(enabled: boolean): Promise<void>
+      setControllerCoopEnabled(enabled: boolean): Promise<void>
       openReferenceOverlay(): Promise<void>
       openEquipmentCalculator(): Promise<void>
       onOpenRequested(callback: () => void): () => void
+      onOpenControllerCoopRequested(callback: () => void): () => void
       onOpenMacrosRequested(callback: () => void): () => void
     }
     pob2EquipmentCalculator?: {
@@ -148,7 +150,8 @@ declare global {
         runtime?: string
         error?: string
       }>
-      calculatePobLua(payload: import('@/types/calc').SkillCalculationSelection & { xml: string }): Promise<import('@/types/calc').CalcApiResponse>
+      cancelAgentTrial?(id:string):void
+      calculatePobLua(payload: import('@/types/calc').SkillCalculationSelection & { xml: string;agentTrial?:boolean;trialId?:string }): Promise<import('@/types/calc').CalcApiResponse>
       calculatePobLuaBatch(payload: import('@/types/calc').AttributeProbeBatchInput): Promise<import('@/types/calc').AttributeProbeBatchResponse>
       rankPobLuaSkills(payload: import('@/types/calc').RankSkillsInput): Promise<import('@/types/calc').SkillDpsRankResponse>
       comparePobLuaEquipment(payload: import('@/equipmentDifference/types').EquipmentDifferenceRequest & { contextKey: string }): Promise<import('@/equipmentDifference/types').EquipmentDifferenceResult>
@@ -234,7 +237,9 @@ declare global {
       searchEquipmentItem(input: import('@/types/market').EquipmentTradeSearchRequest): Promise<import('@/types/market').TradeSearchResult>
       searchLibrary(input: import('@/types/market').TradeSearchRequest): Promise<import('@/types/market').TradeSearchResult>
       preparePriceCheck(input: import('@/types/market').TradePriceCheckPrepareRequest): Promise<import('@/types/market').TradePriceCheckDraft>
+      openPriceCheckSearch(realm: import('@/types/market').MarketRealm, url: string): Promise<void>
       runPriceCheck(input: import('@/types/market').TradePriceCheckSearchRequest): Promise<import('@/types/market').TradeSearchResult>
+      visitPriceCheckHideout(contextId: string, listingId: string): Promise<import('@/types/market').MarketVisitHideoutResult>
       listLeagues(realm: import('@/types/market').MarketRealm): Promise<import('@/types/market').TradeLeague[]>
       getMonitoring(): Promise<import('@/types/market').MarketMonitoringSnapshot>
       copySavedSearchToMonitoring(searchId: string): Promise<import('@/types/market').PurchaseTarget>
@@ -294,12 +299,9 @@ declare global {
       peek(realm: import('@/types/market').MarketRealm, leagueId: string): Promise<import('@/types/currencyMarket').CurrencyMarketState | undefined>
       onChanged(callback: (state: import('@/types/currencyMarket').CurrencyMarketState) => void): () => void
     }
+    pob2ControllerCoop?: import('./types/controllerCoop').CoopBridge
     pob2Macros?: {
       getState(): Promise<import('./types/macro').MacroState>
-      reconnectVirtualGamepad(): Promise<import('./types/macro').MacroState>
-      setVirtualGamepadEnabled(enabled: boolean): Promise<import('./types/macro').MacroState>
-      openDriverDownload(): Promise<void>
-      installVirtualGamepadDriver(): Promise<void>
       setGlobalEnabled(enabled: boolean): Promise<import('./types/macro').MacroState>
       setGameOnly(enabled: boolean): Promise<import('./types/macro').MacroState>
       save(macro: import('./types/macro').MacroDefinition): Promise<import('./types/macro').MacroState>

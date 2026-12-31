@@ -9,11 +9,14 @@ export class AgentQuickWindow {
 
   constructor(private readonly preload: string, private readonly rendererUrl?: string) {}
 
-  show(): void {
+  private gamePid?: number
+
+  show(gamePid?: number): void {
     if (this.window && !this.window.isDestroyed()) {
       if (!this.window.webContents.isLoadingMainFrame()) this.window.focus()
       return
     }
+    this.gamePid = gamePid
     const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
     const width = Math.min(520, area.width)
     const height = Math.min(320, area.height)
@@ -49,6 +52,10 @@ export class AgentQuickWindow {
 
   publish(conversation: AgentConversation): void {
     this.send('agent:conversation', conversation)
+  }
+
+  get returnGamePid() {
+    return this.window?.isFocused() ? this.gamePid : undefined
   }
 
   close(): void {

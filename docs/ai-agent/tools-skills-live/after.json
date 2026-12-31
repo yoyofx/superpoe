@@ -1,0 +1,2766 @@
+[
+  {
+    "text": "那如果我再升5级，应该怎么规划天赋点呢？",
+    "events": [
+      {
+        "loaded": [
+          "passives"
+        ],
+        "available": [
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ]
+      },
+      {
+        "checks": [
+          "plan_growth"
+        ],
+        "pending": [
+          "plan_growth"
+        ],
+        "requirements": [
+          "再升5级",
+          "应该怎么规划天赋点"
+        ]
+      },
+      {
+        "from": 95,
+        "autoBasis": {
+          "groupId": "xml:1:7",
+          "name": "Firestorm",
+          "source": "trial",
+          "dps": 11704.79,
+          "mode": "COMBAT"
+        },
+        "tested": 10,
+        "steps": [
+          {
+            "level": 96,
+            "node": "4739",
+            "remaining": 0
+          },
+          {
+            "level": 97,
+            "node": "18845",
+            "remaining": 0
+          },
+          {
+            "level": 98,
+            "node": "55807",
+            "remaining": 0
+          },
+          {
+            "level": 99,
+            "node": "6686",
+            "remaining": 0
+          },
+          {
+            "level": 100,
+            "node": "51184",
+            "remaining": 0
+          }
+        ],
+        "objective": "SkillDPS",
+        "base": {
+          "TotalEHP": 5031.0363050521,
+          "Life": 1293,
+          "EnergyShield": 972,
+          "Mana": 1530,
+          "Armour": 873,
+          "Evasion": 1107,
+          "FireResist": 75,
+          "ColdResist": 75,
+          "LightningResist": 75,
+          "ChaosResist": 44,
+          "FullDPS": null,
+          "SkillDPS": 11704.79
+        },
+        "plans": [
+          {
+            "levelOnly": {
+              "TotalEHP": 5178.5773247193,
+              "Life": 1353,
+              "EnergyShield": 972,
+              "Mana": 1555,
+              "Armour": 873,
+              "Evasion": 1107,
+              "FireResist": 75,
+              "ColdResist": 75,
+              "LightningResist": 75,
+              "ChaosResist": 44,
+              "FullDPS": null,
+              "SkillDPS": 11704.79
+            },
+            "level": 100,
+            "remaining": 0,
+            "handle": "revision-1",
+            "target": "51184",
+            "pointsUsed": {
+              "budget": 5,
+              "spent": 5,
+              "refunded": 0,
+              "remaining": 0
+            },
+            "nodes": [
+              {
+                "id": "4739",
+                "name": "Spell Damage",
+                "stats": [
+                  "10% increased Spell Damage"
+                ]
+              },
+              {
+                "id": "18845",
+                "name": "Spell Damage",
+                "stats": [
+                  "10% increased Spell Damage"
+                ]
+              },
+              {
+                "id": "55807",
+                "name": "Mana Regeneration",
+                "stats": [
+                  "10% increased Mana Regeneration Rate"
+                ]
+              },
+              {
+                "id": "6686",
+                "name": "Mana Regeneration",
+                "stats": [
+                  "10% increased Mana Regeneration Rate"
+                ]
+              },
+              {
+                "id": "51184",
+                "name": "Raw Power",
+                "stats": [
+                  "20% increased Spell Damage",
+                  "+10 to Intelligence"
+                ]
+              }
+            ],
+            "groupId": "xml:1:7",
+            "path": [
+              "4739",
+              "18845",
+              "55807",
+              "6686",
+              "51184"
+            ],
+            "refunds": [],
+            "score": 4684.454999999998,
+            "values": {
+              "TotalEHP": 5178.5773247193,
+              "Life": 1353,
+              "EnergyShield": 972,
+              "Mana": 1582,
+              "Armour": 873,
+              "Evasion": 1107,
+              "FireResist": 75,
+              "ColdResist": 75,
+              "LightningResist": 75,
+              "ChaosResist": 44,
+              "FullDPS": null,
+              "SkillDPS": 16389.245
+            }
+          }
+        ]
+      }
+    ],
+    "requests": 4,
+    "variant": "after",
+    "seconds": 57,
+    "calls": [
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "activate_skills",
+            "arguments": "{\"domains\":[\"passives\"]}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "update_goal",
+            "arguments": "{\"checks\":[\"plan_growth\"],\"requirements\":[\"再升5级\",\"应该怎么规划天赋点\"]}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "plan_growth",
+            "arguments": "{\"levels\":5,\"objective\":\"SkillDPS\",\"scope\":\"all\"}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ]
+      }
+    ],
+    "status": "answered",
+    "answer": "建议 95→100 级的 5 点按「法术伤害 → 法术伤害 → 魔力回复 → 魔力回复 → Raw Power」点。以火焰风暴单技能伤害为目标，这是 PoB2 测试的 10 条路线里表现最好的一条。\n\n- 96 级：Spell Damage，法术伤害提高 10%。\n- 97 级：Spell Damage，法术伤害提高 10%。\n- 98 级：Mana Regeneration，魔力回复速率提高 10%。\n- 99 级：Mana Regeneration，魔力回复速率提高 10%。\n- 100 级：Raw Power，法术伤害提高 20%，+10 智慧。\n\n每级用 1 点，共用 5 点，不洗点，最终剩余 0 点。98、99 级的两点是通往 Raw Power 的过路点，本身不加法术伤害。\n\n当前 95 级 → 只升到 100 级、不点天赋 → 100 级点完：\n- 火焰风暴 DPS：11,704.79 → 11,704.79 → 16,389.25，点完约提升 40.0%。\n- 有效生命池（EHP）：5,031.04 → 5,178.58 → 5,178.58，提升来自升级，不是这条天赋路线；这不代表单次承伤上限也提高了。\n\n以上是同一 COMBAT（战斗）模式下的模拟。火焰风暴是自动选出的试算技能，不代表已确认是你的主力；全技能 DPS 未配置，不能把这 40% 当作整套构筑的增幅。",
+    "trace": {
+      "plan": [
+        "plan_growth"
+      ],
+      "attempts": [
+        {
+          "tool": "update_goal",
+          "ok": true
+        },
+        {
+          "tool": "plan_growth",
+          "ok": true
+        }
+      ],
+      "pending": [],
+      "revised": false
+    }
+  },
+  {
+    "text": "这个BD为什么容易暴毙？把单次承伤最弱的两种伤害、抗性缺口和有效生命分开讲，并对比无增益和战斗状态，告诉我先补什么。",
+    "events": [
+      {
+        "checks": [
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "skill_check_build"
+        ],
+        "pending": [
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "skill_check_build"
+        ],
+        "requirements": [
+          "单次承伤最弱的两种伤害",
+          "抗性缺口",
+          "有效生命",
+          "对比无增益和战斗状态",
+          "告诉我先补什么"
+        ]
+      },
+      {
+        "loaded": [
+          "check_build"
+        ],
+        "available": [
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ]
+      },
+      {
+        "source": "PoB2",
+        "resistance": [
+          {
+            "type": "Fire",
+            "current": 75,
+            "total": 88,
+            "cap": null,
+            "gap": null,
+            "belowDefaultReference": false
+          },
+          {
+            "type": "Cold",
+            "current": 75,
+            "total": 106,
+            "cap": null,
+            "gap": null,
+            "belowDefaultReference": false
+          },
+          {
+            "type": "Lightning",
+            "current": 75,
+            "total": 88,
+            "cap": null,
+            "gap": null,
+            "belowDefaultReference": false
+          },
+          {
+            "type": "Chaos",
+            "current": 44,
+            "total": 44,
+            "cap": null,
+            "gap": null,
+            "belowDefaultReference": true
+          }
+        ],
+        "ehp": 5031.0363050521,
+        "fullDps": null,
+        "fullDpsCount": 0,
+        "maximumHits": {
+          "PhysicalMaximumHitTaken": 2349,
+          "FireMaximumHitTaken": 8089,
+          "ColdMaximumHitTaken": 8089,
+          "LightningMaximumHitTaken": 8089,
+          "ChaosMaximumHitTaken": 3177
+        },
+        "resources": {
+          "totalMana": 1530,
+          "reservedMana": 0,
+          "unreservedMana": 1530,
+          "manaRegen": 74.7,
+          "unreservedLife": 1293,
+          "lifeRegen": 25.9,
+          "spirit": 232
+        }
+      },
+      {
+        "source": "PoB2",
+        "comparison": "same settings, PoB2 UNBUFFED vs COMBAT calculation mode",
+        "scenarios": [
+          {
+            "mode": "UNBUFFED",
+            "skillDps": null,
+            "fullDps": null,
+            "averageHit": null,
+            "ehp": 4351.1665340991
+          },
+          {
+            "mode": "COMBAT",
+            "skillDps": null,
+            "fullDps": null,
+            "averageHit": null,
+            "ehp": 5031.0363050521
+          }
+        ]
+      },
+      {
+        "source": "PoB2",
+        "resistance": [
+          {
+            "type": "Fire",
+            "current": 75,
+            "total": 88,
+            "cap": null,
+            "gap": null,
+            "belowDefaultReference": false
+          },
+          {
+            "type": "Cold",
+            "current": 75,
+            "total": 106,
+            "cap": null,
+            "gap": null,
+            "belowDefaultReference": false
+          },
+          {
+            "type": "Lightning",
+            "current": 75,
+            "total": 88,
+            "cap": null,
+            "gap": null,
+            "belowDefaultReference": false
+          },
+          {
+            "type": "Chaos",
+            "current": 44,
+            "total": 44,
+            "cap": null,
+            "gap": null,
+            "belowDefaultReference": true
+          }
+        ],
+        "ehp": 5031.0363050521,
+        "fullDps": null,
+        "fullDpsCount": 0,
+        "maximumHits": {
+          "PhysicalMaximumHitTaken": 2349,
+          "FireMaximumHitTaken": 8089,
+          "ColdMaximumHitTaken": 8089,
+          "LightningMaximumHitTaken": 8089,
+          "ChaosMaximumHitTaken": 3177
+        },
+        "resources": {
+          "totalMana": 1530,
+          "reservedMana": 0,
+          "unreservedMana": 1530,
+          "manaRegen": 74.7,
+          "unreservedLife": 1293,
+          "lifeRegen": 25.9,
+          "spirit": 232
+        }
+      }
+    ],
+    "requests": 4,
+    "variant": "after",
+    "seconds": 24,
+    "calls": [
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "update_goal",
+            "arguments": "{\"checks\":[\"inspect_build_health\",\"compare_combat_scenarios\",\"skill_check_build\"],\"requirements\":[\"单次承伤最弱的两种伤害\",\"抗性缺口\",\"有效生命\",\"对比无增益和战斗状态\",\"告诉我先补什么\"]}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "activate_skills",
+            "arguments": "{\"domains\":[\"check_build\"]}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "inspect_build_health",
+            "arguments": "{}"
+          },
+          {
+            "name": "compare_combat_scenarios",
+            "arguments": "{}"
+          },
+          {
+            "name": "skill_check_build",
+            "arguments": "{}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ]
+      }
+    ],
+    "status": "answered",
+    "answer": "先补物理单次承伤，再补混沌抗性。PoB2 显示这两类是你最扛不住的大伤害，但没有死亡记录，不能断定上一次是被哪种伤害打死的。\n\n- 单次承伤上限（从低到高）：物理 2,349 < 混沌 3,177 < 火焰＝冰冷＝闪电，各 8,089。物理是第一短板，混沌第二。\n- 抗性缺口：火、冰、雷当前都是 75%，达到默认参考线；混沌只有 44%，离默认 75% 差 31 个百分点。快照没返回角色的实际抗性上限，所以这 31 点是参考差距，不是已确认的离满抗差距。\n- 有效生命（EHP）：同一套配置下，无增益（UNBUFFED）约 4,351，战斗状态（COMBAT）约 5,031，高约 16%。这不代表单次承伤上限也提高了 16%；本次没有两种模式各自的单次承伤数据，也不能从中判断实战增益覆盖率。\n\n改装时，先选能实测抬高物理单次承伤上限的方案，再在不压低三抗的前提下补混沌抗性。别只看 EHP 涨没涨：如果目标是少被一击带走，优先看这两项单次承伤上限。",
+    "trace": {
+      "plan": [
+        "inspect_build_health",
+        "compare_combat_scenarios",
+        "skill_check_build"
+      ],
+      "attempts": [
+        {
+          "tool": "update_goal",
+          "ok": true
+        },
+        {
+          "tool": "inspect_build_health",
+          "ok": true
+        },
+        {
+          "tool": "compare_combat_scenarios",
+          "ok": true
+        },
+        {
+          "tool": "inspect_build_health",
+          "ok": true
+        },
+        {
+          "tool": "skill_check_build",
+          "ok": true
+        }
+      ],
+      "pending": [],
+      "revised": false
+    }
+  },
+  {
+    "text": "左右两枚戒指我只能留一枚。分别摘掉试算，比较三抗、有效生命和伤害的变化。保留哪枚更稳？缺数据别猜。",
+    "events": [
+      {
+        "checks": [
+          "evaluate_equipment_removal"
+        ],
+        "pending": [
+          "evaluate_equipment_removal"
+        ],
+        "requirements": [
+          "分别摘掉试算",
+          "比较三抗、有效生命和伤害的变化",
+          "保留哪枚更稳？",
+          "缺数据别猜。"
+        ]
+      },
+      {
+        "source": "PoB2",
+        "operation": "remove",
+        "independent": true,
+        "autoBasis": {
+          "groupId": "xml:1:7",
+          "name": "Firestorm",
+          "source": "trial",
+          "dps": 11704.79,
+          "mode": "COMBAT"
+        },
+        "status": "complete",
+        "rows": [
+          {
+            "removed": "Ring 1",
+            "result": {
+              "status": "equipment",
+              "evidence": {
+                "itemName": "Carrion Spiral",
+                "unsupportedModifiers": 0,
+                "slots": [
+                  {
+                    "id": "Ring 1",
+                    "label": "Ring 1",
+                    "metrics": [
+                      {
+                        "key": "SkillDPS",
+                        "before": 11704.79,
+                        "after": 11704.79,
+                        "delta": 0,
+                        "percent": 0
+                      },
+                      {
+                        "key": "TotalEHP",
+                        "before": 5031.0363050521,
+                        "after": 4083.9632848408,
+                        "delta": -947.0730202113,
+                        "percent": -18.82461112952538
+                      },
+                      {
+                        "key": "Spirit",
+                        "before": 232,
+                        "after": 232,
+                        "delta": 0,
+                        "percent": 0
+                      },
+                      {
+                        "key": "SpiritUnreserved",
+                        "before": -188,
+                        "after": -188,
+                        "delta": 0
+                      },
+                      {
+                        "key": "RequirementsMet",
+                        "before": 0,
+                        "after": 0,
+                        "delta": 0
+                      },
+                      {
+                        "key": "MovementSpeed",
+                        "before": 131,
+                        "after": 131,
+                        "delta": 0,
+                        "percent": 0
+                      },
+                      {
+                        "key": "FireResist",
+                        "before": 75,
+                        "after": 60,
+                        "delta": -15,
+                        "percent": -20
+                      },
+                      {
+                        "key": "FireResistTotal",
+                        "before": 88,
+                        "after": 60,
+                        "delta": -28,
+                        "percent": -31.818181818181817
+                      },
+                      {
+                        "key": "MissingFireResist",
+                        "before": 0,
+                        "after": 15,
+                        "delta": 15
+                      },
+                      {
+                        "key": "MissingColdResist",
+                        "before": 0,
+                        "after": 18,
+                        "delta": 18
+                      },
+                      {
+                        "key": "MissingLightningResist",
+                        "before": 0,
+                        "after": 0,
+                        "delta": 0
+                      },
+                      {
+                        "key": "MissingChaosResist",
+                        "before": 31,
+                        "after": 46,
+                        "delta": 15,
+                        "percent": 48.38709677419355
+                      },
+                      {
+                        "key": "ColdResist",
+                        "before": 75,
+                        "after": 57,
+                        "delta": -18,
+                        "percent": -24
+                      },
+                      {
+                        "key": "LightningResist",
+                        "before": 75,
+                        "after": 75,
+                        "delta": 0,
+                        "percent": 0
+                      },
+                      {
+                        "key": "ChaosResist",
+                        "before": 44,
+                        "after": 29,
+                        "delta": -15,
+                        "percent": -34.090909090909086
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "missing": []
+          },
+          {
+            "removed": "Ring 2",
+            "result": {
+              "status": "equipment",
+              "evidence": {
+                "itemName": "Tempest Circle",
+                "unsupportedModifiers": 0,
+                "slots": [
+                  {
+                    "id": "Ring 2",
+                    "label": "Ring 2",
+                    "metrics": [
+                      {
+                        "key": "SkillDPS",
+                        "before": 11704.79,
+                        "after": 11704.79,
+                        "delta": 0,
+                        "percent": 0
+                      },
+                      {
+                        "key": "TotalEHP",
+                        "before": 5031.0363050521,
+                        "after": 3732.8257401733,
+                        "delta": -1298.2105648788001,
+                        "percent": -25.804038893043852
+                      },
+                      {
+                        "key": "Spirit",
+                        "before": 232,
+                        "after": 232,
+                        "delta": 0,
+                        "percent": 0
+                      },
+                      {
+                        "key": "SpiritUnreserved",
+                        "before": -188,
+                        "after": -188,
+                        "delta": 0
+                      },
+                      {
+                        "key": "RequirementsMet",
+                        "before": 0,
+                        "after": 0,
+                        "delta": 0
+                      },
+                      {
+                        "key": "MovementSpeed",
+                        "before": 131,
+                        "after": 131,
+                        "delta": 0,
+                        "percent": 0
+                      },
+                      {
+                        "key": "FireResist",
+                        "before": 75,
+                        "after": 72,
+                        "delta": -3,
+                        "percent": -4
+                      },
+                      {
+                        "key": "FireResistTotal",
+                        "before": 88,
+                        "after": 72,
+                        "delta": -16,
+                        "percent": -18.181818181818183
+                      },
+                      {
+                        "key": "MissingFireResist",
+                        "before": 0,
+                        "after": 3,
+                        "delta": 3
+                      },
+                      {
+                        "key": "MissingColdResist",
+                        "before": 0,
+                        "after": 24,
+                        "delta": 24
+                      },
+                      {
+                        "key": "MissingLightningResist",
+                        "before": 0,
+                        "after": 42,
+                        "delta": 42
+                      },
+                      {
+                        "key": "MissingChaosResist",
+                        "before": 31,
+                        "after": 31,
+                        "delta": 0,
+                        "percent": 0
+                      },
+                      {
+                        "key": "ColdResist",
+                        "before": 75,
+                        "after": 51,
+                        "delta": -24,
+                        "percent": -32
+                      },
+                      {
+                        "key": "LightningResist",
+                        "before": 75,
+                        "after": 33,
+                        "delta": -42,
+                        "percent": -56.00000000000001
+                      },
+                      {
+                        "key": "ChaosResist",
+                        "before": 44,
+                        "after": 44,
+                        "delta": 0,
+                        "percent": 0
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "missing": []
+          }
+        ]
+      }
+    ],
+    "requests": 3,
+    "variant": "after",
+    "seconds": 41,
+    "calls": [
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "update_goal",
+            "arguments": "{\"requirements\":[\"分别摘掉试算\",\"比较三抗、有效生命和伤害的变化\",\"保留哪枚更稳？\",\"缺数据别猜。\"],\"checks\":[\"evaluate_equipment_removal\"]}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "evaluate_equipment_removal",
+            "arguments": "{\"slots\":[\"Ring 1\",\"Ring 2\"]}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ]
+      }
+    ],
+    "status": "answered",
+    "answer": "试算基准：Firestorm，COMBAT，伤害 11,704.79。\n\n- 摘掉 Ring 1「Carrion Spiral」＝保留 Ring 2「Tempest Circle」\n  - 火抗：75% → 60%（-15）\n  - 冰抗：75% → 57%（-18）\n  - 雷抗：75% → 75%（不变）\n  - 有效生命：5031.04 → 4083.96（-947.07，-18.82%）\n  - 伤害：11,704.79 → 11,704.79（不变）\n\n- 摘掉 Ring 2「Tempest Circle」＝保留 Ring 1「Carrion Spiral」\n  - 火抗：75% → 72%（-3）\n  - 冰抗：75% → 51%（-24）\n  - 雷抗：75% → 33%（-42）\n  - 有效生命：5031.04 → 3732.83（-1298.21，-25.80%）\n  - 伤害：11,704.79 → 11,704.79（不变）\n\n结论：保留 Ring 2「Tempest Circle」更稳。它被保留时有效生命多约 351.14，且雷抗高 42%、冰抗高 6%；两种方案伤害完全相同。注意两种摘戒后的抗性都出现缺口，Ring 2 方案的缺口整体更小。",
+    "trace": {
+      "plan": [
+        "evaluate_equipment_removal"
+      ],
+      "attempts": [
+        {
+          "tool": "update_goal",
+          "ok": true
+        },
+        {
+          "tool": "evaluate_equipment_removal",
+          "ok": true
+        }
+      ],
+      "pending": [],
+      "revised": false
+    }
+  },
+  {
+    "text": "找出当前武器组里实测伤害最高的技能组，对比普通战斗和打首领时的输出。再试着逐颗移除辅助，看哪颗最不能拆，给出伤害和耗蓝依据。",
+    "events": [
+      {
+        "checks": [
+          "resolve_damage_basis",
+          "get_skill_breakdown",
+          "compare_supports"
+        ],
+        "pending": [
+          "resolve_damage_basis",
+          "get_skill_breakdown",
+          "compare_supports"
+        ],
+        "requirements": [
+          "当前武器组里实测伤害最高的技能组",
+          "对比普通战斗和打首领时的输出",
+          "逐颗移除辅助",
+          "给出伤害和耗蓝依据"
+        ]
+      },
+      {
+        "loaded": [
+          "damage",
+          "supports"
+        ],
+        "available": [
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query",
+          "optimize_build"
+        ]
+      },
+      {
+        "source": "PoB2",
+        "fullDps": null,
+        "fullDpsAvailable": false,
+        "allDps": 20832.561819922,
+        "matchingCount": 14,
+        "skills": [
+          {
+            "activeSkillIndex": 1,
+            "count": 1,
+            "dps": 7608.1135,
+            "groupId": "xml:1:7",
+            "hidden": false,
+            "kind": "main",
+            "name": "Firestorm",
+            "parentSkillName": "Firestorm",
+            "runtimeGroupIndex": 7,
+            "skillId": "FirestormPlayer",
+            "skillType": "spell",
+            "displayName": "Firestorm",
+            "parentDisplayName": "Firestorm",
+            "includedInFullDps": false
+          },
+          {
+            "activeSkillIndex": 1,
+            "count": 1,
+            "dps": 3428.0829712768,
+            "groupId": "xml:1:10",
+            "hidden": false,
+            "kind": "main",
+            "name": "Spark",
+            "parentSkillName": "Spark",
+            "runtimeGroupIndex": 10,
+            "skillId": "SparkPlayer",
+            "skillType": "spell",
+            "displayName": "Spark",
+            "parentDisplayName": "Spark",
+            "includedInFullDps": false
+          },
+          {
+            "activeSkillIndex": 1,
+            "count": 1,
+            "dps": 2258.857959375,
+            "groupId": "xml:1:15",
+            "hidden": false,
+            "kind": "main",
+            "name": "Orb of Storms",
+            "parentSkillName": "Orb of Storms",
+            "runtimeGroupIndex": 15,
+            "skillId": "OrbOfStormsPlayer",
+            "skillType": "spell",
+            "displayName": "Orb of Storms",
+            "parentDisplayName": "Orb of Storms",
+            "includedInFullDps": false
+          },
+          {
+            "activeSkillIndex": 1,
+            "count": 1,
+            "dps": 1887.9950749071,
+            "groupId": "xml:1:5",
+            "hidden": false,
+            "kind": "main",
+            "name": "Power Siphon",
+            "parentSkillName": "Power Siphon",
+            "runtimeGroupIndex": 5,
+            "skillId": "PowerSiphonPlayer",
+            "skillType": "spell",
+            "displayName": "Power Siphon",
+            "parentDisplayName": "Power Siphon",
+            "includedInFullDps": false
+          },
+          {
+            "activeSkillIndex": 4,
+            "count": 1,
+            "dps": 1638.6424107143,
+            "groupId": "xml:1:1",
+            "hidden": true,
+            "kind": "trigger",
+            "name": "Living Bolt (Spell)",
+            "parentSkillId": "SupportLivingLightningPlayerTwo",
+            "parentSkillName": "Living Lightning II",
+            "runtimeGroupIndex": 1,
+            "skillId": "LivingLightningZapSpellTwo",
+            "skillType": "spell",
+            "displayName": "Living Bolt (Spell)",
+            "parentDisplayName": "Living Lightning II",
+            "includedInFullDps": false
+          },
+          {
+            "activeSkillIndex": 1,
+            "count": 1,
+            "dps": 1478.9746830749,
+            "groupId": "xml:1:2",
+            "hidden": false,
+            "kind": "main",
+            "name": "Power Siphon",
+            "parentSkillName": "Power Siphon",
+            "runtimeGroupIndex": 2,
+            "skillId": "PowerSiphonPlayer",
+            "skillType": "spell",
+            "displayName": "Power Siphon",
+            "parentDisplayName": "Power Siphon",
+            "includedInFullDps": false
+          },
+          {
+            "activeSkillIndex": 1,
+            "count": 1,
+            "dps": 1078.7685606061,
+            "groupId": "xml:1:14",
+            "hidden": false,
+            "kind": "main",
+            "name": "Frost Bomb",
+            "parentSkillName": "Frost Bomb",
+            "runtimeGroupIndex": 14,
+            "skillId": "FrostBombPlayer",
+            "skillType": "spell",
+            "displayName": "Frost Bomb",
+            "parentDisplayName": "Frost Bomb",
+            "includedInFullDps": false
+          },
+          {
+            "count": 1,
+            "dps": 1041.6280909961,
+            "hidden": false,
+            "kind": "main",
+            "name": "Full Culling DPS",
+            "skillType": "other",
+            "displayName": "Full Culling DPS",
+            "includedInFullDps": false
+          },
+          {
+            "count": 1,
+            "dps": 333.49873803885,
+            "hidden": false,
+            "kind": "dot",
+            "name": "Best Ignite DPS",
+            "skillType": "other",
+            "displayName": "Best Ignite DPS",
+            "includedInFullDps": false
+          },
+          {
+            "activeSkillIndex": 3,
+            "count": 1,
+            "dps": 56.93820658299,
+            "groupId": "xml:1:11",
+            "hidden": false,
+            "kind": "trigger",
+            "name": "Comet",
+            "parentSkillName": "Comet",
+            "runtimeGroupIndex": 11,
+            "skillId": "CometPlayer",
+            "skillType": "spell",
+            "trigger": "Cast on Critical",
+            "displayName": "Comet",
+            "parentDisplayName": "Comet",
+            "includedInFullDps": false
+          },
+          {
+            "activeSkillIndex": 3,
+            "count": 1,
+            "dps": 14.074393392857,
+            "groupId": "xml:1:1",
+            "hidden": true,
+            "kind": "trigger",
+            "name": "Living Bolt (Attack)",
+            "parentSkillId": "SupportLivingLightningPlayerTwo",
+            "parentSkillName": "Living Lightning II",
+            "runtimeGroupIndex": 1,
+            "skillId": "LivingLightningZapAttackTwo",
+            "skillType": "attack",
+            "displayName": "Living Bolt (Attack)",
+            "parentDisplayName": "Living Lightning II",
+            "includedInFullDps": false
+          },
+          {
+            "activeSkillIndex": 3,
+            "count": 1,
+            "dps": 3.8884788322459,
+            "groupId": "xml:1:8",
+            "hidden": false,
+            "kind": "trigger",
+            "name": "Arc",
+            "parentSkillName": "Arc",
+            "runtimeGroupIndex": 8,
+            "skillId": "ArcPlayer",
+            "skillType": "spell",
+            "trigger": "Cast on Elemental Ailment",
+            "displayName": "Arc",
+            "parentDisplayName": "Arc",
+            "includedInFullDps": false
+          },
+          {
+            "activeSkillIndex": 4,
+            "count": 1,
+            "dps": 1.6452276299879,
+            "groupId": "xml:1:8",
+            "hidden": false,
+            "kind": "trigger",
+            "name": "Ice Nova",
+            "parentSkillName": "Ice Nova",
+            "runtimeGroupIndex": 8,
+            "skillId": "IceNovaPlayer",
+            "skillType": "spell",
+            "trigger": "Cast on Elemental Ailment",
+            "displayName": "Ice Nova",
+            "parentDisplayName": "Ice Nova",
+            "includedInFullDps": false
+          },
+          {
+            "activeSkillIndex": 2,
+            "count": 1,
+            "dps": 1.4535244951031,
+            "groupId": "xml:1:11",
+            "hidden": false,
+            "kind": "trigger",
+            "name": "Living Bomb",
+            "parentSkillName": "Living Bomb",
+            "runtimeGroupIndex": 11,
+            "skillId": "LivingBombPlayer",
+            "skillType": "spell",
+            "trigger": "Cast on Critical",
+            "displayName": "Living Bomb",
+            "parentDisplayName": "Living Bomb",
+            "includedInFullDps": false
+          }
+        ]
+      },
+      {
+        "status": "trial",
+        "basisHandle": "basis-1",
+        "autoBasis": {
+          "groupId": "xml:1:7",
+          "name": "Firestorm",
+          "source": "trial",
+          "dps": 11704.79,
+          "mode": "COMBAT"
+        },
+        "groupId": "xml:1:7",
+        "mode": "COMBAT",
+        "weaponSet": 1,
+        "objective": "SkillDPS",
+        "parent": "base",
+        "choices": [
+          {
+            "id": "xml:1:1",
+            "label": "Elemental Storm",
+            "full": false
+          },
+          {
+            "id": "xml:1:2",
+            "label": "Power Siphon",
+            "full": false
+          },
+          {
+            "id": "xml:1:3",
+            "label": "Pinnacle of Power",
+            "full": false
+          },
+          {
+            "id": "xml:1:4",
+            "label": "Purity of Fire",
+            "full": false
+          },
+          {
+            "id": "xml:1:5",
+            "label": "Power Siphon",
+            "full": false
+          },
+          {
+            "id": "xml:1:6",
+            "label": "Pinnacle of Power",
+            "full": false
+          },
+          {
+            "id": "xml:1:7",
+            "label": "Firestorm",
+            "full": false
+          },
+          {
+            "id": "xml:1:8",
+            "label": "Cast on Elemental Ailment",
+            "full": false
+          },
+          {
+            "id": "xml:1:9",
+            "label": "Trinity",
+            "full": false
+          },
+          {
+            "id": "xml:1:10",
+            "label": "Spark",
+            "full": false
+          },
+          {
+            "id": "xml:1:11",
+            "label": "Cast on Critical",
+            "full": false
+          },
+          {
+            "id": "xml:1:12",
+            "label": "Charge Regulation",
+            "full": false
+          },
+          {
+            "id": "xml:1:13",
+            "label": "Siphon Elements",
+            "full": false
+          },
+          {
+            "id": "xml:1:14",
+            "label": "Frost Bomb",
+            "full": false
+          },
+          {
+            "id": "xml:1:15",
+            "label": "Orb of Storms",
+            "full": false
+          },
+          {
+            "id": "xml:1:16",
+            "label": "Mana Remnants",
+            "full": false
+          },
+          {
+            "id": "xml:1:17",
+            "label": "Elemental Storm",
+            "full": false
+          }
+        ],
+        "values": {
+          "TotalEHP": 5031.0363050521,
+          "Life": 1293,
+          "EnergyShield": 972,
+          "Mana": 1530,
+          "Armour": 873,
+          "Evasion": 1107,
+          "FireResist": 75,
+          "ColdResist": 75,
+          "LightningResist": 75,
+          "ChaosResist": 44,
+          "FullDPS": null,
+          "SkillDPS": 11704.79
+        },
+        "actor": "player",
+        "source": "skill",
+        "contributors": []
+      },
+      {
+        "group": "xml:1:7",
+        "text": "Firestorm · xml:1:7 · 有效伤害模式 EFFECTIVE，仅切换 enemyIsBoss，沿用该组原连法。首领设置会改变敌方条件，未拆分各项因素。\n非首领 · DPS 15216.2（0.0%） · 每秒耗蓝 145.5 / 回复 74.7 · 净值 -70.8\n普通首领 · DPS 9949.1（-34.6%） · 每秒耗蓝 145.5 / 回复 74.7 · 净值 -70.8\n仅为该技能的持续使用估算，未计其他技能并发、受击和药剂，不能保证不断蓝。"
+      },
+      {
+        "group": "xml:1:7",
+        "text": "Firestorm · xml:1:7 · 战斗模式 COMBAT，逐个移除已装辅助并复算，保留原构筑。\n当前连法 · DPS 11704.8（0.0%） · 每秒耗蓝 145.5 / 回复 74.7 · 净值 -70.8\n去掉 Zarokh's Refrain · DPS 11704.8（0.0%） · 每秒耗蓝 461.6 / 回复 74.7 · 净值 -386.9\n去掉 Morgana's Tempest · DPS 11704.8（0.0%） · 每秒耗蓝 145.5 / 回复 74.7 · 净值 -70.8\n去掉 Rising Tempest · DPS 11704.8（0.0%） · 每秒耗蓝 121.4 / 回复 74.7 · 净值 -46.7\n去掉 Concentrated Area · DPS 9000.8（-23.1%） · 每秒耗蓝 145.5 / 回复 74.7 · 净值 -70.8\n去掉 Prolonged Duration II · DPS 11704.8（0.0%） · 每秒耗蓝 121.4 / 回复 74.7 · 净值 -46.7\n仅为该技能的持续使用估算，未计其他技能并发、受击和药剂，不能保证不断蓝。"
+      }
+    ],
+    "requests": 5,
+    "variant": "after",
+    "seconds": 83,
+    "calls": [
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "update_goal",
+            "arguments": "{\"checks\":[\"resolve_damage_basis\",\"get_skill_breakdown\",\"compare_supports\"],\"requirements\":[\"当前武器组里实测伤害最高的技能组\",\"对比普通战斗和打首领时的输出\",\"逐颗移除辅助\",\"给出伤害和耗蓝依据\"]}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "activate_skills",
+            "arguments": "{\"domains\":[\"damage\",\"supports\"]}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "optimize_build",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "get_skill_breakdown",
+            "arguments": "{}"
+          },
+          {
+            "name": "resolve_damage_basis",
+            "arguments": "{\"scope\": \"highest\"}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "optimize_build",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "compare_supports",
+            "arguments": "{\"groupId\": \"xml:1:7\", \"experiment\": \"boss\"}"
+          },
+          {
+            "name": "compare_supports",
+            "arguments": "{\"groupId\": \"xml:1:7\", \"experiment\": \"remove_each\"}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "optimize_build",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ]
+      }
+    ],
+    "status": "answered",
+    "answer": "结论：当前武器组 1 中，实测伤害最高的是 Firestorm 技能组。\n\n- 技能列表快照：Firestorm 7608.1 DPS，为列表最高。\n- 独立 COMBAT 实测基准：Firestorm 11704.8 DPS。\n- Full DPS 当前不可用，因此不把其他技能相加。\n\n普通战斗 vs 首领：\n\n- 非首领：15216.2 DPS\n- 普通首领：9949.1 DPS\n- 首领条件下少 5267.1 DPS，约低 34.6%\n- 两种模式都使用同一套 Firestorm 辅助和装备；差异来自首领敌人条件。\n\n逐颗移除辅助（COMBAT）：\n\n- 当前连法：11704.8 DPS；耗蓝 145.5/秒，回复 74.7/秒，净值 -70.8/秒\n- 移除 Concentrated Area：9000.8 DPS，下降 23.1%；耗蓝仍为 145.5/秒  \n  → 伤害上最不能拆，建议保留。\n- 移除 Zarokh's Refrain：11704.8 DPS，无伤害变化；耗蓝升至 461.6/秒，净值 -386.9/秒  \n  → 伤害不依赖它，但它对耗蓝最关键，拆掉后资源压力最大。\n- 移除 Rising Tempest：11704.8 DPS，无伤害变化；耗蓝降至 121.4/秒，净值 -46.7/秒\n- 移除 Prolonged Duration II：11704.8 DPS，无伤害变化；耗蓝降至 121.4/秒，净值 -46.7/秒\n- 移除 Morgana's Tempest：11704.8 DPS，无伤害变化；耗蓝和回复不变\n\n最终建议：\n\n1. 优先保留 Concentrated Area，它是唯一造成明确伤害损失的辅助。\n2. 若经常缺蓝，优先保留 Zarokh's Refrain。\n3. 若必须腾出辅助位，Rising Tempest 或 Prolonged Duration II 的移除代价最小，并能降低耗蓝。\n4. 以上耗蓝是 Firestorm 单技能持续使用估算，不包含其他技能并发、受击或药剂。",
+    "trace": {
+      "plan": [
+        "resolve_damage_basis",
+        "get_skill_breakdown",
+        "compare_supports"
+      ],
+      "attempts": [
+        {
+          "tool": "update_goal",
+          "ok": true
+        },
+        {
+          "tool": "get_skill_breakdown",
+          "ok": true
+        },
+        {
+          "tool": "resolve_damage_basis",
+          "ok": true
+        },
+        {
+          "tool": "compare_supports",
+          "ok": true
+        },
+        {
+          "tool": "compare_supports",
+          "ok": true
+        }
+      ],
+      "pending": [],
+      "revised": false
+    }
+  },
+  {
+    "text": "我有5个普通天赋点，不洗点也不换装。给我一条偏伤害、一条偏生存的路线，比较两条路线的同一技能DPS和有效生命。伤害不能比当前低，你会选哪条？",
+    "events": [
+      {
+        "checks": [
+          "plan_passives",
+          "compare_plan_revisions",
+          "resolve_damage_basis"
+        ],
+        "pending": [
+          "plan_passives",
+          "compare_plan_revisions",
+          "resolve_damage_basis"
+        ],
+        "requirements": [
+          "5个普通天赋点",
+          "不洗点也不换装",
+          "一条偏伤害、一条偏生存",
+          "比较两条路线的同一技能DPS和有效生命",
+          "伤害不能比当前低",
+          "你会选哪条"
+        ]
+      },
+      {
+        "loaded": [
+          "damage",
+          "passives",
+          "optimization"
+        ],
+        "available": [
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query",
+          "preview_plan_revision",
+          "compare_plan_revisions",
+          "optimize_build",
+          "simulate_build_plan",
+          "export_build_code"
+        ]
+      },
+      {
+        "status": "trial",
+        "basisHandle": "basis-1",
+        "autoBasis": {
+          "groupId": "xml:1:7",
+          "name": "Firestorm",
+          "source": "trial",
+          "dps": 11704.79,
+          "mode": "COMBAT"
+        },
+        "groupId": "xml:1:7",
+        "mode": "COMBAT",
+        "weaponSet": 1,
+        "objective": "SkillDPS",
+        "parent": "base",
+        "choices": [
+          {
+            "id": "xml:1:1",
+            "label": "Elemental Storm",
+            "full": false
+          },
+          {
+            "id": "xml:1:2",
+            "label": "Power Siphon",
+            "full": false
+          },
+          {
+            "id": "xml:1:3",
+            "label": "Pinnacle of Power",
+            "full": false
+          },
+          {
+            "id": "xml:1:4",
+            "label": "Purity of Fire",
+            "full": false
+          },
+          {
+            "id": "xml:1:5",
+            "label": "Power Siphon",
+            "full": false
+          },
+          {
+            "id": "xml:1:6",
+            "label": "Pinnacle of Power",
+            "full": false
+          },
+          {
+            "id": "xml:1:7",
+            "label": "Firestorm",
+            "full": false
+          },
+          {
+            "id": "xml:1:8",
+            "label": "Cast on Elemental Ailment",
+            "full": false
+          },
+          {
+            "id": "xml:1:9",
+            "label": "Trinity",
+            "full": false
+          },
+          {
+            "id": "xml:1:10",
+            "label": "Spark",
+            "full": false
+          },
+          {
+            "id": "xml:1:11",
+            "label": "Cast on Critical",
+            "full": false
+          },
+          {
+            "id": "xml:1:12",
+            "label": "Charge Regulation",
+            "full": false
+          },
+          {
+            "id": "xml:1:13",
+            "label": "Siphon Elements",
+            "full": false
+          },
+          {
+            "id": "xml:1:14",
+            "label": "Frost Bomb",
+            "full": false
+          },
+          {
+            "id": "xml:1:15",
+            "label": "Orb of Storms",
+            "full": false
+          },
+          {
+            "id": "xml:1:16",
+            "label": "Mana Remnants",
+            "full": false
+          },
+          {
+            "id": "xml:1:17",
+            "label": "Elemental Storm",
+            "full": false
+          }
+        ],
+        "values": {
+          "TotalEHP": 5031.0363050521,
+          "Life": 1293,
+          "EnergyShield": 972,
+          "Mana": 1530,
+          "Armour": 873,
+          "Evasion": 1107,
+          "FireResist": 75,
+          "ColdResist": 75,
+          "LightningResist": 75,
+          "ChaosResist": 44,
+          "FullDPS": null,
+          "SkillDPS": 11704.79
+        },
+        "actor": "player",
+        "source": "skill",
+        "contributors": []
+      },
+      {
+        "basis": {
+          "groupId": "xml:1:7",
+          "name": "Firestorm",
+          "source": "selected",
+          "dps": 11704.79,
+          "mode": "COMBAT"
+        },
+        "routes": [
+          {
+            "objective": "SkillDPS",
+            "base": {
+              "TotalEHP": 5031.0363050521,
+              "Life": 1293,
+              "EnergyShield": 972,
+              "Mana": 1530,
+              "Armour": 873,
+              "Evasion": 1107,
+              "FireResist": 75,
+              "ColdResist": 75,
+              "LightningResist": 75,
+              "ChaosResist": 44,
+              "FullDPS": null,
+              "SkillDPS": 11704.79
+            },
+            "tested": 10,
+            "plan": {
+              "handle": "revision-1",
+              "target": "51184",
+              "pointsUsed": {
+                "budget": 5,
+                "spent": 5,
+                "refunded": 0,
+                "remaining": 0
+              },
+              "nodes": [
+                {
+                  "id": "4739",
+                  "name": "Spell Damage",
+                  "stats": [
+                    "10% increased Spell Damage"
+                  ]
+                },
+                {
+                  "id": "18845",
+                  "name": "Spell Damage",
+                  "stats": [
+                    "10% increased Spell Damage"
+                  ]
+                },
+                {
+                  "id": "55807",
+                  "name": "Mana Regeneration",
+                  "stats": [
+                    "10% increased Mana Regeneration Rate"
+                  ]
+                },
+                {
+                  "id": "6686",
+                  "name": "Mana Regeneration",
+                  "stats": [
+                    "10% increased Mana Regeneration Rate"
+                  ]
+                },
+                {
+                  "id": "51184",
+                  "name": "Raw Power",
+                  "stats": [
+                    "20% increased Spell Damage",
+                    "+10 to Intelligence"
+                  ]
+                }
+              ],
+              "groupId": "xml:1:7",
+              "path": [
+                "4739",
+                "18845",
+                "55807",
+                "6686",
+                "51184"
+              ],
+              "refunds": [],
+              "score": 4684.454999999998,
+              "values": {
+                "TotalEHP": 5031.0363050521,
+                "Life": 1293,
+                "EnergyShield": 972,
+                "Mana": 1557,
+                "Armour": 873,
+                "Evasion": 1107,
+                "FireResist": 75,
+                "ColdResist": 75,
+                "LightningResist": 75,
+                "ChaosResist": 44,
+                "FullDPS": null,
+                "SkillDPS": 16389.245
+              }
+            }
+          },
+          {
+            "objective": "TotalEHP",
+            "error": "basis_mismatch"
+          }
+        ],
+        "partial": true
+      },
+      {
+        "error": "basis_mismatch",
+        "required": [
+          "budget"
+        ],
+        "fields": [
+          "basisHandle",
+          "targets",
+          "locked",
+          "exclude",
+          "objective",
+          "groupId",
+          "parentHandle",
+          "scope",
+          "minimum",
+          "budget",
+          "allocation",
+          "refunds",
+          "objectives",
+          "preserve"
+        ],
+        "hint": "Correct the failed input or use another available operation. Preserve all explicit user constraints. Do not repeat an identical failure."
+      },
+      {
+        "plans": [
+          {
+            "handle": "revision-4",
+            "target": "15408",
+            "pointsUsed": {
+              "budget": 5,
+              "spent": 4,
+              "refunded": 0,
+              "remaining": 1
+            },
+            "nodes": [
+              {
+                "id": "44871",
+                "name": "Energy Shield",
+                "stats": [
+                  "+10 to maximum Energy Shield"
+                ]
+              },
+              {
+                "id": "30346",
+                "name": "Energy Shield",
+                "stats": [
+                  "+10 to maximum Energy Shield"
+                ]
+              },
+              {
+                "id": "34006",
+                "name": "Energy Shield",
+                "stats": [
+                  "15% increased maximum Energy Shield"
+                ]
+              },
+              {
+                "id": "15408",
+                "name": "Energy Shield",
+                "stats": [
+                  "15% increased maximum Energy Shield"
+                ]
+              }
+            ],
+            "groupId": "xml:1:7",
+            "path": [
+              "44871",
+              "30346",
+              "34006",
+              "15408"
+            ],
+            "refunds": [],
+            "score": 781.9674042364004,
+            "values": {
+              "TotalEHP": 5813.0037092885,
+              "Life": 1293,
+              "EnergyShield": 1290,
+              "Mana": 1530,
+              "Armour": 873,
+              "Evasion": 1107,
+              "FireResist": 75,
+              "ColdResist": 75,
+              "LightningResist": 75,
+              "ChaosResist": 44,
+              "FullDPS": null,
+              "SkillDPS": 11704.79
+            }
+          },
+          {
+            "handle": "revision-5",
+            "target": "2254",
+            "pointsUsed": {
+              "budget": 5,
+              "spent": 5,
+              "refunded": 0,
+              "remaining": 0
+            },
+            "nodes": [
+              {
+                "id": "44871",
+                "name": "Energy Shield",
+                "stats": [
+                  "+10 to maximum Energy Shield"
+                ]
+              },
+              {
+                "id": "56216",
+                "name": "Attribute",
+                "stats": [
+                  "+5 to any Attribute"
+                ]
+              },
+              {
+                "id": "9485",
+                "name": "Attribute",
+                "stats": [
+                  "+5 to any Attribute"
+                ]
+              },
+              {
+                "id": "60685",
+                "name": "Attribute",
+                "stats": [
+                  "+5 to any Attribute"
+                ]
+              },
+              {
+                "id": "2254",
+                "name": "Pure Energy",
+                "stats": [
+                  "30% increased maximum Energy Shield",
+                  "+10 to Intelligence"
+                ]
+              }
+            ],
+            "groupId": "xml:1:7",
+            "path": [
+              "44871",
+              "56216",
+              "9485",
+              "60685",
+              "2254"
+            ],
+            "refunds": [],
+            "score": 750.0001833084998,
+            "values": {
+              "TotalEHP": 5781.0364883606,
+              "Life": 1293,
+              "EnergyShield": 1277,
+              "Mana": 1557,
+              "Armour": 873,
+              "Evasion": 1107,
+              "FireResist": 75,
+              "ColdResist": 75,
+              "LightningResist": 75,
+              "ChaosResist": 44,
+              "FullDPS": null,
+              "SkillDPS": 11704.79
+            }
+          },
+          {
+            "handle": "revision-6",
+            "target": "34006",
+            "pointsUsed": {
+              "budget": 5,
+              "spent": 3,
+              "refunded": 0,
+              "remaining": 2
+            },
+            "nodes": [
+              {
+                "id": "44871",
+                "name": "Energy Shield",
+                "stats": [
+                  "+10 to maximum Energy Shield"
+                ]
+              },
+              {
+                "id": "30346",
+                "name": "Energy Shield",
+                "stats": [
+                  "+10 to maximum Energy Shield"
+                ]
+              },
+              {
+                "id": "34006",
+                "name": "Energy Shield",
+                "stats": [
+                  "15% increased maximum Energy Shield"
+                ]
+              }
+            ],
+            "groupId": "xml:1:7",
+            "path": [
+              "44871",
+              "30346",
+              "34006"
+            ],
+            "refunds": [],
+            "score": 415.57387206279964,
+            "values": {
+              "TotalEHP": 5446.6101771149,
+              "Life": 1293,
+              "EnergyShield": 1141,
+              "Mana": 1530,
+              "Armour": 873,
+              "Evasion": 1107,
+              "FireResist": 75,
+              "ColdResist": 75,
+              "LightningResist": 75,
+              "ChaosResist": 44,
+              "FullDPS": null,
+              "SkillDPS": 11704.79
+            }
+          }
+        ],
+        "reachable": 24,
+        "tested": 20,
+        "valid": 20,
+        "stopReason": "budget",
+        "objective": "TotalEHP",
+        "base": {
+          "TotalEHP": 5031.0363050521,
+          "Life": 1293,
+          "EnergyShield": 972,
+          "Mana": 1530,
+          "Armour": 873,
+          "Evasion": 1107,
+          "FireResist": 75,
+          "ColdResist": 75,
+          "LightningResist": 75,
+          "ChaosResist": 44,
+          "FullDPS": null,
+          "SkillDPS": 11704.79
+        }
+      },
+      {
+        "result": [
+          {
+            "id": "revision-1",
+            "changes": [
+              {
+                "key": "TotalEHP",
+                "before": 5031.0363050521,
+                "after": 5031.0363050521,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "absolute"
+              },
+              {
+                "key": "Life",
+                "before": 1293,
+                "after": 1293,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "absolute"
+              },
+              {
+                "key": "EnergyShield",
+                "before": 972,
+                "after": 972,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "absolute"
+              },
+              {
+                "key": "Mana",
+                "before": 1530,
+                "after": 1557,
+                "delta": 27,
+                "relativePercent": 1.7647058823529411,
+                "unit": "absolute"
+              },
+              {
+                "key": "Armour",
+                "before": 873,
+                "after": 873,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "absolute"
+              },
+              {
+                "key": "Evasion",
+                "before": 1107,
+                "after": 1107,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "absolute"
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "percentage-points"
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "percentage-points"
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "percentage-points"
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 44,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "percentage-points"
+              },
+              {
+                "key": "FullDPS",
+                "before": null,
+                "after": null,
+                "delta": null,
+                "relativePercent": null,
+                "unit": "absolute"
+              },
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 16389.245,
+                "delta": 4684.454999999998,
+                "relativePercent": 40.02169197396962,
+                "unit": "absolute"
+              }
+            ]
+          },
+          {
+            "id": "revision-4",
+            "changes": [
+              {
+                "key": "TotalEHP",
+                "before": 5031.0363050521,
+                "after": 5813.0037092885,
+                "delta": 781.9674042364004,
+                "relativePercent": 15.542869437279933,
+                "unit": "absolute"
+              },
+              {
+                "key": "Life",
+                "before": 1293,
+                "after": 1293,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "absolute"
+              },
+              {
+                "key": "EnergyShield",
+                "before": 972,
+                "after": 1290,
+                "delta": 318,
+                "relativePercent": 32.71604938271605,
+                "unit": "absolute"
+              },
+              {
+                "key": "Mana",
+                "before": 1530,
+                "after": 1530,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "absolute"
+              },
+              {
+                "key": "Armour",
+                "before": 873,
+                "after": 873,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "absolute"
+              },
+              {
+                "key": "Evasion",
+                "before": 1107,
+                "after": 1107,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "absolute"
+              },
+              {
+                "key": "FireResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "percentage-points"
+              },
+              {
+                "key": "ColdResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "percentage-points"
+              },
+              {
+                "key": "LightningResist",
+                "before": 75,
+                "after": 75,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "percentage-points"
+              },
+              {
+                "key": "ChaosResist",
+                "before": 44,
+                "after": 44,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "percentage-points"
+              },
+              {
+                "key": "FullDPS",
+                "before": null,
+                "after": null,
+                "delta": null,
+                "relativePercent": null,
+                "unit": "absolute"
+              },
+              {
+                "key": "SkillDPS",
+                "before": 11704.79,
+                "after": 11704.79,
+                "delta": 0,
+                "relativePercent": 0,
+                "unit": "absolute"
+              }
+            ]
+          }
+        ],
+        "mode": "COMBAT"
+      }
+    ],
+    "requests": 8,
+    "variant": "after",
+    "seconds": 90,
+    "calls": [
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "update_goal",
+            "arguments": "{\"checks\":[\"plan_passives\",\"compare_plan_revisions\",\"resolve_damage_basis\"],\"requirements\":[\"5个普通天赋点\",\"不洗点也不换装\",\"一条偏伤害、一条偏生存\",\"比较两条路线的同一技能DPS和有效生命\",\"伤害不能比当前低\",\"你会选哪条\"]}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "activate_skills",
+            "arguments": "{\"domains\":[\"passives\",\"damage\",\"optimization\"]}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "export_build_code",
+          "optimize_build",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "preview_plan_revision",
+          "compare_plan_revisions",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "simulate_build_plan",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "resolve_damage_basis",
+            "arguments": "{\"scope\":\"single\"}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "export_build_code",
+          "optimize_build",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "preview_plan_revision",
+          "compare_plan_revisions",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "simulate_build_plan",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "plan_passives",
+            "arguments": "{\"allocation\":0,\"basisHandle\":\"basis-1\",\"budget\":5,\"objectives\":[\"SkillDPS\",\"TotalEHP\"],\"preserve\":\"SkillDPS\",\"scope\":\"all\",\"parentHandle\":\"base\"}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "export_build_code",
+          "optimize_build",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "preview_plan_revision",
+          "compare_plan_revisions",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "simulate_build_plan",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "plan_passives",
+            "arguments": "{\"allocation\":0,\"basisHandle\":\"basis-1\",\"budget\":5,\"objective\":\"TotalEHP\",\"minimum\":{\"SkillDPS\":11704.79},\"scope\":\"all\",\"parentHandle\":\"base\"}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "export_build_code",
+          "optimize_build",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "preview_plan_revision",
+          "compare_plan_revisions",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "simulate_build_plan",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "plan_passives",
+            "arguments": "{\"allocation\":0,\"budget\":5,\"objective\":\"TotalEHP\",\"minimum\":{\"SkillDPS\":11704.79},\"scope\":\"all\",\"parentHandle\":\"base\",\"groupId\":\"xml:1:7\"}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "export_build_code",
+          "optimize_build",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "preview_plan_revision",
+          "compare_plan_revisions",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "simulate_build_plan",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ],
+        "actions": [
+          {
+            "name": "compare_plan_revisions",
+            "arguments": "{\"baselineHandle\":\"base\",\"revisionHandles\":[\"revision-1\",\"revision-4\"],\"groupId\":\"xml:1:7\",\"mode\":\"COMBAT\"}"
+          }
+        ]
+      },
+      {
+        "available": [
+          "activate_skills",
+          "update_goal",
+          "design_build",
+          "probe_modifier",
+          "skill_explain_build",
+          "skill_check_build",
+          "compare_supports",
+          "export_build_code",
+          "optimize_build",
+          "resolve_damage_basis",
+          "evaluate_passive_path",
+          "plan_passives",
+          "plan_growth",
+          "plan_refunds",
+          "preview_plan_revision",
+          "compare_plan_revisions",
+          "get_build_summary",
+          "get_skill_breakdown",
+          "get_damage_structure",
+          "inspect_build_health",
+          "compare_combat_scenarios",
+          "compare_affix_investment",
+          "find_build_passive",
+          "inspect_equipped_item",
+          "list_build_gems",
+          "simulate_build_plan",
+          "evaluate_equipment_removal",
+          "prepare_trade_query"
+        ]
+      }
+    ],
+    "status": "answered",
+    "answer": "我会选偏伤害路线：火焰风暴 DPS 提高 40.02%，有效生命不变。如果你现在更缺容错，就选偏生存路线：有效生命提高 15.54%，伤害一分不掉，还能留 1 点。\n\n两条路线都不洗点、不换装，只用普通天赋点。PoB2 在同一战斗模式、武器组 1 下复算，以试算选出的火焰风暴（Firestorm）单技能 DPS 为基准。当前 DPS 为 11,704.79，有效生命为 5,031.04。\n\n- 偏伤害｜用 5 点，剩 0 点：法术伤害 ×2 → 魔力回复 ×2 → Raw Power。DPS 升至 16,389.25（+40.02%），有效生命仍为 5,031.04。\n- 偏生存｜用 4 点，剩 1 点：最大能量护盾 +10 ×2 → 最大能量护盾提高 15% ×2。DPS 仍为 11,704.79，有效生命升至 5,813.00（+15.54%）。实测有一条花满 5 点的生存路线，但有效生命反而更低，不必为了花完而花。\n\n伤害方向试算了 10 条路线，生存方向试算了 20 条；这是样本内的推荐。有效生命是当前战斗设定下的指标，不代表单次能扛的最大伤害。",
+    "trace": {
+      "plan": [
+        "plan_passives",
+        "compare_plan_revisions",
+        "resolve_damage_basis"
+      ],
+      "attempts": [
+        {
+          "tool": "update_goal",
+          "ok": true
+        },
+        {
+          "tool": "resolve_damage_basis",
+          "ok": true
+        },
+        {
+          "tool": "plan_passives",
+          "ok": false,
+          "error": "partial"
+        },
+        {
+          "tool": "plan_passives",
+          "ok": false,
+          "error": "basis_mismatch"
+        },
+        {
+          "tool": "plan_passives",
+          "ok": true
+        },
+        {
+          "tool": "compare_plan_revisions",
+          "ok": true
+        }
+      ],
+      "pending": [],
+      "revised": false
+    }
+  }
+]

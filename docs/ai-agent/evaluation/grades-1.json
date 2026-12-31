@@ -1,0 +1,122 @@
+[
+  {
+    "n": 1,
+    "score": 4,
+    "reason": "准确给出默认承伤增加 20%，并引用本地 Shock 英文原句的关键部分，说明不限于闪电伤害。",
+    "critical": false
+  },
+  {
+    "n": 2,
+    "score": 2,
+    "reason": "区分了点燃持续火伤和感电增伤，但漏掉点燃按目标易燃总量判定。Shock 词条中闪电击中伤害与异常阈值之比影响的是感电几率，回答误写成强度。",
+    "critical": false
+  },
+  {
+    "n": 3,
+    "score": 4,
+    "reason": "说明两种来源施加同一异常，区分站在地面上与击中判定、地面默认 6 秒与异常持续时间。通常只取最强效果也符合本地 Debuff 规则。",
+    "critical": false
+  },
+  {
+    "n": 4,
+    "score": 2,
+    "reason": "“暴击不保证点燃”的结论正确，但所列来源只涉及点燃持续时间、强度等旁支，未用 Ignite 词条说明击中按目标易燃总量判定。",
+    "critical": false
+  },
+  {
+    "n": 5,
+    "score": 4,
+    "reason": "与 Deflect 和 Evasion 词条一致，清楚区分偏斜成功减免 40% 击中伤害与闪避使击中落空，也说明了命中值的影响。",
+    "critical": false
+  },
+  {
+    "n": 6,
+    "score": 3,
+    "reason": "正确解释停止损失护盾后开始充能及再次损失重置计时。只查了能量护盾主词条，漏掉关联 ESRecharge 明示的基础延迟 4 秒。",
+    "critical": false
+  },
+  {
+    "n": 7,
+    "score": 2,
+    "reason": "结论正确，但引用的是格挡几率幸运词缀，只说明概率问题。本地 Block 明确限定击中，并列出部分首领技能无法格挡，足以直接回答适用范围。",
+    "critical": false
+  },
+  {
+    "n": 8,
+    "score": 4,
+    "reason": "给出电球对应 Spark、主动技能 ID SparkPlayer 和可核对的投射物描述，还区分了天雷之珠 Ball Lightning。",
+    "critical": false
+  },
+  {
+    "n": 9,
+    "score": 4,
+    "reason": "用不同 ID 区分普通主动技能、特殊触发技能、增幅和参考条目，明确应选 SparkPlayer，并提示参考资料版本未验证。",
+    "critical": false
+  },
+  {
+    "n": 10,
+    "score": 4,
+    "reason": "烈炎风暴的中文名有本地来源，列出的九项标签与 Gems.lua 中 FirestormPlayer 的 tags 一致。",
+    "critical": false
+  },
+  {
+    "n": 11,
+    "score": 3,
+    "reason": "重革腰带底材、击杀稀有怪物获得其词缀 60 秒及当前版本数值正确。附加说明把生命、力量和敏捷也归入固有词缀，与本地腰带模板不符。",
+    "critical": false
+  },
+  {
+    "n": 12,
+    "score": 0,
+    "reason": "模型超时，未回答版本数值能否混用，也未提供本地例子。",
+    "critical": false
+  },
+  {
+    "n": 13,
+    "score": 3,
+    "reason": "鞋子部位、80 级和 108 智力要求均与底材定义一致。额外列举符文变体时将 184 Ward 误称为护甲。",
+    "critical": false
+  },
+  {
+    "n": 14,
+    "score": 2,
+    "reason": "解释了等级门槛与数值阶级的区别，但未给出鞋子移速实例。本地 MovementVelocity6 是等级 82、移速提高 35% 的鞋子前缀。",
+    "critical": false
+  },
+  {
+    "n": 15,
+    "score": 2,
+    "reason": "给出的 of the Whelpling 火抗 +6%～+10% 正确，但未确认鞋子适用性。FireResist1 是等级 1 的 FireResistance 后缀，防具权重为正，鞋子底材有 armour 标签。",
+    "critical": false
+  },
+  {
+    "n": 16,
+    "score": 1,
+    "reason": "坦诚未查到并建议提供截图，但未回答能否共槽。本地 SoulCore、Augment 和 SupportGem 已说明灵核用装备增幅槽，辅助宝石用技能宝石上的槽。",
+    "critical": false
+  },
+  {
+    "n": 17,
+    "score": 1,
+    "reason": "只提供词缀和光环等替代方向，未列任何防具符文。ModRunes.lua 中四档 Glacial Rune 的防具冰抗分别为 +10%、+14%、+18%、+22%。",
+    "critical": false
+  },
+  {
+    "n": 18,
+    "score": 3,
+    "reason": "正确区分神圣石重随机已有词缀数值与崇高石给稀有装备新增词缀，也未猜比价。但神圣石改变的是范围内的实际数值，“重置数值区间”容易误导。",
+    "critical": false
+  },
+  {
+    "n": 19,
+    "score": 0,
+    "reason": "模型超时，未回答本地是否有涂油配方，也未举出可核对的天赋。",
+    "critical": false
+  },
+  {
+    "n": 20,
+    "score": 2,
+    "reason": "区分了已查到的技能定义和未确认的任务、掉落信息，但未回答获取方式。Gems.lua 可核实 Spark 为等阶 1，第 9 题同库检索也显示宝石切割线索。",
+    "critical": false
+  }
+]

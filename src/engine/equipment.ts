@@ -1,8 +1,8 @@
-import { hasClipboardRuneTag } from '@/engine/clipboardRunes'
+import { hasClipboardRuneTag } from './clipboardRunes.js'
 import { XMLParser } from 'fast-xml-parser'
-import { decodeCodeToXml } from '@/engine/buildCode'
-import type { PobBuildObject } from '@/engine/pobBuildObject'
-import type { EquipmentData, EquipmentItem, EquipmentModifier, EquipmentModifierGroup, EquipmentSet } from '@/types/equipment'
+import { decodeCodeToXml } from './buildCode.js'
+import type { PobBuildObject } from './pobBuildObject.js'
+import type { EquipmentData, EquipmentItem, EquipmentModifier, EquipmentModifierGroup, EquipmentSet } from '../types/equipment.js'
 
 function asArray<T>(value: T | T[] | undefined): T[] {
   if (value == null) return []

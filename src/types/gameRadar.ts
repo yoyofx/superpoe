@@ -27,6 +27,7 @@ export type GameRadarConnection =
 
 export type GameRadarStatus = GameRadarConnection & {
   overlaysEnabled: boolean
+  controllerCoopOverlayEnabled: boolean
   multiRoute: boolean
   showOutline: boolean
   outlineOpacity: number

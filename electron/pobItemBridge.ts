@@ -1,4 +1,5 @@
 import type { CanonicalEquipmentItem, CanonicalItemView, LibraryItemSnapshot, MarketRealm } from '../src/types/market.js'
+import { parseTierAnnotations, tierRanges } from './xiletradeItemParser.js'
 import type { PobLuaService } from './pobLuaService.js'
 import { XiletradeDataCatalog, XiletradeModifierMatcher, type XiletradeItemContextInput } from './xiletradeDataCatalog.js'
 
@@ -41,9 +42,7 @@ export class PobItemBridge {
       view.tradeCategory = context.tradeCategory
       view.modifiers = view.modifiers.map((modifier) => {
         const match = matcher.match(modifier.text, modifier.group, context)
-        const valueText = match?.canonicalText || modifier.text
-        const currentValue = [...valueText
-          .replace(/\s*\(\s*[-+]?\d+(?:\.\d+)?\s*-\s*[-+]?\d+(?:\.\d+)?\s*\)/g, '')
+        const currentValue = match?.tradeValue !== undefined ? match.tradeValue : [...parseTierAnnotations(modifier.text).text
           .matchAll(/[-+]?\d+(?:\.\d+)?/g)]
           .map((candidate) => Number(candidate[0]))
           .find(Number.isFinite)
@@ -92,6 +91,7 @@ export function normalizePobItemForLua(raw: string): string {
 }
 
 export function canonicalToLegacySnapshot(normalized: NormalizedPobItem, view: CanonicalItemView = normalized.view, realm?: MarketRealm): LibraryItemSnapshot {
+  const evidence = normalized.item.parseEvidence?.modifiers.slice() || []
   return {
     rarity: view.rarity,
     name: view.name,
@@ -110,6 +110,12 @@ export function canonicalToLegacySnapshot(normalized: NormalizedPobItem, view: C
     requirements: view.requirements,
     rawText: normalized.item.raw,
     modifiers: view.modifiers.map((modifier) => {
+      const evidenceIndex = evidence.findIndex((parsed) => parsed.group === modifier.group && (
+        parsed.canonicalText === modifier.text
+        || parsed.canonicalText?.split('\n').some((line) => line.trim() === modifier.text)
+        || (!parsed.canonicalText && parsed.original.displayText === modifier.text)
+      ))
+      const parsed = evidenceIndex < 0 ? undefined : evidence.splice(evidenceIndex, 1)[0]
       const queryStatId = modifier.tradeStatIds.length === 1 ? modifier.tradeStatIds[0] : undefined
       const [baseStatId, optionId] = queryStatId?.split('|') || []
       // ExtraSkill mods keep the granted level in the canonical text rather
@@ -117,18 +123,21 @@ export function canonicalToLegacySnapshot(normalized: NormalizedPobItem, view: C
       // so preserve that level for the price-check Min/Max controls.
       const grantedSkillLevel = modifier.text.match(/^Grants Skill:\s*Level\s+(\d+)/i)?.[1]
       const inferredTradeValue = modifier.tradeValue ?? (grantedSkillLevel ? Number(grantedSkillLevel) : undefined)
-      const valueMode = optionId ? 'fixed-option' : inferredTradeValue == null ? 'presence' : 'numeric'
+      const ranges = parsed?.tierRanges.length ? parsed.tierRanges : tierRanges(modifier.text)
+      const valueMode = optionId ? 'fixed-option' : inferredTradeValue != null || ranges.length || modifier.text.includes('#')
+        ? 'numeric' : 'presence'
       return {
         id: modifier.id,
         displayOrder: modifier.displayOrder,
         group: modifier.group,
         sourceTags: modifier.sourceTags,
+        ...(modifier.affixKind ? { affixKind: modifier.affixKind } : {}),
         ...(modifier.unsupported !== undefined ? { unsupported: modifier.unsupported } : {}),
-        original: { locale: 'en' as const, lines: [modifier.text], displayText: modifier.text },
+        original: parsed?.original ?? { locale: 'en' as const, lines: [modifier.text], displayText: modifier.text },
         localized: modifier.localized ? Object.fromEntries(Object.entries(modifier.localized).map(([locale, text]) => [locale, { lines: [text], displayText: text }])) : undefined,
         valueMode,
         currentValues: inferredTradeValue == null ? [] : [modifier.tradeValueNegated ? -inferredTradeValue : inferredTradeValue],
-        tierRanges: [],
+        tierRanges: ranges,
         tradeResolutions: realm ? [{
           realm,
           queryStatId,

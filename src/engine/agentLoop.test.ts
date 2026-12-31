@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { AgentService, parseAgentQuestion } from '../../electron/agent/agentService'
 import { AgentHistory } from '../../electron/agent/agentHistory'
-import { runAgentLoop } from '../../electron/agent/agentLoop'
+import { presentResponse, runAgentLoop } from '../../electron/agent/agentLoop'
 import { createOpenAiCompatibleProvider } from '../../electron/agent/modelProvider'
 import { extractMechanicDescription } from '../../electron/agent/poe2dbKnowledge'
 import { AGENT_SKILLS } from '../agent/core/skills/skillRegistry'
@@ -38,7 +38,80 @@ async function answerTurn(agent: AgentService, text: string, snapshot = build) {
   }, { interval: 10 })
 }
 
+it('fetches exact local keyword details before answering without a build',async()=>{
+  const ref={source:'pob' as const,kind:'keyword' as const,id:'Shock',version:'1_0'}
+  const readCatalog=vi.fn().mockResolvedValue({items:[{ref,title:'感电',summary:'effect'}]})
+  const complete=vi.fn()
+    .mockResolvedValueOnce(toolReply('a','search_entities',{query:'感电',kind:'keyword',limit:3}))
+    .mockResolvedValueOnce(toolReply('b','get_entity',{ref:'entity-1'}))
+    .mockResolvedValue(textReply('已核对本地条目'))
+  const result=await runAgentLoop({question:{text:'感电是什么？'},language:'zh-rCN',history:[],provider:{complete},calculate:vi.fn(),signal:new AbortController().signal,publishStage:()=>{},workflow:{readCatalog,realm:()=> 'global',listEquipment:()=>[]}})
+  expect(readCatalog.mock.calls.map(([q])=>q.op)).toEqual(['search','detail'])
+  expect(result.sources[0]?.entity?.id).toBe('Shock')
+})
+it('never renders text-only tool calls and only keeps bound metric tokens',()=>{
+  const reply='说明。 to=functions.get_damage_structure code\n{"skillId":"xml:1:7"} to=functions.get_build_summary code\n{}结果 [[metric:Life]]。'
+  expect(presentResponse(reply,[{metric:'Life'}])).toBe('说明。\n\n结果 [[metric:Life]]。')
+  expect(presentResponse('高约 [[metric:TotalEHP]]？\n差值 691.83',[])).toBe('差值 691.83')
+  expect(presentResponse('说明 to=functions.get_skill  (json)\n{"query":"x"}结论。\n错误 [[metric?]]',[])).toBe('说明\n结论。')
+  expect(presentResponse('直通json\n{}直通json\n{}结论',[])).toBe('结论')
+  expect(presentResponse('{"targets":[],"level":90}{}结论',[])).toBe('结论')
+  expect(presentResponse('(json_unknown)\n{}结论',[])).toBe('结论')
+  expect(presentResponse('说明\njson \n{"basis":"full","slotName":"Amulet","terms":[]}#+\n结论',[])).toBe('说明\n\n结论')
+  expect(presentResponse('<tool_call>{"id":0}</tool_call>',[])).toBe('')
+})
 describe('assistant conversation memory', () => {
+  it('opens an empty editor chat without copying history, then deletes six chats one at a time',()=>{
+    const history=new AgentHistory(join(mkdtempSync(join(tmpdir(),'agent-delete-')),'history.json'))
+    const agent=new AgentService(vi.fn(),()=>{},undefined,undefined,undefined,undefined,history)
+    const ids:string[]=[]
+    for(let i=0;i<6;i++){
+      agent.newConversation()
+      ids.push(agent.getConversation().sessionId)
+      agent.ask({text:'question '+i})
+    }
+    agent.newConversation()
+    const blank=agent.getConversation().sessionId
+    expect(agent.getConversation().tasks).toEqual([])
+    agent.newConversation()
+    expect(agent.getConversation().sessionId).toBe(blank)
+    agent.switchConversation(ids[3])
+    agent.clearConversation(ids[3],ids[2])
+    expect(agent.getConversation().tasks[0].question).toBe('question 2')
+    expect(history.load()?.activeSessionId).toBe(ids[2])
+    expect(history.load()?.sessions).toHaveLength(5)
+    for(let n=5;n>0;n--){
+      agent.clearConversation(agent.getConversation().sessionId,'')
+      expect(agent.getConversation().sessions.filter(s=>s.title)).toHaveLength(n-1)
+      expect(agent.getConversation().tasks.length).toBe(n===1?0:1)
+    }
+    expect(agent.getConversation().sessionId).toBe(blank)
+  })
+  it('reports failed saves without discarding answers and clears the warning after recovery',()=>{
+    const history=new AgentHistory(join(mkdtempSync(join(tmpdir(),'agent-write-')),'history.json'))
+    vi.spyOn(history,'save').mockReturnValueOnce(false)
+    const service=new AgentService(vi.fn(),()=>{},undefined,undefined,undefined,undefined,history)
+    service.ask({text:'one'})
+    expect(service.getConversation().unsaved).toBe(true)
+    service.ask({text:'two'})
+    expect(service.getConversation().unsaved).toBeFalsy()
+    expect(history.load()?.sessions[0].tasks).toHaveLength(2)
+  })
+  it('isolates account histories and cancels pending work when the owner changes', async () => {
+    const folder=mkdtempSync(join(tmpdir(),'agent-accounts-'))
+    const a=new AgentHistory(join(folder,'a.json')), b=new AgentHistory(join(folder,'b.json'))
+    const agent=new AgentService(vi.fn(),()=>{},undefined,undefined,undefined,undefined,a)
+    agent.ask({text:'account A'})
+    await vi.waitFor(()=>expect(agent.getConversation().tasks[0].result.status).not.toBe('running'))
+    const previous=agent.getConversation()
+    agent.switchHistory(b)
+    expect(agent.getConversation().tasks).toEqual([])
+    expect(agent.getConversation().sessionId).not.toBe(previous.sessionId)
+    agent.switchHistory(a)
+    expect(agent.getConversation().tasks[0].question).toBe('account A')
+    agent.switchHistory()
+    expect(agent.getConversation().tasks).toEqual([])
+  })
   it('continues an older session after restart and clears only the selected conversation', async () => {
     const filename = join(mkdtempSync(join(tmpdir(), 'superpoe-agent-history-')), 'history.json')
     const history = new AgentHistory(filename)
@@ -47,10 +120,20 @@ describe('assistant conversation memory', () => {
     const first = createService()
     const firstId = first.getConversation().sessionId
     await answerTurn(first, '预算三个神圣石。')
+    const pending={text:'主要打 Boss。',build}
+    const preview=first.preview(pending)
+    expect(answers).toHaveBeenCalledTimes(1)
     await answerTurn(first, '主要打 Boss。')
+    expect(answers.mock.lastCall?.[0].messages.slice(1,-1)).toEqual(preview.history)
+    expect(first.preview(pending).signature).not.toBe(preview.signature)
     await answerTurn(first, '只考虑换戒指。')
     first.newConversation()
+    const designId = first.getConversation().sessionId
+    first.newConversation([designId])
     const secondId = first.getConversation().sessionId
+    expect(secondId).not.toBe(designId)
+    expect(createService().getConversation().sessionId).toBe(firstId)
+    expect(history.load()?.sessions.some(s=>s.id===secondId)).toBe(false)
     await answerTurn(first, '只看刷图速度。')
     expect(answers.mock.lastCall?.[0].messages.slice(1)).toEqual([{ role: 'user', content: '只看刷图速度。' }])
 
@@ -78,8 +161,8 @@ describe('assistant conversation memory', () => {
     for (let index = 0; index < 7; index++) await answerTurn(agent, `${index}${'问'.repeat(1999)}`)
     await answerTurn(agent, '继续分析')
     const recent = complete.mock.lastCall?.[0].messages.slice(1, -1) as { role: string; content: string }[]
-    expect(recent.filter(({ role }) => role === 'user').map(({ content }) => content[0])).toEqual(['3', '4', '5', '6'])
-    expect(recent.map(({ role }) => role)).toEqual(['user', 'assistant', 'user', 'assistant', 'user', 'assistant', 'user', 'assistant'])
+    expect(recent.filter(({ role }) => role === 'user').map(({ content }) => content[0])).toEqual(['2', '3', '4', '5', '6'])
+    expect(recent.map(({ role }) => role)).toEqual(Array(5).fill(['user','assistant']).flat())
     expect(agent.getConversation().tasks).toHaveLength(8)
   })
 
@@ -108,7 +191,7 @@ describe('assistant model tool calls', () => {
     agent.ask({ text: '这套能扛多少有效伤害？', build }, 'zh-rCN')
     await vi.waitFor(() => expect(agent.getConversation().tasks[0].result.status).toBe('answered'))
 
-    expect(calculate).toHaveBeenCalledExactlyOnceWith({ xml: build.xml, characterOnly: true, configOverrides: build.configOverrides })
+    expect(calculate).toHaveBeenCalledExactlyOnceWith({ xml: build.xml, calcMode: 'COMBAT', characterOnly: false, configOverrides: build.configOverrides },expect.any(AbortSignal))
     expect(requestBodies).toHaveLength(2)
     expect(requestBodies.join('')).not.toMatch(/LOCAL_XML|LOCAL_ONLY|private-build-name|private-profile|synthetic-key/)
     expect(requestBodies[0]).toContain('Simplified Chinese')
@@ -127,7 +210,7 @@ describe('assistant model tool calls', () => {
     const calculate = vi.fn()
     const result = await runAgentLoop({ question: { text: '偏转怎么结算？' }, provider: { complete }, language: 'zh-rCN', calculate, history: [], signal: new AbortController().signal, publishStage: () => {}, lookup })
 
-    expect(complete.mock.calls[0][0].tools.map((tool: { function: { name: string } }) => tool.function.name)).toEqual([AGENT_SKILLS.knowledge, 'lookup_game_knowledge', 'search_poe2db'])
+    expect(complete.mock.calls[0][0].tools.map((tool: { function: { name: string } }) => tool.function.name)).toEqual(['read_guide','render_ui','update_goal','request_build','design_build',AGENT_SKILLS.knowledge, 'lookup_game_knowledge', 'search_poe2db'])
     expect(calculate).not.toHaveBeenCalled()
     expect(lookup).toHaveBeenCalledOnce()
     expect(result).toMatchObject({ status: 'answered', metrics: [], sources: [{ title: 'Deflect', url: 'https://poe2db.tw/cn/Deflect' }] })
@@ -143,7 +226,7 @@ describe('assistant model tool calls', () => {
     const result = await runAgentLoop({ question: { text: '偏斜怎么结算？' }, provider: { complete }, language: 'zh-rCN', calculate: vi.fn(), history: [], signal: new AbortController().signal, publishStage: () => {}, lookup, search })
 
     expect(search).toHaveBeenCalledExactlyOnceWith('Deflect', 'zh-rCN', expect.any(AbortSignal))
-    expect(readToolResult(complete, 'mechanic')).toEqual({ article: { error: 'source_unavailable' }, catalog: { results: [article] } })
+    expect(readToolResult(complete, 'mechanic')).toEqual({ _ui:{KnowledgeCard:['sources'],TaskProgress:['trace']}, _outcome:{status:'partial',code:'source_unavailable',next:'inspect_evidence'}, article: { error: 'source_unavailable' }, catalog: { results: [article] } })
     expect(result).toMatchObject({ status: 'answered', sources: [{ title: article.title, url: article.url }] })
   })
 
@@ -167,7 +250,7 @@ describe('assistant model tool calls', () => {
     expect(answerPrompt).toContain('Quote the exact probe step')
     expect(answerPrompt).not.toContain('Lead with the most actionable verified findings')
     expect(calculate).toHaveBeenCalledTimes(2) // The summary and probe share the first calculation.
-    expect(calculate.mock.calls[1][0]).toMatchObject({ characterOnly: true, configOverrides: { customMods: 'LOCAL_ONLY\n1% increased Deflection Rating' } })
+    expect(calculate.mock.calls[1][0]).toMatchObject({ characterOnly: false, configOverrides: { customMods: 'LOCAL_ONLY\n1% increased Deflection Rating' } })
     expect(readToolResult(complete, 'diagnosis')).toMatchObject({
       summary: { values: { TotalEHP: 12345, DeflectChance: 25 } },
       investment: { metric: 'TotalEHP', tested: [{ id: 'deflection', delta: { absoluteDelta: 10 } }] },
@@ -179,7 +262,7 @@ describe('assistant model tool calls', () => {
 
   it('charges skill steps against the same turn budget as direct tool calls', async () => {
     const first = toolReply('first', 'get_build_summary', { metrics: ['TotalEHP'] })
-    first.tool_calls = Array.from({ length: 5 }, (_, index) => ({ ...first.tool_calls[0], id: `direct-${index}` }))
+    first.tool_calls = Array.from({ length: 29 }, (_, index) => ({ ...first.tool_calls[0], id: `direct-${index}` }))
     const complete = vi.fn().mockResolvedValueOnce(first)
       .mockResolvedValueOnce(toolReply('limited', AGENT_SKILLS.explainBuild, { focus: 'defense', topic: 'Deflect', probe: 'deflection' }))
       .mockResolvedValueOnce(textReply('已取得当前生存面板，偏斜收益和机制资料未核实。'))
@@ -209,6 +292,25 @@ describe('assistant model tool calls', () => {
     expect(result).toMatchObject({ status: 'model-error', reason: 'rate-limit', metrics: [{ metric: 'TotalEHP', value: 12345 }] })
   })
 
+  it('keeps background replies and cancellation with their originating sessions',async()=>{
+    const done:((r:ReturnType<typeof textReply>)=>void)[]=[]
+    const agent=new AgentService(vi.fn(),()=>{},undefined,()=>({complete:()=>new Promise<ReturnType<typeof textReply>>(resolve=>done.push(resolve))}))
+    agent.ask({text:'first'})
+    const first=agent.getConversation()
+    agent.newConversation()
+    agent.ask({text:'second'})
+    const second=agent.getConversation()
+    expect(second.sessions.filter(s=>s.running)).toHaveLength(2)
+    agent.switchConversation(first.sessionId)
+    agent.cancel(second.tasks[0].id)
+    done[1](textReply('late'))
+    done[0](textReply('first answer'))
+    await vi.waitFor(()=>expect(agent.getConversation().tasks[0].result.status).toBe('answered'))
+    expect(agent.getConversation().tasks.map(t=>t.question)).toEqual(['first'])
+    agent.switchConversation(second.sessionId)
+    expect(agent.getConversation().tasks[0].result.status).toBe('cancelled')
+    expect(agent.getConversation().sessions.some(s=>s.running)).toBe(false)
+  })
   it('drops a cancelled model response and never starts the requested tool', async () => {
     let resolve!: (reply: ReturnType<typeof toolReply>) => void
     const calculate = vi.fn()
@@ -240,6 +342,10 @@ describe('assistant model tool calls', () => {
     await new Promise((done) => setImmediate(done))
 
     expect(agent.getConversation().tasks.map(({ result }) => result.status)).toEqual(['cancelled', 'answered'])
+    for(const task of agent.getConversation().tasks){
+      expect(task.finishedAt).toBeGreaterThanOrEqual(task.startedAt!)
+      expect(task.stages).toContain('model')
+    }
     expect(complete).toHaveBeenCalledTimes(2)
   })
 
@@ -344,8 +450,8 @@ describe('assistant equipment attachments', () => {
     const exposed = complete.mock.calls[0][0].tools.map((tool: { function: { name: string } }) => tool.function.name)
     expect(exposed).toContain(AGENT_SKILLS.compareEquipment)
     expect(exposed).not.toContain('compare_library_candidates')
-    expect(readToolResult(complete, 'early')).toEqual({ error: 'invalid_arguments' })
-    expect(readToolResult(complete, 'mixed')).toEqual({ error: 'invalid_arguments' })
+    expect(readToolResult(complete, 'early')).toMatchObject({ error: 'invalid_arguments', _outcome:{status:'error',code:'invalid_arguments',next:'correct_input'} })
+    expect(readToolResult(complete, 'mixed')).toMatchObject({ error: 'invalid_arguments', _outcome:{status:'error',code:'invalid_arguments',next:'correct_input'} })
     expect(compare).toHaveBeenCalledTimes(2)
     expect(compare.mock.calls.every(([request]) => request.sourceSlotName === 'Ring 2' && request.context.xml === build.xml)).toBe(true)
     expect(result).toMatchObject({ status: 'answered', comparisons: [{ slotName: 'Ring 2', candidates: [{ name: 'a', result: { status: 'equipment' } }, { name: 'b', result: { status: 'equipment' } }] }] })
@@ -355,26 +461,34 @@ describe('assistant equipment attachments', () => {
 
 describe('assistant build comparison', () => {
   it('runs a local build check without looking up a model', async () => {
-    const calculate = vi.fn().mockResolvedValue(calculationResult({ FireResist: 67, PowerStats: { TotalEHP: 1250 } }))
+    const calculate = vi.fn().mockResolvedValue(calculationResult({ FireResist: 67, ManaRegen: 30, PowerStats: { TotalEHP: 1250,PhysicalMaximumHitTaken:850 } }))
     const provider = vi.fn()
     const agent = new AgentService(calculate, () => {}, () => undefined, provider)
     agent.ask(parseAgentQuestion({ text: '构筑体检', quickTask: 'health', build }), 'zh-rCN')
     await vi.waitFor(() => expect(agent.getConversation().tasks[0].result).toMatchObject({
-      status: 'build-check', health: { ehp: 1250, resistance: [{ type: 'Fire', current: 67 }, { type: 'Cold' }, { type: 'Lightning' }] },
+      status: 'build-check', health: { ehp: 1250, maximumHits:{PhysicalMaximumHitTaken:850,ChaosMaximumHitTaken:null},resources:{manaRegen:30},resistance: [{ type: 'Fire', current: 67 }, { type: 'Cold' }, { type: 'Lightning' }] },
     }))
     expect(provider).not.toHaveBeenCalled()
   })
 
+  it.each(['full','group:xml:1:1'] as const)('keeps EHP when %s lacks contributors or is ambiguous',async damageBasis=>{
+    const group='<Skill includeInFullDPS="true"><Gem nameSpec="Spark"/></Skill>'
+    const xml='<PathOfBuilding2><Skills><SkillSet id="1">'+group+group+'</SkillSet></Skills></PathOfBuilding2>'
+    const agent=new AgentService(vi.fn().mockResolvedValue(calculationResult({FullDPS:200,PowerStats:{TotalEHP:900}})),()=>{})
+    agent.ask(parseAgentQuestion({text:'',comparisonCode:encodeXmlToCode(xml),build:{...build,xml,damageBasis}}))
+    await vi.waitFor(()=>expect(agent.getConversation().tasks[0].result).toMatchObject({status:'build-comparison',reason:damageBasis==='full'?'contributors':'ambiguous',metrics:[{key:'TotalEHP',delta:0}]}))
+  })
+
   it('compares locally with the current config and preserves the pasted build’s skill selection', async () => {
-    const currentXml = '<PathOfBuilding2><Build mainSocketGroup="1"/><Config><Input name="enemyLevel" number="82"/></Config></PathOfBuilding2>'
-    const comparisonXml = '<PathOfBuilding2><Build mainSocketGroup="2"/><Config><Input name="enemyLevel" number="30"/></Config></PathOfBuilding2>'
+    const currentXml = '<PathOfBuilding2><Build mainSocketGroup="1"/><Skills><SkillSet id="1"><Skill includeInFullDPS="true"><Gem nameSpec="Spark"/></Skill></SkillSet></Skills><Config><Input name="enemyLevel" number="82"/></Config></PathOfBuilding2>'
+    const comparisonXml = '<PathOfBuilding2><Build mainSocketGroup="2"/><Skills><SkillSet id="1"><Skill/><Skill includeInFullDPS="true"><Gem nameSpec="Spark"/></Skill></SkillSet></Skills><Config><Input name="enemyLevel" number="30"/></Config></PathOfBuilding2>'
     const comparisonCode = encodeXmlToCode(comparisonXml)
     const calculate = vi.fn()
-      .mockResolvedValueOnce(calculationResult({ FullDPS: 200, PowerStats: { TotalEHP: 1000 } }))
-      .mockResolvedValueOnce(calculationResult({ FullDPS: 380, PowerStats: { TotalEHP: 950 } }))
+      .mockResolvedValueOnce(calculationResult({ FullDPS: 200, FullSkillDPS:[{name:'Spark',dps:200,count:1}], PowerStats: { TotalEHP: 1000 } }))
+      .mockResolvedValueOnce(calculationResult({ FullDPS: 380, FullSkillDPS:[{name:'Spark',dps:380,count:1}], PowerStats: { TotalEHP: 950 } }))
     const provider = vi.fn()
     const agent = new AgentService(calculate, () => {}, () => undefined, provider)
-    agent.ask(parseAgentQuestion({ text: '', comparisonCode, build: { ...build, xml: currentXml } }))
+    agent.ask(parseAgentQuestion({ text: '', comparisonCode, build: { ...build, damageBasis:'full', xml: currentXml } }))
     await vi.waitFor(() => expect(agent.getConversation().tasks[0].result).toMatchObject({
       status: 'build-comparison',
       metrics: [{ key: 'FullDPS', delta: 180 }, { key: 'TotalEHP', delta: -50 }],
@@ -385,4 +499,46 @@ describe('assistant build comparison', () => {
     expect(calculate.mock.calls[1][0].xml).not.toContain('number="30"')
     expect(provider).not.toHaveBeenCalled()
   })
+})
+
+it('publishes evidence while running and keeps the last valid layout after an invalid UI request',async()=>{
+  const blocks=[{type:'MetricCard',evidence:['Life']}]
+  const complete=vi.fn().mockResolvedValueOnce(toolReply('life','get_build_summary',{metrics:['Life']}))
+    .mockResolvedValueOnce(toolReply('valid','render_ui',{blocks}))
+    .mockResolvedValueOnce(toolReply('bad','render_ui',{blocks:[{type:'MetricCard',evidence:['TotalEHP']}]}))
+    .mockResolvedValueOnce(textReply('生命为 2000。'))
+  const publishEvidence=vi.fn()
+  const result=await runAgentLoop({question:{text:'生命是多少？',build},language:'zh-rCN',history:[],
+    provider:{complete},calculate:vi.fn().mockResolvedValue(calculationResult({Life:2000})),
+    signal:new AbortController().signal,publishStage:()=>{},publishEvidence})
+  expect(readToolResult(complete,'life')._ui.MetricCard).toEqual(['Life'])
+  expect(readToolResult(complete,'bad').error).toBe('invalid_ui_reference')
+  expect(publishEvidence.mock.calls[0][0]).toMatchObject({trace:{current:{tool:'get_build_summary',input:expect.stringContaining('Life')}}})
+  expect(publishEvidence.mock.calls[1][0]).toMatchObject({metrics:[{metric:'Life',value:2000}]})
+  expect(publishEvidence.mock.calls[1][0].trace.current).toBeUndefined()
+  expect(publishEvidence.mock.calls[1][0].ui).toBeUndefined()
+  expect(publishEvidence.mock.calls[0][0].ui).toBeUndefined()
+  expect(result).toMatchObject({status:'answered',ui:blocks})
+})
+
+it('returns supported summary metrics and the single skill alternative without calculating invalid inputs',async()=>{
+  const complete=vi.fn().mockResolvedValueOnce(toolReply('bad','get_build_summary',{metrics:['SkillDPS','Life']}))
+    .mockResolvedValueOnce(textReply('缺少单技能数据。'))
+  const calculate=vi.fn()
+  await runAgentLoop({question:{text:'技能数据',build},language:'zh-rCN',history:[],provider:{complete},calculate,
+    signal:new AbortController().signal,publishStage:()=>{},workflow:{tree:vi.fn(),realm:()=> 'global',listEquipment:()=>[]}})
+  expect(readToolResult(complete,'bad')).toMatchObject({field:'input.metrics[0]',available:expect.arrayContaining(['Life','FullDPS']),
+    hint:expect.stringContaining('resolve_damage_basis'),_outcome:{next:'correct_input'}})
+  expect(calculate).not.toHaveBeenCalled()
+})
+
+it('resolves an explicitly cited search hit beyond the default pair in the final turn',async()=>{
+  const items=['first','second','third'].map(id=>({ref:{version:'1_0',kind:'skill',source:'pob',id},title:id}))
+  const layout=[{type:'KnowledgeCard',evidence:['sources']}]
+  const complete=vi.fn().mockResolvedValueOnce(toolReply('a','search_entities',{query:'skill',kind:'skill',limit:3}))
+    .mockResolvedValueOnce(textReply(JSON.stringify({answer:'[third](entity:entity-3)',layout,suggestions:['More?']})))
+  const result=await runAgentLoop({question:{text:'skill'},language:'en',history:[],provider:{complete},calculate:vi.fn(),
+    signal:new AbortController().signal,publishStage:()=>{},workflow:{tree:vi.fn(),readCatalog:vi.fn().mockResolvedValue({items}),realm:()=> 'global',listEquipment:()=>[]}})
+  expect(result).toMatchObject({status:'answered',ui:layout,suggestions:['More?'],sources:[{title:'third',handle:'entity-3'}]})
+  expect(complete).toHaveBeenCalledTimes(2)
 })
